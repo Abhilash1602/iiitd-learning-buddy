@@ -1,0 +1,14 @@
+pandas
+neo4j
+fastapi
+uvicorn
+pypdf
+regex
+python-dotenv
+streamlit
+langgraph
+langchain
+torch
+torch_geometric
+chromadb
+
