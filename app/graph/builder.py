@@ -9,6 +9,7 @@ from app.graph.nodes.graph_nodes import (
 from app.graph.nodes.query_planner import query_planner_node
 from app.graph.nodes.retrieve_graph import retrieve_graph_context_node
 from app.graph.state import AdvisorState
+from app.graph.nodes.academic_analyzer import academic_analyzer_node
 
 
 def should_extract_documents(state: AdvisorState) -> str:
@@ -65,6 +66,7 @@ def build_graph():
     graph.add_node("retrieve_graph_context", retrieve_graph_context_node)
     graph.add_node("retrieve_regulation_context", retrieve_regulation_context_node)
     graph.add_node("generate_answer", generate_answer_node)
+    graph.add_node("academic_analyzer", academic_analyzer_node)
 
     graph.add_conditional_edges(
         START,

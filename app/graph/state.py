@@ -15,6 +15,7 @@ class AdvisorState(TypedDict, total=False):
     context: Dict[str, Any]
     reasoning: Dict[str, Any]
     query_context: Dict[str, Any]
+    academic_analysis: Dict[str, Any]
 
     # Uploaded files
     resume_file: Optional[UploadFile]
