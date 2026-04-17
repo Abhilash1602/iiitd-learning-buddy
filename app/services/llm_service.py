@@ -1,8 +1,12 @@
-import requests, os
-from app.core.config import settings
+import os
+
+import requests
 from openai import OpenAI
 from xai_sdk import Client
-from xai_sdk.chat import user, system
+from xai_sdk.chat import system, user
+
+from app.core.config import settings
+
 
 def call_ollama(prompt: str, system_prompt: str) -> str:
     url = f"{settings.OLLAMA_BASE_URL}/api/generate"
@@ -12,21 +16,27 @@ def call_ollama(prompt: str, system_prompt: str) -> str:
             "model": settings.OLLAMA_MODEL,
             "prompt": prompt,
             "system": system_prompt,
-            "stream": False
+            "stream": False,
         },
-        timeout=settings.REQUEST_TIMEOUT
+        timeout=settings.REQUEST_TIMEOUT,
     )
     response.raise_for_status()
     data = response.json()
     return data["response"]
 
+
 def call_grok(prompt: str, system_prompt: str) -> str:
-    client = Client(api_key=os.getenv("XAI_API_KEY"))
-    chat = client.chat.create(model="grok-4.20-reasoning")
+    api_key = settings.GROK_API_KEY or os.getenv("XAI_API_KEY")
+    if not api_key:
+        raise ValueError("GROK_API_KEY/XAI_API_KEY is missing.")
+
+    client = Client(api_key=api_key)
+    chat = client.chat.create(model=settings.GROK_MODEL)
     chat.append(system(system_prompt))
     chat.append(user(prompt))
     response = chat.sample()
     return response.content
+
 
 def call_nvidia(prompt: str, system_prompt: str) -> str:
     if not settings.NVIDIA_API_KEY:
@@ -43,17 +53,20 @@ def call_nvidia(prompt: str, system_prompt: str) -> str:
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": prompt},
         ],
-        temperature=0.2, # Added slight temperature for better text generation
-        max_tokens=800,  # Increased so the LLM doesn't cut off mid-sentence
+        temperature=0.2,
+        max_tokens=800,
     )
-    return response.choices[0].message.content
+    return response.choices[0].message.content or ""
+
 
 def call_llm(prompt: str, system_prompt: str) -> str:
-    if settings.LLM_PROVIDER == "ollama":
+    provider = (settings.LLM_PROVIDER or "ollama").strip().lower()
+
+    if provider == "ollama":
         return call_ollama(prompt, system_prompt)
-    elif settings.LLM_PROVIDER == "nvidia":
+    if provider == "nvidia":
         return call_nvidia(prompt, system_prompt)
-    elif settings.LLM_PROVIDER == "grok": 
+    if provider == "grok":
         return call_grok(prompt, system_prompt)
-    else:
-        raise ValueError(f"Unsupported LLM_PROVIDER: {settings.LLM_PROVIDER}")
+
+    raise ValueError(f"Unsupported LLM_PROVIDER: {settings.LLM_PROVIDER}")

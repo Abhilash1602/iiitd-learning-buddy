@@ -1,11 +1,11 @@
-import streamlit as st
 import requests
+import streamlit as st
 
 BACKEND_URL = "http://127.0.0.1:8000"
 
 st.set_page_config(
     page_title="IIIT-Delhi AI Pathway Advisor",
-    layout="wide"
+    layout="wide",
 )
 
 st.title("IIIT-Delhi AI Specialization Pathway Advisor")
@@ -16,10 +16,10 @@ if "messages" not in st.session_state:
         {
             "role": "assistant",
             "content": (
-                "Hi! I’m your AI Specialization Pathway Advisor.\n\n"
-                "I can help you with course planning, thesis vs capstone decisions, "
-                "placement-oriented preparation, research pathways and profile-based guidance.\n\n"
-                "Upload your resume/transcript and chat with me to get started."
+                "Hi! I'm your AI Specialization Pathway Advisor.\n\n"
+                "I can help with course planning, thesis vs capstone decisions, "
+                "placement-oriented preparation, research pathways, and profile-based guidance.\n\n"
+                "Upload your resume, transcript, or regulations and ask your question to get started."
             ),
         }
     ]
@@ -31,13 +31,12 @@ with st.sidebar:
     st.header("Student Profile")
 
     student_id = st.text_input("Student Roll Number", value="")
-
     st.markdown("**Specialization:** AI Specialization")
 
     st.session_state.career_goal = st.radio(
         "Career Goal",
         ["Placement", "Research", "PhD"],
-        index=["Placement", "Research", "PhD"].index(st.session_state.career_goal)
+        index=["Placement", "Research", "PhD"].index(st.session_state.career_goal),
     )
 
     st.markdown("---")
@@ -46,19 +45,19 @@ with st.sidebar:
     resume_file = st.file_uploader(
         "Upload Resume",
         type=["pdf", "docx"],
-        key="resume_uploader"
+        key="resume_uploader",
     )
 
     transcript_file = st.file_uploader(
         "Upload Transcript",
         type=["pdf"],
-        key="transcript_uploader"
+        key="transcript_uploader",
     )
 
     regulation_file = st.file_uploader(
-        "Upload Regulations PDF(Optional)",
+        "Upload Regulations PDF (Optional)",
         type=["pdf"],
-        key="regulation_uploader"
+        key="regulation_uploader",
     )
 
     if resume_file is not None:
@@ -97,7 +96,9 @@ with st.expander("Current Profile Inputs", expanded=False):
     else:
         st.write("Regulations Uploaded: No")
 
-user_input = st.chat_input("Ask about AI specialization planning, thesis/capstone, placement, or research...")
+user_input = st.chat_input(
+    "Ask about AI specialization planning, thesis/capstone, placement, or research..."
+)
 
 if user_input:
     st.session_state.messages.append({"role": "user", "content": user_input})
@@ -110,7 +111,7 @@ if user_input:
             "message": user_input,
             "student_id": student_id,
             "career_goal": st.session_state.career_goal,
-            "specialization": "AI Specialization"
+            "specialization": "AI Specialization",
         }
 
         files = {}
@@ -119,38 +120,56 @@ if user_input:
             files["resume_file"] = (
                 resume_file.name,
                 resume_file.getvalue(),
-                resume_file.type or "application/octet-stream"
+                resume_file.type or "application/octet-stream",
             )
 
         if transcript_file is not None:
             files["transcript_file"] = (
                 transcript_file.name,
                 transcript_file.getvalue(),
-                transcript_file.type or "application/octet-stream"
+                transcript_file.type or "application/octet-stream",
             )
 
         if regulation_file is not None:
             files["regulation_file"] = (
                 regulation_file.name,
                 regulation_file.getvalue(),
-                regulation_file.type or "application/octet-stream"
+                regulation_file.type or "application/octet-stream",
             )
 
-        response = requests.post(
-            f"{BACKEND_URL}/chat/query",
-            data=data,
-            files=files,
-            timeout=300
-        )
-        response.raise_for_status()
+        with st.chat_message("assistant"):
+            with st.status("Working on your request...", expanded=True) as status:
+                status.write("Collecting your question and profile...")
 
-        response_data = response.json()
-        bot_response = response_data["answer"]
+                if resume_file is not None:
+                    status.write("Resume uploaded. Preparing it for analysis...")
 
-    except requests.exceptions.RequestException as e:
-        bot_response = f"Backend connection error: {e}"
+                if transcript_file is not None:
+                    status.write("Transcript uploaded. Preparing academic data...")
+
+                if regulation_file is not None:
+                    status.write("Regulations uploaded. Preparing retrieval context...")
+
+                status.write("Sending request to the advisor backend...")
+                response = requests.post(
+                    f"{BACKEND_URL}/chat/query",
+                    data=data,
+                    files=files,
+                    timeout=300,
+                )
+                response.raise_for_status()
+
+                status.write("Generating response...")
+                response_data = response.json()
+                bot_response = response_data["answer"]
+
+                status.update(label="Response ready", state="complete", expanded=False)
+
+            st.markdown(bot_response)
+
+    except requests.exceptions.RequestException as exc:
+        bot_response = f"Backend connection error: {exc}"
+        with st.chat_message("assistant"):
+            st.markdown(bot_response)
 
     st.session_state.messages.append({"role": "assistant", "content": bot_response})
-
-    with st.chat_message("assistant"):
-        st.markdown(bot_response)

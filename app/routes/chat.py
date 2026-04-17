@@ -1,12 +1,14 @@
-from fastapi import APIRouter, Form, File, UploadFile
-from pydantic import BaseModel
 from typing import Optional
+
+from fastapi import APIRouter, File, Form, UploadFile
+from pydantic import BaseModel
 
 from app.graph.builder import build_graph
 
 router = APIRouter()
 
 advisor_graph = build_graph()
+
 
 class ChatRequest(BaseModel):
     message: str
@@ -28,9 +30,8 @@ async def chat_query(
     specialization: Optional[str] = Form("AI Specialization"),
     resume_file: Optional[UploadFile] = File(None),
     transcript_file: Optional[UploadFile] = File(None),
-    regulation_file: Optional[UploadFile] = File(None)
-    ):
-    
+    regulation_file: Optional[UploadFile] = File(None),
+):
     initial_state = {
         "message": message,
         "student_id": student_id,
