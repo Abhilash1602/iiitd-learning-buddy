@@ -6,15 +6,15 @@ def retrieve_graph_context_node(state: AdvisorState) -> AdvisorState:
     """
     Pull personalized student data from the local Neo4j knowledge graph.
     """
-    student_id = (state.get("student_id") or "").strip()
+    student_roll_number = (state.get("student_roll_number") or "").strip()
 
-    if not student_id:
+    if not student_roll_number:
         return {
             **state,
             "neo4j_context": "No Student ID provided. Cannot retrieve personalized Knowledge Graph data.",
         }
 
-    context = neo4j_service.get_student_context(student_id)
+    context = neo4j_service.get_student_context(student_roll_number)
 
     return {
         **state,

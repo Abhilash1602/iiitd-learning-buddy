@@ -4,14 +4,13 @@ from dotenv import load_dotenv
 load_dotenv()
 
 VALID_INTENTS = {
-    "course_query",
-    "regulation_query",
+    "academic_query",
+    "career_query",
     "pathway_query",
-    "profile_query",
+    "regulation_query",
     "mixed_query",
     "general_query",
 }
-
 
 class Settings:
     APP_NAME = "IIITD Offline Advisor Backend"

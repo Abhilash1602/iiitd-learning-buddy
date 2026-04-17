@@ -96,17 +96,17 @@ def _normalize_comparison_mode(value: Any) -> str:
 
 
 def _normalize_student_specificity(
-    student_id: str,
+    student_roll_number: str,
     upload_context: Dict[str, bool],
 ) -> str:
-    has_student_id = bool(student_id.strip())
+    has_student_roll_number = bool(student_roll_number.strip())
     has_docs = bool(
         upload_context.get("resume_uploaded") or upload_context.get("transcript_uploaded")
     )
 
-    if has_student_id and has_docs:
+    if has_student_roll_number and has_docs:
         return "rollno_and_docs"
-    if has_student_id:
+    if has_student_roll_number:
         return "rollno_only"
     if has_docs:
         return "uploaded_docs_only"
@@ -170,8 +170,8 @@ def _normalize_academic_tasks(values: Any) -> List[str]:
 
 def query_planner_node(state: AdvisorState) -> AdvisorState:
     user_query = state.get("message", "")
-    student_id = state.get("student_id", "") or ""
-    career_goal = state.get("career_goal", "Placement") or "Placement"
+    student_roll_number = state.get("student_roll_number", "") or ""
+    career_preference= state.get("career_preference", "Placement") or "Placement"
     specialization = state.get("specialization", "") or ""
 
     upload_context = {
@@ -182,8 +182,8 @@ def query_planner_node(state: AdvisorState) -> AdvisorState:
 
     prompt = build_query_planner_prompt(
         user_query=user_query,
-        career_goal=career_goal,
-        student_id=student_id,
+        career_preference=career_preference,
+        student_roll_number=student_roll_number,
         specialization=specialization,
         upload_context=upload_context,
     )
@@ -216,8 +216,8 @@ def query_planner_node(state: AdvisorState) -> AdvisorState:
         "requested_term": _normalize_term(parsed.get("requested_term")),
         "requested_semester_number": parsed.get("requested_semester_number"),
         "comparison_mode": _normalize_comparison_mode(parsed.get("comparison_mode")),
-        "student_specificity": _normalize_student_specificity(student_id, upload_context),
-        "has_student_roll_number": bool(student_id.strip()),
+        "student_specificity": _normalize_student_specificity(student_roll_number, upload_context),
+        "has_student_roll_number": bool(student_roll_number.strip()),
         "has_resume_context": upload_context["resume_uploaded"],
         "has_transcript_context": upload_context["transcript_uploaded"],
         "has_regulation_context": upload_context["regulation_uploaded"],
@@ -267,8 +267,8 @@ def query_planner_node(state: AdvisorState) -> AdvisorState:
             "requested_term": "unknown",
             "requested_semester_number": None,
             "comparison_mode": "none",
-            "student_specificity": _normalize_student_specificity(student_id, upload_context),
-            "has_student_roll_number": bool(student_id.strip()),
+            "student_specificity": _normalize_student_specificity(student_roll_number, upload_context),
+            "has_student_roll_number": bool(student_roll_number.strip()),
             "has_resume_context": upload_context["resume_uploaded"],
             "has_transcript_context": upload_context["transcript_uploaded"],
             "has_regulation_context": upload_context["regulation_uploaded"],

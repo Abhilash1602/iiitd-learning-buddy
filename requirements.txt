@@ -1,12 +1,6 @@
-fastapi
-uvicorn
 python-multipart
-
 neo4j
 pandas
-
-pymupdf
-
 langchain
 langchain-chroma
 langchain-huggingface
@@ -16,10 +10,29 @@ chromadb
 sentence-transformers
 torch-geometric
 streamlit
-xai-sdk
-PyPDF2
 python-docx
 pytesseract
 qwen-vl-utils
 torchvision
+fastapi
+uvicorn
+requests
+httpx
+python-dotenv
+pydantic
+pymupdf
+pdfplumber
+pillow
+pdf2image
+ollamma
+langgraph
+xai-sdk
+openai
+PyPDF2
+transformers
+pytorch
+numpy
+
+# pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128
+   
 
