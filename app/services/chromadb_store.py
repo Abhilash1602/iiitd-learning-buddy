@@ -1,7 +1,9 @@
-from typing import List, Dict, Any
+from typing import Any, Dict, List, Optional
 import os
+
 import chromadb
 from chromadb.config import Settings
+
 from app.services.document_chunker import document_chunker
 
 
@@ -25,17 +27,92 @@ class ChromaRegulationStore:
             name=self.collection_name
         )
 
+    def _sanitize_source_name(self, source_name: str) -> str:
+        return (source_name or "regulation").replace(" ", "_").replace("/", "_")
+
     def _build_ids(self, source_name: str, chunks: List[Dict[str, Any]]) -> List[str]:
-        clean_source = source_name.replace(" ", "_").replace("/", "_")
+        clean_source = self._sanitize_source_name(source_name)
         return [f"{clean_source}_chunk_{chunk['chunk_id']}" for chunk in chunks]
+
+    def _normalize_optional_bool(self, value: Any) -> Optional[bool]:
+        if value is None:
+            return None
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, str):
+            lowered = value.strip().lower()
+            if lowered in {"true", "1", "yes", "y"}:
+                return True
+            if lowered in {"false", "0", "no", "n"}:
+                return False
+        return bool(value)
+
+    def _build_chunk_metadata(
+        self,
+        chunk: Dict[str, Any],
+        source_name: str,
+        doc_type: str,
+        regulation_scope: Optional[str],
+        program_scope: Optional[str],
+        policy_type: Optional[str],
+        is_preloaded: Optional[bool],
+        extra_metadata: Optional[Dict[str, Any]],
+    ) -> Dict[str, Any]:
+        metadata: Dict[str, Any] = {
+            "source": chunk.get("source", source_name),
+            "chunk_id": int(chunk.get("chunk_id", 0)),
+            "start_unit": int(chunk.get("start_unit", 0)),
+            "end_unit": int(chunk.get("end_unit", 0)),
+            "doc_type": doc_type or "regulation",
+        }
+
+        if regulation_scope:
+            metadata["regulation_scope"] = regulation_scope
+
+        if program_scope:
+            metadata["program_scope"] = program_scope
+
+        if policy_type:
+            metadata["policy_type"] = policy_type
+
+        normalized_is_preloaded = self._normalize_optional_bool(is_preloaded)
+        if normalized_is_preloaded is not None:
+            metadata["is_preloaded"] = normalized_is_preloaded
+
+        if extra_metadata:
+            for key, value in extra_metadata.items():
+                if value is None:
+                    continue
+
+                if isinstance(value, (str, int, float, bool)):
+                    metadata[key] = value
+                else:
+                    metadata[key] = str(value)
+
+        return metadata
 
     def store_regulation_chunks(
         self,
         chunks: List[Dict[str, Any]],
         source_name: str,
+        doc_type: str = "regulation",
+        regulation_scope: Optional[str] = None,
+        program_scope: Optional[str] = None,
+        policy_type: Optional[str] = None,
+        is_preloaded: Optional[bool] = None,
+        extra_metadata: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         if not chunks:
-            return {"stored_count": 0, "collection_name": self.collection_name}
+            return {
+                "stored_count": 0,
+                "collection_name": self.collection_name,
+                "source_name": source_name,
+                "doc_type": doc_type,
+                "regulation_scope": regulation_scope,
+                "program_scope": program_scope,
+                "policy_type": policy_type,
+                "is_preloaded": self._normalize_optional_bool(is_preloaded),
+            }
 
         ids = self._build_ids(source_name, chunks)
         documents = [chunk["text"] for chunk in chunks]
@@ -43,12 +120,16 @@ class ChromaRegulationStore:
         metadatas = []
         for chunk in chunks:
             metadatas.append(
-                {
-                    "source": chunk.get("source", source_name),
-                    "chunk_id": int(chunk.get("chunk_id", 0)),
-                    "start_unit": int(chunk.get("start_unit", 0)),
-                    "end_unit": int(chunk.get("end_unit", 0)),
-                }
+                self._build_chunk_metadata(
+                    chunk=chunk,
+                    source_name=source_name,
+                    doc_type=doc_type,
+                    regulation_scope=regulation_scope,
+                    program_scope=program_scope,
+                    policy_type=policy_type,
+                    is_preloaded=is_preloaded,
+                    extra_metadata=extra_metadata,
+                )
             )
 
         embeddings = document_chunker.model.encode(
@@ -57,7 +138,7 @@ class ChromaRegulationStore:
             show_progress_bar=False,
         ).tolist()
 
-        # remove older versions of the same ids if re-uploaded
+        # Remove older versions of the same ids if re-uploaded.
         try:
             self.collection.delete(ids=ids)
         except Exception:
@@ -74,6 +155,42 @@ class ChromaRegulationStore:
             "stored_count": len(ids),
             "collection_name": self.collection_name,
             "source_name": source_name,
+            "doc_type": doc_type,
+            "regulation_scope": regulation_scope,
+            "program_scope": program_scope,
+            "policy_type": policy_type,
+            "is_preloaded": self._normalize_optional_bool(is_preloaded),
+        }
+
+    def store_regulation_documents(
+        self,
+        document_entries: List[Dict[str, Any]],
+    ) -> Dict[str, Any]:
+        results: List[Dict[str, Any]] = []
+        total_stored_count = 0
+
+        for entry in document_entries:
+            if not isinstance(entry, dict):
+                continue
+
+            store_result = self.store_regulation_chunks(
+                chunks=entry.get("chunks", []),
+                source_name=entry.get("source_name", "regulation.pdf"),
+                doc_type=entry.get("doc_type", "regulation"),
+                regulation_scope=entry.get("regulation_scope"),
+                program_scope=entry.get("program_scope"),
+                policy_type=entry.get("policy_type"),
+                is_preloaded=entry.get("is_preloaded"),
+                extra_metadata=entry.get("extra_metadata"),
+            )
+            results.append(store_result)
+            total_stored_count += int(store_result.get("stored_count", 0))
+
+        return {
+            "stored_count": total_stored_count,
+            "document_count": len(results),
+            "collection_name": self.collection_name,
+            "documents": results,
         }
 
 

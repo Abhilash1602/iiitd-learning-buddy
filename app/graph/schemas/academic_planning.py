@@ -1,6 +1,7 @@
 from __future__ import annotations
 
-from typing import List, Optional, Dict, Literal
+from typing import Dict, List, Literal, Optional
+
 from pydantic import BaseModel, Field
 
 
@@ -9,10 +10,10 @@ from pydantic import BaseModel, Field
 # =========================================================
 
 IntentType = Literal[
-    "course_query",
-    "regulation_query",
+    "academic_query",
+    "career_query",
     "pathway_query",
-    "profile_query",
+    "regulation_query",
     "mixed_query",
     "general_query",
 ]
@@ -125,6 +126,8 @@ class AvailableContextModel(BaseModel):
     resume_uploaded: bool = False
     transcript_uploaded: bool = False
     regulation_uploaded: bool = False
+    recent_chat_history_loaded: bool = False
+    session_summary_loaded: bool = False
 
 
 class CourseFiltersModel(BaseModel):

@@ -1,20 +1,21 @@
-from langgraph.graph import StateGraph, START, END
+from langgraph.graph import END, START, StateGraph
 
 from app.graph.state import AdvisorState
 
 from app.graph.nodes.system_nodes import (
     ingest_user_request_node,
     load_session_memory_node,
+    summarize_session_memory_node,
     process_optional_uploads_node,
     store_or_update_uploaded_data_node,
     load_relevant_context_based_on_intent_node,
     normalize_and_prepare_context_node,
     retrieve_regulation_context_node,
-    summarize_session_memory_node
 )
 
+from app.graph.nodes.query_planner import query_planner_node
+
 from app.graph.nodes.agents_nodes import (
-    query_planner_router_node,
     academic_analyzer_node,
     profile_career_analyzer_node,
     final_advisor_synthesizer_node,
@@ -23,6 +24,7 @@ from app.graph.nodes.agents_nodes import (
 
 def passthrough_node(state: AdvisorState) -> AdvisorState:
     return state
+
 
 def should_summarize_session_memory(state: AdvisorState) -> str:
     if state.get("needs_memory_summarization", False):
@@ -60,22 +62,24 @@ def build_graph():
     graph.add_node("summarize_session_memory", summarize_session_memory_node)
     graph.add_node("process_optional_uploads", process_optional_uploads_node)
     graph.add_node("store_or_update_uploaded_data", store_or_update_uploaded_data_node)
-    graph.add_node("query_planner_router", query_planner_router_node)
-    graph.add_node("load_relevant_context_based_on_intent", load_relevant_context_based_on_intent_node)
+    graph.add_node("query_planner", query_planner_node)
+    graph.add_node(
+        "load_relevant_context_based_on_intent",
+        load_relevant_context_based_on_intent_node,
+    )
     graph.add_node("normalize_and_prepare_context", normalize_and_prepare_context_node)
     graph.add_node("retrieve_regulation_context", retrieve_regulation_context_node)
 
     # Gate / passthrough nodes
     graph.add_node("academic_gate", passthrough_node)
     graph.add_node("career_gate", passthrough_node)
-  
+
     # Agent nodes
     graph.add_node("academic_analyzer", academic_analyzer_node)
     graph.add_node("profile_career_analyzer", profile_career_analyzer_node)
     graph.add_node("final_advisor_synthesizer", final_advisor_synthesizer_node)
 
     # Graph edges
-
     graph.add_edge(START, "ingest_user_request")
     graph.add_edge("ingest_user_request", "load_session_memory")
 
@@ -91,14 +95,15 @@ def build_graph():
     graph.add_edge("summarize_session_memory", "process_optional_uploads")
     graph.add_edge("process_optional_uploads", "store_or_update_uploaded_data")
 
+    # Planner
+    graph.add_edge("store_or_update_uploaded_data", "query_planner")
 
-        # after storing data, understand the query intent
-    graph.add_edge("store_or_update_uploaded_data", "query_planner_router")
-
-    # load only the relevant stored context based on user intent
-    graph.add_edge("query_planner_router", "load_relevant_context_based_on_intent")
-    graph.add_edge("load_relevant_context_based_on_intent", "normalize_and_prepare_context")
-
+    # Load relevant stored context based on the planner output
+    graph.add_edge("query_planner", "load_relevant_context_based_on_intent")
+    graph.add_edge(
+        "load_relevant_context_based_on_intent",
+        "normalize_and_prepare_context",
+    )
 
     # Conditional: regulation retrieval
     graph.add_conditional_edges(
@@ -135,8 +140,6 @@ def build_graph():
     )
 
     graph.add_edge("profile_career_analyzer", "final_advisor_synthesizer")
-    # Final node
-
     graph.add_edge("final_advisor_synthesizer", END)
 
     return graph.compile()

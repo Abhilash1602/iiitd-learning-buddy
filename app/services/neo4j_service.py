@@ -88,11 +88,15 @@ class Neo4jAdvisorService:
             "competitive_exam_rank": row.get("competitive_exam_rank"),
             "skills": [skill for skill in row.get("skills", []) if skill],
             "courses": courses,
-            "placed_companies": [name for name in row.get("placed_companies", []) if name],
+            "placed_companies": [
+                name for name in row.get("placed_companies", []) if name
+            ],
         }
 
     def get_company_matches_for_skills(self, skills: list[str]) -> list[dict[str, Any]]:
-        normalized_skills = sorted({str(skill).strip().lower() for skill in skills if str(skill).strip()})
+        normalized_skills = sorted(
+            {str(skill).strip().lower() for skill in skills if str(skill).strip()}
+        )
         if not normalized_skills:
             return []
 
@@ -123,21 +127,48 @@ class Neo4jAdvisorService:
         skills: list[str],
         completed_course_codes: list[str],
     ) -> list[dict[str, Any]]:
-        normalized_skills = sorted({str(skill).strip().lower() for skill in skills if str(skill).strip()})
+        normalized_skills = sorted(
+            {str(skill).strip().lower() for skill in skills if str(skill).strip()}
+        )
         normalized_courses = sorted(
-            {str(code).strip().upper() for code in completed_course_codes if str(code).strip()}
+            {
+                str(code).strip().upper()
+                for code in completed_course_codes
+                if str(code).strip()
+            }
         )
 
+        if not normalized_skills and not normalized_courses:
+            return []
+
         query = """
-        MATCH (p:Project)
-        OPTIONAL MATCH (p)-[:REQUIRES_SKILL]->(sk:Skill)
-        OPTIONAL MATCH (p)-[:REQUIRES_COURSE]->(c:Course)
-        OPTIONAL MATCH (pr:Professor)-[:OFFERS_PROJECT]->(p)
+        MATCH (p)
+        WHERE p:Project OR p:ProjectOpportunity
+
+        OPTIONAL MATCH (p)-[skill_rel]->(sk:Skill)
+        WHERE type(skill_rel) = "REQUIRES_SKILL"
+
         WITH
             p,
-            collect(DISTINCT sk.name) AS project_skills,
-            collect(DISTINCT c.course_code) AS required_courses,
-            collect(DISTINCT pr.name) AS professors
+            collect(DISTINCT sk.name) AS project_skills
+
+        OPTIONAL MATCH (p)-[course_rel]->(c:Course)
+        WHERE type(course_rel) = "REQUIRES_COURSE"
+
+        WITH
+            p,
+            project_skills,
+            collect(DISTINCT c.course_code) AS required_courses
+
+        OPTIONAL MATCH (pr:Professor)-[offers_rel]->(p)
+        WHERE type(offers_rel) = "OFFERS_PROJECT"
+
+        WITH
+            p,
+            collect(DISTINCT pr.name) AS professors,
+            project_skills,
+            required_courses
+
         WITH
             p,
             professors,
@@ -145,15 +176,18 @@ class Neo4jAdvisorService:
             required_courses,
             [skill IN project_skills WHERE toLower(skill) IN $skills] AS matched_skills,
             [code IN required_courses WHERE code IN $completed_course_codes] AS matched_courses
+
         WHERE size(matched_skills) > 0 OR size(matched_courses) > 0
+
         RETURN
-            p.title AS project_title,
+            coalesce(p.title, p.filename, "Untitled Project") AS project_title,
             p.type AS project_type,
             p.problem_statement AS problem_statement,
-            p.application_process AS application_process,
+            coalesce(p.application_process, "") AS application_process,
             p.pre_requisite_cgpa AS pre_requisite_cgpa,
-            p.project_outcome AS project_outcome,
+            coalesce(p.project_outcome, p.outcome, "") AS project_outcome,
             p.credits AS credits,
+            labels(p) AS project_labels,
             professors,
             project_skills,
             required_courses,
@@ -163,11 +197,46 @@ class Neo4jAdvisorService:
         ORDER BY match_score DESC, project_title ASC
         """
 
-        return self._run_query(
+        rows = self._run_query(
             query,
             skills=normalized_skills,
             completed_course_codes=normalized_courses,
         )
+
+        cleaned_rows: list[dict[str, Any]] = []
+        for row in rows:
+            cleaned_rows.append(
+                {
+                    "project_title": row.get("project_title", ""),
+                    "project_type": row.get("project_type"),
+                    "problem_statement": row.get("problem_statement"),
+                    "application_process": row.get("application_process"),
+                    "pre_requisite_cgpa": row.get("pre_requisite_cgpa"),
+                    "project_outcome": row.get("project_outcome"),
+                    "credits": row.get("credits"),
+                    "project_labels": [
+                        label for label in row.get("project_labels", []) if label
+                    ],
+                    "professors": [
+                        name for name in row.get("professors", []) if name
+                    ],
+                    "project_skills": [
+                        skill for skill in row.get("project_skills", []) if skill
+                    ],
+                    "required_courses": [
+                        code for code in row.get("required_courses", []) if code
+                    ],
+                    "matched_skills": [
+                        skill for skill in row.get("matched_skills", []) if skill
+                    ],
+                    "matched_courses": [
+                        code for code in row.get("matched_courses", []) if code
+                    ],
+                    "match_score": row.get("match_score", 0),
+                }
+            )
+
+        return cleaned_rows
 
     def get_course_recommendation_context(
         self,
@@ -208,7 +277,10 @@ class Neo4jAdvisorService:
     def get_student_context(self, student_roll_number: str) -> str:
         profile = self.get_student_graph_profile(student_roll_number)
         if not profile:
-            return f"No records found in the Knowledge Graph for Student ID: {student_roll_number}"
+            return (
+                f"No records found in the Knowledge Graph for Student ID: "
+                f"{student_roll_number}"
+            )
 
         context_parts = [f"### Knowledge Graph Profile for {student_roll_number.strip().upper()} ###"]
 

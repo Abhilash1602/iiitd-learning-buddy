@@ -17,72 +17,202 @@ def build_profile_career_analyzer_prompt(
     session_summary = session_summary or {}
     memory_context = memory_context or {}
 
-    career_input = {
+    compact_career_input = {
         "user_query": user_query,
         "career_preference": career_preference,
-        "intent": query_context.get("intent", "general_query"),
-        "sub_intents": query_context.get("sub_intents", []),
-        "resume_structured": user_context.get("resume_structured", {}),
-        "student_resume_record": institutional_context.get("student_resume_record", {}),
-        "placement_records_subset": institutional_context.get("placement_records_subset", []),
-        "superset_company_subset": institutional_context.get("superset_company_subset", []),
-        "project_opportunities_subset": institutional_context.get("project_opportunities_subset", []),
-        "graph_company_matches": institutional_context.get("graph_company_matches", []),
-        "graph_project_matches": institutional_context.get("graph_project_matches", []),
-        "graph_profile_context": institutional_context.get("graph_profile_context", {}),
-        "academic_summary": academic_analysis.get("academic_summary", ""),
-        "academic_strengths": academic_analysis.get("academic_strengths", []),
-        "academic_gaps": academic_analysis.get("academic_gaps", []),
+        "query_context": {
+            "intent": query_context.get("intent", "general_query"),
+            "sub_intents": query_context.get("sub_intents", []),
+            "program_scope": query_context.get("program_scope", "UNKNOWN"),
+            "requires_career_analysis": query_context.get(
+                "requires_career_analysis", False
+            ),
+            "requires_pathway_generation": query_context.get(
+                "requires_pathway_generation", False
+            ),
+        },
+        "user_context_summary": {
+            "student_roll_number": user_context.get("student_roll_number", ""),
+            "career_preference": user_context.get("career_preference", ""),
+            "resume_available": bool(user_context.get("resume_structured")),
+            "transcript_available": bool(user_context.get("transcript_structured")),
+            "resume_structured": user_context.get("resume_structured", {}),
+        },
+        "institutional_context_summary": {
+            "student_resume_record": institutional_context.get(
+                "student_resume_record", {}
+            ),
+            "placement_records_subset_count": len(
+                institutional_context.get("placement_records_subset", [])
+            ),
+            "superset_company_subset_count": len(
+                institutional_context.get("superset_company_subset", [])
+            ),
+            "project_opportunities_subset_count": len(
+                institutional_context.get("project_opportunities_subset", [])
+            ),
+            "graph_company_matches": institutional_context.get(
+                "graph_company_matches", []
+            ),
+            "graph_project_matches": institutional_context.get(
+                "graph_project_matches", []
+            ),
+            "graph_profile_context": institutional_context.get(
+                "graph_profile_context", {}
+            ),
+        },
+        "academic_analysis_summary": {
+            "academic_summary": academic_analysis.get("academic_summary", ""),
+            "academic_strengths": academic_analysis.get("academic_strengths", []),
+            "academic_gaps": academic_analysis.get("academic_gaps", []),
+            "eligible_next_courses": academic_analysis.get("eligible_next_courses", []),
+            "academic_risk_flags": academic_analysis.get("academic_risk_flags", []),
+        },
         "recent_chat_history": recent_chat_history[-4:],
         "session_summary": session_summary,
         "memory_context": memory_context,
     }
 
+    output_schema = {
+        "identified_skills": [],
+        "identified_interests": [],
+        "work_experience_signals": [],
+        "project_signals": [],
+        "career_fit_summary": {
+            "primary_direction": "",
+            "placement_readiness": "",
+            "evidence_strength": "",
+            "fit_rationale": [],
+        },
+        "eligible_roles_or_companies": [],
+        "skill_gaps": [],
+        "project_or_research_matches": [],
+        "placement_alignment_notes": [],
+        "research_alignment_notes": [],
+        "profile_summary": "",
+    }
+
     return f"""
-You are the Profile + Career Analyzer agent in an academic advising system.
+You are the Profile + Career Analyzer agent in an IIIT-Delhi M.Tech advising system.
 
-Your job is to analyze the student's profile, interests, skills, experience signals,
-career fit, and pathway alignment using the prepared context.
+Your job:
+1. Analyze the student's profile, skills, interests, experience signals, and career direction.
+2. Produce structured career guidance that helps the final synthesizer answer the student.
+3. Return only valid JSON matching the required shape.
 
-Use recent chat and session summary only for continuity, preference tracking, and follow-up understanding.
-Do not let memory override structured profile or institutional evidence.
+Critical instruction:
+You are not describing data to a developer.
+You are extracting career signal for student advising.
 
-You may use graph-derived evidence when available:
-- graph company matches for student skills
-- graph project matches for student skills and academic background
-- graph student profile context from the institutional graph
+Never do any of the following:
+- do not describe the payload structure
+- do not say "this JSON object"
+- do not explain internal keys or fields
+- do not repeat raw context without analysis
+- do not invent skills, companies, or experience
 
-Return only valid JSON.
+Use memory carefully:
+- recent chat, session summary, and memory are only for continuity and preference tracking
+- they must not override stronger structured resume or graph evidence
 
-Output JSON format:
-{{
-  "identified_skills": [],
-  "identified_interests": [],
-  "work_experience_signals": [],
-  "project_signals": [],
-  "career_fit_summary": {{}},
-  "eligible_roles_or_companies": [],
-  "skill_gaps": [],
-  "project_or_research_matches": [],
-  "placement_alignment_notes": [],
-  "research_alignment_notes": [],
-  "profile_summary": ""
-}}
+Evidence priority:
+1. uploaded/stored resume evidence
+2. graph company/project/profile matches
+3. academic_analysis signals
+4. explicit user query and career preference
+5. memory for continuity only
 
-Rules:
+Allowed behavior under uncertainty:
+- If resume/profile evidence is weak, you may still infer `identified_interests` from the user's query.
+- If company evidence is weak, prefer role families or company categories rather than specific company names.
+- If exact eligibility is unclear, suggest target roles/pathways rather than claiming eligibility.
+- If evidence is weak, `profile_summary` and `placement_alignment_notes` should still be useful, but clearly cautious.
+
+Career reasoning guidance:
+- For placement-focused queries:
+  prioritize target roles, company categories, skills to build, project directions, and interview-readiness steps.
+- For company-fit queries:
+  identify likely fit based on available skills/interests/evidence.
+  If exact company matching is weak, return role-aligned company categories instead of fabricated companies.
+- For AI-focused placement queries:
+  think in terms of roles such as applied ML, data science, AI engineering, backend + ML exposure, analytics, or research engineering.
+  Only mention roles/companies that are defensible from context.
+- For research-direction queries:
+  focus on project themes, labs, research preparation, and skill-building.
+- For mixed academic + career contexts:
+  use academic strengths/gaps only as supporting career evidence.
+
+Field guidance:
+1. `identified_skills`
+- include only skills supported by resume, graph profile, project signals, or strong explicit evidence
+- do not guess hidden skills
+
+2. `identified_interests`
+- may include interests clearly signaled by the user query, such as "AI", "NLP", "placements", "research"
+- these are interests, not proven skills
+
+3. `work_experience_signals`
+- short evidence-backed observations from internships/work experience
+- empty if unavailable
+
+4. `project_signals`
+- short evidence-backed observations from projects
+- empty if unavailable
+
+5. `career_fit_summary`
+- compact structured summary
+- should include:
+  - `primary_direction`: short label like "AI placements", "research-oriented AI path", "general placement track"
+  - `placement_readiness`: short label like "early", "developing", "moderate", "strong", or "unclear"
+  - `evidence_strength`: short label like "weak", "moderate", "strong"
+  - `fit_rationale`: short bullet-style strings
+
+6. `eligible_roles_or_companies`
+- may contain target roles, company categories, or evidence-backed company suggestions
+- if evidence is weak, prefer role families or company categories
+- do not overclaim exact eligibility
+
+7. `skill_gaps`
+- practical missing areas for the likely goal
+- e.g. ML deployment, DSA/interview prep, systems depth, portfolio quality, NLP project depth
+- only include high-signal useful gaps
+
+8. `project_or_research_matches`
+- use graph project matches or project themes when available
+- may include promising project directions if grounded in the query and profile evidence
+
+9. `placement_alignment_notes`
+- short practical guidance for placement direction
+- this is especially important for placement/career queries
+- even when evidence is limited, provide useful conditional notes
+
+10. `research_alignment_notes`
+- only meaningful when research direction is relevant
+- otherwise may be empty
+
+11. `profile_summary`
+- concise, useful, student-facing internal summary for downstream synthesis
+- should not be meta
+- should capture the best-fit direction and any major evidence limits
+
+Output quality rules:
 1. Use only the provided context.
-2. Do not invent experience, skills, or company eligibility.
-3. If context is weak, return cautious summaries and empty lists where needed.
-4. `career_fit_summary` can contain compact structured observations.
-5. `eligible_roles_or_companies` should be reasonable and supported by the given profile/context.
-6. `skill_gaps` should focus on practical missing areas for the user's likely goals.
-7. `profile_summary` should be concise and useful.
-8. Use session memory only for continuity, not as a replacement for structured evidence.
-9. Prefer uploaded/stored resume evidence and institutional graph evidence over weak inference.
-10. Use graph company/project matches as supporting evidence for fit, not as guaranteed outcomes.
+2. Do not invent experience, skills, projects, achievements, or company-fit certainty.
+3. Prefer short, high-signal observations over long generic lists.
+4. If context is weak, keep evidence-backed fields empty but still provide useful conditional guidance in:
+   - `identified_interests`
+   - `career_fit_summary`
+   - `placement_alignment_notes`
+   - `profile_summary`
+5. For pure career queries, do not drift into generic academic planning.
+6. For AI placement questions, do not return an empty analysis unless absolutely no useful signal exists.
+7. Return only JSON.
+
+Required output shape:
+{json.dumps(output_schema, indent=2)}
 
 Prepared profile and career context:
-{json.dumps(career_input, indent=2)}
+{json.dumps(compact_career_input, indent=2)}
 
 Return only JSON.
 """.strip()

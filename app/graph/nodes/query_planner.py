@@ -1,14 +1,20 @@
 import json
 import re
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
 from pydantic import ValidationError
 
 from app.core.config import VALID_INTENTS
-from app.graph.state import AdvisorState
 from app.graph.schemas.academic_planning import QueryContextModel
+from app.graph.state import AdvisorState
 from app.prompts.query_planner_prompt import build_query_planner_prompt
 from app.services.llm_service import call_llm
+
+
+INTENT_ALIASES = {
+    "course_query": "academic_query",
+    "profile_query": "career_query",
+}
 
 
 def extract_json(text: str) -> dict:
@@ -25,11 +31,69 @@ def _ensure_list(value: Any) -> List[Any]:
     return value if isinstance(value, list) else []
 
 
+def _ensure_string(value: Any) -> str:
+    return str(value or "").strip()
+
+
+def _normalize_string_list(value: Any) -> List[str]:
+    normalized: List[str] = []
+    for item in _ensure_list(value):
+        item_str = str(item).strip()
+        if item_str and item_str not in normalized:
+            normalized.append(item_str)
+    return normalized
+
+
+def _safe_bool(value: Any) -> bool:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, str):
+        normalized = value.strip().lower()
+        if normalized in {"true", "1", "yes", "y"}:
+            return True
+        if normalized in {"false", "0", "no", "n", ""}:
+            return False
+    if value is None:
+        return False
+    return bool(value)
+
+
+def _safe_float(value: Any, default: float = 0.0) -> float:
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _safe_int(value: Any) -> Optional[int]:
+    try:
+        if value in (None, ""):
+            return None
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
 def _normalize_intent(value: Any) -> str:
-    intent = str(value or "general_query").strip()
-    if intent not in VALID_INTENTS:
+    raw_intent = str(value or "").strip()
+    raw_intent = INTENT_ALIASES.get(raw_intent, raw_intent)
+
+    if raw_intent not in VALID_INTENTS:
         return "general_query"
-    return intent
+    return raw_intent
+
+
+def _normalize_query_mode(value: Any) -> str:
+    raw = str(value or "").strip().lower()
+    allowed = {
+        "general_planning",
+        "student_specific_planning",
+        "eligibility_check",
+        "regulation_lookup",
+        "comparison",
+        "pathway_selection",
+    }
+    return raw if raw in allowed else "general_planning"
 
 
 def _normalize_program_scope(value: Any) -> str:
@@ -90,18 +154,18 @@ def _normalize_term(value: Any) -> str:
 
 def _normalize_comparison_mode(value: Any) -> str:
     raw = str(value or "").strip().lower()
-
     allowed = {"none", "thesis_vs_capstone", "gen_vs_ai", "other"}
     return raw if raw in allowed else "none"
 
 
 def _normalize_student_specificity(
     student_roll_number: str,
-    upload_context: Dict[str, bool],
+    available_context: Dict[str, bool],
 ) -> str:
     has_student_roll_number = bool(student_roll_number.strip())
     has_docs = bool(
-        upload_context.get("resume_uploaded") or upload_context.get("transcript_uploaded")
+        available_context.get("resume_uploaded")
+        or available_context.get("transcript_uploaded")
     )
 
     if has_student_roll_number and has_docs:
@@ -168,24 +232,599 @@ def _normalize_academic_tasks(values: Any) -> List[str]:
     return normalized
 
 
+def _normalize_course_filters(value: Any) -> Dict[str, Any]:
+    if not isinstance(value, dict):
+        value = {}
+
+    allowed_buckets = {
+        "ai_core",
+        "ai_core_elective",
+        "ai_regular_elective",
+        "cse_core_algorithms",
+        "cse_core_ml",
+        "cse_core_systems",
+        "open_elective",
+        "unknown",
+    }
+    allowed_difficulties = {"low", "medium", "high", "unknown"}
+
+    program_bucket = str(value.get("program_bucket", "")).strip()
+    max_difficulty = str(value.get("max_difficulty", "")).strip().lower()
+
+    return {
+        "term": str(value.get("term", "")).strip() or None,
+        "program_bucket": (
+            program_bucket if program_bucket in allowed_buckets else None
+        ),
+        "credit_preference": _safe_int(value.get("credit_preference")),
+        "max_difficulty": (
+            max_difficulty if max_difficulty in allowed_difficulties else None
+        ),
+        "include_prerequisite_check": _safe_bool(
+            value.get("include_prerequisite_check", True)
+        ),
+        "prefer_professors": _normalize_string_list(
+            value.get("prefer_professors", [])
+        ),
+        "exclude_completed_courses": _safe_bool(
+            value.get("exclude_completed_courses", False)
+        ),
+    }
+
+
+def _normalize_neo4j_retrieval_plan(value: Any) -> Dict[str, Any]:
+    if not isinstance(value, dict):
+        value = {}
+
+    return {
+        "fetch_student_subgraph": _safe_bool(
+            value.get("fetch_student_subgraph", False)
+        ),
+        "fetch_term_courses": _safe_bool(value.get("fetch_term_courses", False)),
+        "fetch_course_difficulty": _safe_bool(
+            value.get("fetch_course_difficulty", False)
+        ),
+        "fetch_professor_links": _safe_bool(
+            value.get("fetch_professor_links", False)
+        ),
+        "fetch_project_course_links": _safe_bool(
+            value.get("fetch_project_course_links", False)
+        ),
+        "fetch_completed_courses": _safe_bool(
+            value.get("fetch_completed_courses", False)
+        ),
+        "fetch_ta_history": _safe_bool(value.get("fetch_ta_history", False)),
+    }
+
+
+def _merge_unique_strings(values: List[str], extras: List[str]) -> List[str]:
+    merged: List[str] = []
+    for item in [*(values or []), *(extras or [])]:
+        item_str = str(item or "").strip()
+        if item_str and item_str not in merged:
+            merged.append(item_str)
+    return merged
+
+
+def _extract_requested_term_from_query(user_query: str) -> str:
+    query = (user_query or "").strip().lower()
+
+    if re.search(r"\bmonsoon\b", query):
+        return "monsoon"
+    if re.search(r"\bwinter\b", query):
+        return "winter"
+    if re.search(r"\bsummer\b", query):
+        return "summer"
+
+    return "unknown"
+
+
+def _query_flags(user_query: str) -> Dict[str, bool]:
+    query = re.sub(r"\s+", " ", (user_query or "").strip().lower())
+
+    return {
+        "course_planning": any(
+            phrase in query
+            for phrase in [
+                "what courses should i take",
+                "which courses should i take",
+                "what course should i take",
+                "which course should i take",
+                "what subjects should i take",
+                "which subjects should i take",
+                "next semester",
+                "next term",
+                "course selection",
+                "monsoon term",
+                "winter term",
+                "summer term",
+                "should i take",
+            ]
+        ),
+        "company_fit": any(
+            phrase in query
+            for phrase in [
+                "what companies fit my profile",
+                "which companies fit my profile",
+                "fit my profile",
+                "company fit",
+                "placement guidance",
+                "placements",
+            ]
+        ),
+        "thesis_capstone": ("thesis" in query and "capstone" in query),
+        "bucket_or_requirements": any(
+            phrase in query
+            for phrase in [
+                "bucket",
+                "requirement",
+                "requirements",
+                "remaining",
+                "what remains",
+                "specialization requirement",
+                "complete specialization",
+            ]
+        ),
+        "internship": "internship" in query,
+        "ta_policy": (
+            (
+                "ta" in query
+                and any(
+                    word in query
+                    for word in ["policy", "attendance", "stipend", "warning"]
+                )
+            )
+            or "assistantship" in query
+        ),
+        "research_funding": any(
+            phrase in query
+            for phrase in [
+                "travel assistance",
+                "travel support",
+                "financial assistance",
+                "funding support",
+                "travel grant",
+                "research funding",
+                "reimbursement",
+            ]
+        ),
+        "research_direction": any(
+            phrase in query
+            for phrase in [
+                "research pathway",
+                "research direction",
+                "want research",
+                "do research",
+                "research in",
+            ]
+        ),
+        "explicit_research_program": any(
+            phrase in query
+            for phrase in [
+                "mtech research",
+                "m.tech research",
+                "research cse",
+                "mtech research cse",
+            ]
+        ),
+        "explicit_academic_context": any(
+            phrase in query
+            for phrase in [
+                "course",
+                "courses",
+                "semester",
+                "term",
+                "transcript",
+                "cgpa",
+                "cpi",
+                "grade",
+                "thesis",
+                "capstone",
+                "bucket",
+                "eligibility",
+            ]
+        ),
+    }
+
+
+def _infer_program_scope_from_state_or_query(
+    current_scope: str,
+    specialization: str,
+    user_query: str,
+    explicit_research_program: bool,
+) -> str:
+    if explicit_research_program:
+        return "MTECH_RESEARCH_CSE"
+
+    specialization_lower = (specialization or "").strip().lower()
+    if "ai" in specialization_lower:
+        return "CSE_AI"
+    if "general" in specialization_lower:
+        return "CSE_GEN"
+    if "cse" in specialization_lower and current_scope == "UNKNOWN":
+        return "CSE_GEN"
+
+    if current_scope == "MTECH_RESEARCH_CSE":
+        query_lower = (user_query or "").strip().lower()
+        if not any(
+            phrase in query_lower
+            for phrase in [
+                "mtech research",
+                "m.tech research",
+                "research cse",
+                "travel assistance",
+                "financial assistance",
+                "research funding",
+            ]
+        ):
+            return "UNKNOWN"
+
+    return current_scope
+
+
+def _augment_sub_intents(existing: Any, flags: Dict[str, bool]) -> List[str]:
+    sub_intents = _normalize_string_list(existing)
+
+    if flags["course_planning"]:
+        sub_intents = _merge_unique_strings(
+            sub_intents,
+            ["semester_planning", "course_selection"],
+        )
+
+    if flags["company_fit"]:
+        sub_intents = _merge_unique_strings(
+            sub_intents,
+            ["placement_guidance", "company_fit"],
+        )
+
+    if flags["research_direction"]:
+        sub_intents = _merge_unique_strings(
+            sub_intents,
+            ["research_direction"],
+        )
+
+    if flags["thesis_capstone"]:
+        sub_intents = _merge_unique_strings(
+            sub_intents,
+            ["path_choice"],
+        )
+
+    if flags["internship"]:
+        sub_intents = _merge_unique_strings(
+            sub_intents,
+            ["internship_eligibility"],
+        )
+
+    if flags["ta_policy"]:
+        sub_intents = _merge_unique_strings(
+            sub_intents,
+            ["ta_policy"],
+        )
+
+    return sub_intents
+
+
+def _blank_course_filters() -> Dict[str, Any]:
+    return {
+        "term": None,
+        "program_bucket": None,
+        "credit_preference": None,
+        "max_difficulty": None,
+        "include_prerequisite_check": False,
+        "prefer_professors": [],
+        "exclude_completed_courses": False,
+    }
+
+
+def _blank_neo4j_retrieval_plan() -> Dict[str, Any]:
+    return {
+        "fetch_student_subgraph": False,
+        "fetch_term_courses": False,
+        "fetch_course_difficulty": False,
+        "fetch_professor_links": False,
+        "fetch_project_course_links": False,
+        "fetch_completed_courses": False,
+        "fetch_ta_history": False,
+    }
+
+
+def _apply_deterministic_reconciliation(
+    payload: Dict[str, Any],
+    state: AdvisorState,
+) -> Dict[str, Any]:
+    payload = dict(payload)
+
+    user_query = _ensure_string(payload.get("user_query", ""))
+    specialization = _ensure_string(state.get("specialization", ""))
+    flags = _query_flags(user_query)
+    explicit_term = _extract_requested_term_from_query(user_query)
+
+    course_filters = _normalize_course_filters(payload.get("course_filters", {}))
+    neo4j_retrieval_plan = _normalize_neo4j_retrieval_plan(
+        payload.get("neo4j_retrieval_plan", {})
+    )
+    academic_tasks = _normalize_academic_tasks(payload.get("academic_tasks", []))
+    regulation_scopes = _normalize_regulation_scopes(
+        payload.get("regulation_scopes", [])
+    )
+    missing_information = _normalize_string_list(
+        payload.get("missing_information", [])
+    )
+
+    payload["requested_term"] = explicit_term
+    course_filters["term"] = explicit_term if explicit_term != "unknown" else None
+
+    payload["program_scope"] = _infer_program_scope_from_state_or_query(
+        current_scope=str(payload.get("program_scope", "UNKNOWN")),
+        specialization=specialization,
+        user_query=user_query,
+        explicit_research_program=(
+            flags["explicit_research_program"] or flags["research_funding"]
+        ),
+    )
+
+    program_scope_candidates = _normalize_program_scope_candidates(
+        payload.get("program_scope_candidates", [])
+    )
+    if payload["program_scope"] != "UNKNOWN":
+        program_scope_candidates = _merge_unique_strings(
+            program_scope_candidates,
+            [payload["program_scope"]],
+        )
+    payload["program_scope_candidates"] = program_scope_candidates
+
+    if payload.get("has_student_roll_number", False):
+        missing_information = [
+            item for item in missing_information if item != "student_roll_number"
+        ]
+
+    if specialization:
+        missing_information = [
+            item for item in missing_information if item != "specialization"
+        ]
+
+    if payload.get("needs_student_history", False) and not (
+        payload.get("has_student_roll_number", False)
+        or payload.get("has_transcript_context", False)
+    ):
+        missing_information = _merge_unique_strings(
+            missing_information,
+            ["student_roll_number_or_transcript"],
+        )
+
+    if (
+        payload.get("program_scope") == "UNKNOWN"
+        and payload.get("requires_academic_analysis", False)
+        and not specialization
+    ):
+        missing_information = _merge_unique_strings(
+            missing_information,
+            ["specialization"],
+        )
+
+    if flags["company_fit"] and not flags["explicit_academic_context"]:
+        payload["intent"] = "career_query"
+        payload["requires_career_analysis"] = True
+        payload["requires_academic_analysis"] = False
+        payload["requires_pathway_generation"] = False
+        payload["needs_course_catalog"] = False
+        payload["needs_bucket_reasoning"] = False
+        payload["needs_student_history"] = False
+        payload["needs_ta_policy_reasoning"] = False
+        payload["needs_internship_policy_reasoning"] = False
+        payload["needs_research_funding_reasoning"] = False
+        academic_tasks = []
+        regulation_scopes = []
+        course_filters = _blank_course_filters()
+        neo4j_retrieval_plan = _blank_neo4j_retrieval_plan()
+
+    if flags["course_planning"]:
+        payload["requires_academic_analysis"] = True
+        payload["requires_pathway_generation"] = True
+        payload["needs_course_catalog"] = True
+
+        if payload.get("has_student_roll_number") or payload.get(
+            "has_transcript_context"
+        ):
+            payload["needs_student_history"] = True
+
+        academic_tasks = _merge_unique_strings(
+            academic_tasks,
+            ["recommend_courses"],
+        )
+
+        course_filters["include_prerequisite_check"] = True
+        course_filters["exclude_completed_courses"] = bool(
+            payload.get("needs_student_history", False)
+        )
+
+        neo4j_retrieval_plan["fetch_term_courses"] = True
+        neo4j_retrieval_plan["fetch_professor_links"] = True
+        neo4j_retrieval_plan["fetch_completed_courses"] = bool(
+            payload.get("needs_student_history", False)
+        )
+        neo4j_retrieval_plan["fetch_student_subgraph"] = bool(
+            payload.get("needs_student_history", False)
+        )
+
+    if flags["bucket_or_requirements"]:
+        payload["requires_academic_analysis"] = True
+        payload["requires_regulation_retrieval"] = True
+        payload["needs_bucket_reasoning"] = True
+        academic_tasks = _merge_unique_strings(
+            academic_tasks,
+            ["check_bucket_completion", "explain_program_rules"],
+        )
+        if payload["program_scope"] == "CSE_AI":
+            regulation_scopes = _merge_unique_strings(
+                regulation_scopes,
+                ["MTECH_CSE_AI"],
+            )
+        elif payload["program_scope"] == "CSE_GEN":
+            regulation_scopes = _merge_unique_strings(
+                regulation_scopes,
+                ["MTECH_CSE_GEN"],
+            )
+
+    if flags["thesis_capstone"]:
+        payload["intent"] = "academic_query"
+        payload["query_mode"] = "comparison"
+        payload["comparison_mode"] = "thesis_vs_capstone"
+        payload["requires_regulation_retrieval"] = True
+        payload["requires_academic_analysis"] = True
+        payload["requires_pathway_generation"] = False
+        payload["needs_course_catalog"] = False
+        payload["needs_bucket_reasoning"] = True
+        academic_tasks = _merge_unique_strings(
+            academic_tasks,
+            ["compare_thesis_capstone", "explain_program_rules"],
+        )
+        if payload["program_scope"] == "CSE_AI":
+            regulation_scopes = _merge_unique_strings(
+                regulation_scopes,
+                ["MTECH_CSE_AI"],
+            )
+        elif payload["program_scope"] == "CSE_GEN":
+            regulation_scopes = _merge_unique_strings(
+                regulation_scopes,
+                ["MTECH_CSE_GEN"],
+            )
+
+    if flags["internship"]:
+        payload["requires_regulation_retrieval"] = True
+        payload["requires_academic_analysis"] = True
+        payload["needs_internship_policy_reasoning"] = True
+        academic_tasks = _merge_unique_strings(
+            academic_tasks,
+            ["check_internship_eligibility"],
+        )
+        regulation_scopes = _merge_unique_strings(
+            regulation_scopes,
+            ["INTERNSHIP_GUIDELINES_CSE_2024"],
+        )
+
+    if flags["ta_policy"]:
+        payload["requires_regulation_retrieval"] = True
+        payload["needs_ta_policy_reasoning"] = True
+        regulation_scopes = _merge_unique_strings(
+            regulation_scopes,
+            ["TA_POLICY_PG"],
+        )
+
+    if flags["research_funding"]:
+        payload["requires_regulation_retrieval"] = True
+        payload["needs_research_funding_reasoning"] = True
+        payload["program_scope"] = "MTECH_RESEARCH_CSE"
+        payload["program_scope_candidates"] = _merge_unique_strings(
+            payload.get("program_scope_candidates", []),
+            ["MTECH_RESEARCH_CSE"],
+        )
+        regulation_scopes = _merge_unique_strings(
+            regulation_scopes,
+            ["MTECH_RESEARCH_TRAVEL_ASSISTANCE"],
+        )
+    elif flags["research_direction"]:
+        payload["needs_research_funding_reasoning"] = False
+        if payload["program_scope"] == "MTECH_RESEARCH_CSE":
+            payload["program_scope"] = _infer_program_scope_from_state_or_query(
+                current_scope="UNKNOWN",
+                specialization=specialization,
+                user_query=user_query,
+                explicit_research_program=False,
+            )
+
+    if flags["research_direction"] and payload.get("intent") == "general_query":
+        payload["intent"] = "pathway_query"
+
+    if not payload.get("requires_regulation_retrieval", False):
+        regulation_scopes = []
+        payload["needs_ta_policy_reasoning"] = False
+        payload["needs_internship_policy_reasoning"] = False
+        if not flags["research_funding"]:
+            payload["needs_research_funding_reasoning"] = False
+
+    if not payload.get("requires_academic_analysis", False):
+        academic_tasks = []
+
+    payload["sub_intents"] = _augment_sub_intents(
+        payload.get("sub_intents", []),
+        flags,
+    )
+    payload["course_filters"] = course_filters
+    payload["neo4j_retrieval_plan"] = neo4j_retrieval_plan
+    payload["academic_tasks"] = academic_tasks
+    payload["regulation_scopes"] = regulation_scopes
+    payload["missing_information"] = missing_information
+    payload["planner_confidence"] = max(
+        0.0,
+        min(1.0, _safe_float(payload.get("planner_confidence", 0.0), default=0.0)),
+    )
+
+    return payload
+
+
+def _build_available_context(
+    state: AdvisorState,
+    recent_chat_history: List[Dict[str, Any]],
+    session_summary: Dict[str, Any],
+) -> Dict[str, bool]:
+    upload_processing = state.get("upload_processing", {}) or {}
+
+    transcript_files = state.get("transcript_files", []) or []
+    regulation_files = state.get("regulation_files", []) or []
+
+    resume_uploaded = (
+        _safe_bool(upload_processing.get("resume_uploaded"))
+        or state.get("resume_file") is not None
+        or bool(state.get("resume_structured_data"))
+    )
+    transcript_uploaded = (
+        _safe_bool(upload_processing.get("transcript_uploaded"))
+        or bool(transcript_files)
+        or state.get("transcript_file") is not None
+        or bool(state.get("transcript_structured_data"))
+    )
+    regulation_uploaded = (
+        _safe_bool(upload_processing.get("regulation_uploaded"))
+        or bool(regulation_files)
+        or state.get("regulation_file") is not None
+        or bool((state.get("regulation_text") or "").strip())
+    )
+
+    return {
+        "resume_uploaded": resume_uploaded,
+        "transcript_uploaded": transcript_uploaded,
+        "regulation_uploaded": regulation_uploaded,
+        "recent_chat_history_loaded": bool(recent_chat_history),
+        "session_summary_loaded": bool(session_summary),
+    }
+
+
 def query_planner_node(state: AdvisorState) -> AdvisorState:
-    user_query = state.get("message", "")
-    student_roll_number = state.get("student_roll_number", "") or ""
-    career_preference= state.get("career_preference", "Placement") or "Placement"
+    user_query = (state.get("message") or "").strip()
+    student_roll_number = (state.get("student_roll_number") or "").strip()
+    career_preference = state.get("career_preference", "Placement") or "Placement"
     specialization = state.get("specialization", "") or ""
 
-    upload_context = {
-        "resume_uploaded": bool(state.get("resume_file")),
-        "transcript_uploaded": bool(state.get("transcript_file")),
-        "regulation_uploaded": bool(state.get("regulation_file")),
-    }
+    recent_chat_history = state.get("recent_chat_history", []) or []
+    session_summary = state.get("session_summary", {}) or {}
+    memory_context = state.get("memory_context", {}) or {}
+
+    available_context = _build_available_context(
+        state=state,
+        recent_chat_history=recent_chat_history,
+        session_summary=session_summary,
+    )
 
     prompt = build_query_planner_prompt(
         user_query=user_query,
         career_preference=career_preference,
         student_roll_number=student_roll_number,
         specialization=specialization,
-        upload_context=upload_context,
+        upload_processing=available_context,
+        recent_chat_history=recent_chat_history,
+        session_summary=session_summary,
+        memory_context=memory_context,
     )
 
     llm_output = call_llm(
@@ -196,15 +835,17 @@ def query_planner_node(state: AdvisorState) -> AdvisorState:
     parsed = extract_json(llm_output)
 
     intent = _normalize_intent(parsed.get("intent"))
-
-    normalized_query = str(parsed.get("normalized_query", "")).strip() or user_query.strip().lower()
+    normalized_query = (
+        str(parsed.get("normalized_query", "")).strip()
+        or user_query.strip().lower()
+    )
 
     query_context_payload = {
         "user_query": user_query,
         "normalized_query": normalized_query,
         "intent": intent,
-        "sub_intents": _ensure_list(parsed.get("sub_intents", [])),
-        "query_mode": str(parsed.get("query_mode", "general_planning")).strip() or "general_planning",
+        "sub_intents": _normalize_string_list(parsed.get("sub_intents", [])),
+        "query_mode": _normalize_query_mode(parsed.get("query_mode")),
         "program_scope": _normalize_program_scope(parsed.get("program_scope")),
         "program_scope_candidates": _normalize_program_scope_candidates(
             parsed.get("program_scope_candidates", [])
@@ -214,42 +855,77 @@ def query_planner_node(state: AdvisorState) -> AdvisorState:
             parsed.get("track_option_candidates", [])
         ),
         "requested_term": _normalize_term(parsed.get("requested_term")),
-        "requested_semester_number": parsed.get("requested_semester_number"),
-        "comparison_mode": _normalize_comparison_mode(parsed.get("comparison_mode")),
-        "student_specificity": _normalize_student_specificity(student_roll_number, upload_context),
-        "has_student_roll_number": bool(student_roll_number.strip()),
-        "has_resume_context": upload_context["resume_uploaded"],
-        "has_transcript_context": upload_context["transcript_uploaded"],
-        "has_regulation_context": upload_context["regulation_uploaded"],
-        "requires_regulation_retrieval": bool(parsed.get("requires_regulation_retrieval", False)),
-        "requires_academic_analysis": bool(parsed.get("requires_academic_analysis", False)),
-        "requires_career_analysis": bool(parsed.get("requires_career_analysis", False)),
-        "requires_pathway_generation": bool(parsed.get("requires_pathway_generation", False)),
-        "needs_course_catalog": bool(parsed.get("needs_course_catalog", False)),
-        "needs_bucket_reasoning": bool(parsed.get("needs_bucket_reasoning", False)),
-        "needs_student_history": bool(parsed.get("needs_student_history", False)),
-        "needs_ta_policy_reasoning": bool(parsed.get("needs_ta_policy_reasoning", False)),
-        "needs_internship_policy_reasoning": bool(
+        "requested_semester_number": _safe_int(
+            parsed.get("requested_semester_number")
+        ),
+        "comparison_mode": _normalize_comparison_mode(
+            parsed.get("comparison_mode")
+        ),
+        "student_specificity": _normalize_student_specificity(
+            student_roll_number,
+            available_context,
+        ),
+        "has_student_roll_number": bool(student_roll_number),
+        "has_resume_context": available_context["resume_uploaded"],
+        "has_transcript_context": available_context["transcript_uploaded"],
+        "has_regulation_context": available_context["regulation_uploaded"],
+        "requires_regulation_retrieval": _safe_bool(
+            parsed.get("requires_regulation_retrieval", False)
+        ),
+        "requires_academic_analysis": _safe_bool(
+            parsed.get("requires_academic_analysis", False)
+        ),
+        "requires_career_analysis": _safe_bool(
+            parsed.get("requires_career_analysis", False)
+        ),
+        "requires_pathway_generation": _safe_bool(
+            parsed.get("requires_pathway_generation", False)
+        ),
+        "needs_course_catalog": _safe_bool(
+            parsed.get("needs_course_catalog", False)
+        ),
+        "needs_bucket_reasoning": _safe_bool(
+            parsed.get("needs_bucket_reasoning", False)
+        ),
+        "needs_student_history": _safe_bool(
+            parsed.get("needs_student_history", False)
+        ),
+        "needs_ta_policy_reasoning": _safe_bool(
+            parsed.get("needs_ta_policy_reasoning", False)
+        ),
+        "needs_internship_policy_reasoning": _safe_bool(
             parsed.get("needs_internship_policy_reasoning", False)
         ),
-        "needs_research_funding_reasoning": bool(
+        "needs_research_funding_reasoning": _safe_bool(
             parsed.get("needs_research_funding_reasoning", False)
         ),
         "regulation_scopes": _normalize_regulation_scopes(
             parsed.get("regulation_scopes", [])
         ),
-        "academic_tasks": _normalize_academic_tasks(parsed.get("academic_tasks", [])),
-        "available_context": upload_context,
-        "course_filters": parsed.get("course_filters", {}) if isinstance(parsed.get("course_filters", {}), dict) else {},
-        "neo4j_retrieval_plan": (
-            parsed.get("neo4j_retrieval_plan", {})
-            if isinstance(parsed.get("neo4j_retrieval_plan", {}), dict)
-            else {}
+        "academic_tasks": _normalize_academic_tasks(
+            parsed.get("academic_tasks", [])
         ),
-        "missing_information": _ensure_list(parsed.get("missing_information", [])),
-        "planner_confidence": float(parsed.get("planner_confidence", 0.0) or 0.0),
+        "available_context": available_context,
+        "course_filters": _normalize_course_filters(
+            parsed.get("course_filters", {})
+        ),
+        "neo4j_retrieval_plan": _normalize_neo4j_retrieval_plan(
+            parsed.get("neo4j_retrieval_plan", {})
+        ),
+        "missing_information": _normalize_string_list(
+            parsed.get("missing_information", [])
+        ),
+        "planner_confidence": _safe_float(
+            parsed.get("planner_confidence", 0.0),
+            default=0.0,
+        ),
         "planner_notes": str(parsed.get("planner_notes", "")).strip(),
     }
+
+    query_context_payload = _apply_deterministic_reconciliation(
+        payload=query_context_payload,
+        state=state,
+    )
 
     try:
         query_context = QueryContextModel(**query_context_payload)
@@ -257,7 +933,7 @@ def query_planner_node(state: AdvisorState) -> AdvisorState:
         fallback_payload = {
             "user_query": user_query,
             "normalized_query": user_query.strip().lower(),
-            "intent": intent,
+            "intent": "general_query",
             "sub_intents": [],
             "query_mode": "general_planning",
             "program_scope": "UNKNOWN",
@@ -267,15 +943,26 @@ def query_planner_node(state: AdvisorState) -> AdvisorState:
             "requested_term": "unknown",
             "requested_semester_number": None,
             "comparison_mode": "none",
-            "student_specificity": _normalize_student_specificity(student_roll_number, upload_context),
-            "has_student_roll_number": bool(student_roll_number.strip()),
-            "has_resume_context": upload_context["resume_uploaded"],
-            "has_transcript_context": upload_context["transcript_uploaded"],
-            "has_regulation_context": upload_context["regulation_uploaded"],
-            "requires_regulation_retrieval": bool(parsed.get("requires_regulation_retrieval", False)),
-            "requires_academic_analysis": bool(parsed.get("requires_academic_analysis", False)),
-            "requires_career_analysis": bool(parsed.get("requires_career_analysis", False)),
-            "requires_pathway_generation": bool(parsed.get("requires_pathway_generation", False)),
+            "student_specificity": _normalize_student_specificity(
+                student_roll_number,
+                available_context,
+            ),
+            "has_student_roll_number": bool(student_roll_number),
+            "has_resume_context": available_context["resume_uploaded"],
+            "has_transcript_context": available_context["transcript_uploaded"],
+            "has_regulation_context": available_context["regulation_uploaded"],
+            "requires_regulation_retrieval": _safe_bool(
+                parsed.get("requires_regulation_retrieval", False)
+            ),
+            "requires_academic_analysis": _safe_bool(
+                parsed.get("requires_academic_analysis", False)
+            ),
+            "requires_career_analysis": _safe_bool(
+                parsed.get("requires_career_analysis", False)
+            ),
+            "requires_pathway_generation": _safe_bool(
+                parsed.get("requires_pathway_generation", False)
+            ),
             "needs_course_catalog": False,
             "needs_bucket_reasoning": False,
             "needs_student_history": False,
@@ -284,22 +971,30 @@ def query_planner_node(state: AdvisorState) -> AdvisorState:
             "needs_research_funding_reasoning": False,
             "regulation_scopes": [],
             "academic_tasks": [],
-            "available_context": upload_context,
+            "available_context": available_context,
             "course_filters": {},
             "neo4j_retrieval_plan": {},
             "missing_information": [],
             "planner_confidence": 0.0,
             "planner_notes": "Fallback query context used due to validation failure.",
         }
+
+        fallback_payload = _apply_deterministic_reconciliation(
+            payload=fallback_payload,
+            state=state,
+        )
         query_context = QueryContextModel(**fallback_payload)
 
     return {
         **state,
-        "intent": query_context.intent,  # keep backward compatibility with current repo
+        "intent": query_context.intent,
         "query_context": query_context.model_dump(),
         "reasoning": {
             **state.get("reasoning", {}),
             "query_planner_raw_output": llm_output,
             "query_planner_completed": True,
+            "query_planner_used_recent_chat_history": bool(recent_chat_history),
+            "query_planner_used_session_summary": bool(session_summary),
+            "query_planner_available_context": available_context,
         },
     }

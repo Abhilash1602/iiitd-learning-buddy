@@ -1,28 +1,24 @@
-from typing import Dict, Any
-import re
 import json
-from app.graph.state import AdvisorState
-from app.services.document_extractor import extract_upload_file_data
+import re
+from typing import Any, Dict, List, Optional
+
 from app.database.resume_store import upsert_resume_record
-from app.services.document_chunker import document_chunker
-from app.services.chromadb_store import chroma_regulation_store
-from app.database.resume_store import load_resume_database
-from app.services.document_retriever import retrieve_regulation_context
+from app.graph.state import AdvisorState
 from app.memory.session_store import (
+    delete_old_chat_turns_keep_latest,
+    load_session_artifact,
     load_session_history,
     load_session_summary,
-    get_session_message_count,
-    save_session_summary,
-    delete_old_chat_turns_keep_latest,
     save_session_artifact,
-    load_session_artifact,
+    save_session_summary,
 )
-
-
-from app.services.llm_service import call_llm
 from app.prompts.session_summary_prompt import build_session_summary_prompt
+from app.services.chromadb_store import chroma_regulation_store
 from app.services.data_repository import load_institutional_context
-from app.services.data_repository import load_institutional_context
+from app.services.document_chunker import document_chunker
+from app.services.document_extractor import extract_upload_file_data
+from app.services.document_retriever import retrieve_regulation_context
+from app.services.llm_service import call_llm
 
 
 def extract_json(text: str) -> dict:
@@ -33,6 +29,212 @@ def extract_json(text: str) -> dict:
         except json.JSONDecodeError:
             return {}
     return {}
+
+
+def _build_source_payload(filename: str, data: Dict[str, Any]) -> Dict[str, Any]:
+    structured_data = data.get("structured_data", [])
+    if structured_data is None:
+        structured_data = []
+
+    if not isinstance(structured_data, (list, dict)):
+        structured_data = []
+
+    return {
+        "filename": filename,
+        "raw_text": data.get("raw_text", "") or "",
+        "structured_data": structured_data,
+        "document_type": data.get("document_type", "unknown") or "unknown",
+        "extraction_method": data.get("extraction_method", "none") or "none",
+    }
+
+
+def _normalize_filename(value: str) -> str:
+    return str(value or "").strip().lower()
+
+
+def _infer_regulation_metadata_from_filename(filename: str) -> Dict[str, Any]:
+    normalized = _normalize_filename(filename)
+
+    inferred = {
+        "doc_type": "regulation",
+        "regulation_scope": None,
+        "program_scope": None,
+        "policy_type": None,
+        "is_preloaded": False,
+    }
+
+    if not normalized:
+        return inferred
+
+    if "travel" in normalized and "research" in normalized:
+        inferred.update(
+            {
+                "regulation_scope": "MTECH_RESEARCH_TRAVEL_ASSISTANCE",
+                "program_scope": "MTECH_RESEARCH_CSE",
+                "policy_type": "research_funding",
+            }
+        )
+        return inferred
+
+    if (
+        ("ta" in normalized and "policy" in normalized)
+        or ("attendance" in normalized and "policy" in normalized)
+        or "ta performance" in normalized
+    ):
+        inferred.update(
+            {
+                "regulation_scope": "TA_POLICY_PG",
+                "policy_type": "ta_policy",
+            }
+        )
+        return inferred
+
+    if "internship" in normalized:
+        inferred.update(
+            {
+                "regulation_scope": "INTERNSHIP_GUIDELINES_CSE_2024",
+                "policy_type": "internship_policy",
+            }
+        )
+        return inferred
+
+    if (
+        "cs & ai" in normalized
+        or "cse ai" in normalized
+        or "ai specialization" in normalized
+        or ("ai" in normalized and "regulation" in normalized)
+    ):
+        inferred.update(
+            {
+                "regulation_scope": "MTECH_CSE_AI",
+                "program_scope": "CSE_AI",
+                "policy_type": "program_regulation",
+            }
+        )
+        return inferred
+
+    if "regulation" in normalized and (
+        "cse" in normalized or "m.tech" in normalized or "mtech" in normalized
+    ):
+        inferred.update(
+            {
+                "regulation_scope": "MTECH_CSE_GEN",
+                "program_scope": "CSE_GEN",
+                "policy_type": "program_regulation",
+            }
+        )
+
+    return inferred
+
+
+def _build_regulation_source_payload(
+    filename: str,
+    data: Dict[str, Any],
+) -> Dict[str, Any]:
+    payload = _build_source_payload(filename=filename, data=data)
+    payload.update(_infer_regulation_metadata_from_filename(filename))
+    return payload
+
+
+def _documents_from_artifact_payload(artifact_data: Dict[str, Any]) -> List[Dict[str, Any]]:
+    if not isinstance(artifact_data, dict) or not artifact_data:
+        return []
+
+    documents = artifact_data.get("documents", [])
+    if isinstance(documents, list):
+        return [doc for doc in documents if isinstance(doc, dict)]
+
+    if any(
+        key in artifact_data
+        for key in ("raw_text", "structured_data", "document_type", "extraction_method")
+    ):
+        return [artifact_data]
+
+    return []
+
+
+def _load_plural_or_legacy_artifact(
+    session_id: str,
+    plural_key: str,
+    legacy_key: str,
+) -> List[Dict[str, Any]]:
+    plural_artifact = load_session_artifact(
+        session_id=session_id,
+        artifact_type="upload_processing",
+        artifact_key=plural_key,
+    )
+    plural_documents = _documents_from_artifact_payload(plural_artifact)
+    if plural_documents:
+        return plural_documents
+
+    legacy_artifact = load_session_artifact(
+        session_id=session_id,
+        artifact_type="upload_processing",
+        artifact_key=legacy_key,
+    )
+    return _documents_from_artifact_payload(legacy_artifact)
+
+
+def _merge_source_text(source_documents: List[Dict[str, Any]]) -> str:
+    text_blocks = []
+    for document in source_documents:
+        raw_text = (document.get("raw_text", "") or "").strip()
+        if raw_text:
+            text_blocks.append(raw_text)
+    return "\n\n".join(text_blocks)
+
+
+def _merge_transcript_structured_data(
+    transcript_sources: List[Dict[str, Any]]
+) -> List[Dict[str, Any]]:
+    merged_rows: List[Dict[str, Any]] = []
+
+    for document in transcript_sources:
+        structured_data = document.get("structured_data", [])
+        if isinstance(structured_data, list):
+            merged_rows.extend(row for row in structured_data if isinstance(row, dict))
+
+    return merged_rows
+
+
+def _collapse_source_value(
+    source_documents: List[Dict[str, Any]],
+    key: str,
+    default: str,
+) -> str:
+    values: List[str] = []
+
+    for document in source_documents:
+        value = str(document.get(key, "") or "").strip()
+        if value and value not in values:
+            values.append(value)
+
+    if not values:
+        return default
+    if len(values) == 1:
+        return values[0]
+    return "multiple"
+
+
+def _build_regulation_source_names_for_retrieval(
+    query_context: Dict[str, Any],
+    regulation_sources: List[Dict[str, Any]],
+) -> List[str]:
+    if not regulation_sources:
+        return []
+
+    # If the planner has already narrowed retrieval to explicit regulation scopes,
+    # let scoped retrieval search globally instead of restricting to only uploaded docs.
+    if query_context.get("regulation_scopes"):
+        return []
+
+    source_names: List[str] = []
+    for document in regulation_sources:
+        filename = str(document.get("filename", "")).strip()
+        if filename and filename not in source_names:
+            source_names.append(filename)
+
+    return source_names
 
 
 def ingest_user_request_node(state: AdvisorState) -> AdvisorState:
@@ -54,12 +256,26 @@ async def process_optional_uploads_node(state: AdvisorState) -> AdvisorState:
     session_id = (state.get("session_id") or "").strip()
 
     resume_file = state.get("resume_file")
-    transcript_file = state.get("transcript_file")
-    regulation_file = state.get("regulation_file")
+
+    transcript_files = state.get("transcript_files", []) or []
+    regulation_files = state.get("regulation_files", []) or []
+
+    legacy_transcript_file = state.get("transcript_file")
+    legacy_regulation_file = state.get("regulation_file")
+
+    if not transcript_files and legacy_transcript_file is not None:
+        transcript_files = [legacy_transcript_file]
+
+    if not regulation_files and legacy_regulation_file is not None:
+        regulation_files = [legacy_regulation_file]
 
     resume_data: Dict[str, Any] = {}
-    transcript_data: Dict[str, Any] = {}
-    regulation_data: Dict[str, Any] = {}
+    transcript_sources: List[Dict[str, Any]] = []
+    regulation_sources: List[Dict[str, Any]] = []
+
+    resume_loaded_from_session = False
+    transcript_loaded_from_session = False
+    regulation_loaded_from_session = False
 
     if resume_file:
         resume_data = await extract_upload_file_data(
@@ -72,91 +288,279 @@ async def process_optional_uploads_node(state: AdvisorState) -> AdvisorState:
             artifact_type="upload_processing",
             artifact_key="resume",
         )
+        resume_loaded_from_session = bool(resume_data)
 
-    if transcript_file:
-        transcript_data = await extract_upload_file_data(
-            transcript_file,
-            expected_document_type="transcript",
-        )
+    if transcript_files:
+        for transcript_file in transcript_files:
+            extracted_data = await extract_upload_file_data(
+                transcript_file,
+                expected_document_type="transcript",
+            )
+            transcript_sources.append(
+                _build_source_payload(
+                    filename=getattr(transcript_file, "filename", None)
+                    or getattr(transcript_file, "name", None)
+                    or "transcript.pdf",
+                    data=extracted_data,
+                )
+            )
     elif session_id:
-        transcript_data = load_session_artifact(
+        transcript_sources = _load_plural_or_legacy_artifact(
             session_id=session_id,
-            artifact_type="upload_processing",
-            artifact_key="transcript",
+            plural_key="transcripts",
+            legacy_key="transcript",
         )
+        transcript_loaded_from_session = bool(transcript_sources)
 
-    if regulation_file:
-        regulation_data = await extract_upload_file_data(
-            regulation_file,
-            expected_document_type="regulation",
-        )
+    if regulation_files:
+        for regulation_file in regulation_files:
+            extracted_data = await extract_upload_file_data(
+                regulation_file,
+                expected_document_type="regulation",
+            )
+            regulation_sources.append(
+                _build_regulation_source_payload(
+                    filename=getattr(regulation_file, "filename", None)
+                    or getattr(regulation_file, "name", None)
+                    or "regulation.pdf",
+                    data=extracted_data,
+                )
+            )
     elif session_id:
-        regulation_data = load_session_artifact(
+        regulation_sources = _load_plural_or_legacy_artifact(
             session_id=session_id,
-            artifact_type="upload_processing",
-            artifact_key="regulation",
+            plural_key="regulations",
+            legacy_key="regulation",
         )
+        regulation_loaded_from_session = bool(regulation_sources)
+
+    transcript_text = _merge_source_text(transcript_sources)
+    regulation_text = _merge_source_text(regulation_sources)
+    transcript_structured_data = _merge_transcript_structured_data(transcript_sources)
+
+    transcript_filenames = [
+        document.get("filename", "transcript.pdf") for document in transcript_sources
+    ]
+    regulation_filenames = [
+        document.get("filename", "regulation.pdf") for document in regulation_sources
+    ]
 
     return {
-    **state,
-    "resume_text": resume_data.get("raw_text", ""),
-    "transcript_text": transcript_data.get("raw_text", ""),
-    "regulation_text": regulation_data.get("raw_text", ""),
-    "resume_structured_data": resume_data.get("structured_data", {}),
-    "transcript_structured_data": transcript_data.get("structured_data", []),
-    "upload_processing": {
-        **state.get("upload_processing", {}),
-        "resume_uploaded": bool(resume_file) or bool(resume_data),
-        "transcript_uploaded": bool(transcript_file) or bool(transcript_data),
-        "regulation_uploaded": bool(regulation_file) or bool(regulation_data),
-        "resume_extraction_method": resume_data.get("extraction_method", "none"),
-        "transcript_extraction_method": transcript_data.get("extraction_method", "none"),
-        "regulation_extraction_method": regulation_data.get("extraction_method", "none"),
-        "resume_document_type": resume_data.get("document_type", "unknown"),
-        "transcript_document_type": transcript_data.get("document_type", "unknown"),
-        "regulation_document_type": regulation_data.get("document_type", "unknown"),
-        "resume_loaded_from_session": resume_file is None and bool(resume_data),
-        "transcript_loaded_from_session": transcript_file is None and bool(transcript_data),
-        "regulation_loaded_from_session": regulation_file is None and bool(regulation_data),
-    },
-    "memory_context": {
-        **state.get("memory_context", {}),
-        "uploaded_artifact_context": {
-            "resume_available": bool(resume_data),
-            "resume_source": "current_upload" if resume_file is not None else ("session_memory" if resume_data else "none"),
-            "transcript_available": bool(transcript_data),
-            "transcript_source": "current_upload" if transcript_file is not None else ("session_memory" if transcript_data else "none"),
-            "regulation_available": bool(regulation_data),
-            "regulation_source": "current_upload" if regulation_file is not None else ("session_memory" if regulation_data else "none"),
+        **state,
+        "resume_text": resume_data.get("raw_text", ""),
+        "transcript_text": transcript_text,
+        "regulation_text": regulation_text,
+        "resume_structured_data": resume_data.get("structured_data", {}),
+        "transcript_structured_data": transcript_structured_data,
+        "transcript_sources": transcript_sources,
+        "regulation_sources": regulation_sources,
+        "upload_processing": {
+            **state.get("upload_processing", {}),
+            "resume_uploaded": bool(resume_file) or bool(resume_data),
+            "transcript_uploaded": bool(transcript_files) or bool(transcript_sources),
+            "regulation_uploaded": bool(regulation_files) or bool(regulation_sources),
+            "resume_extraction_method": resume_data.get("extraction_method", "none"),
+            "transcript_extraction_method": _collapse_source_value(
+                transcript_sources,
+                "extraction_method",
+                "none",
+            ),
+            "regulation_extraction_method": _collapse_source_value(
+                regulation_sources,
+                "extraction_method",
+                "none",
+            ),
+            "resume_document_type": resume_data.get("document_type", "unknown"),
+            "transcript_document_type": _collapse_source_value(
+                transcript_sources,
+                "document_type",
+                "unknown",
+            ),
+            "regulation_document_type": _collapse_source_value(
+                regulation_sources,
+                "document_type",
+                "unknown",
+            ),
+            "resume_loaded_from_session": resume_file is None and bool(resume_data),
+            "transcript_loaded_from_session": transcript_loaded_from_session,
+            "regulation_loaded_from_session": regulation_loaded_from_session,
+            "transcript_file_count": len(transcript_sources),
+            "regulation_file_count": len(regulation_sources),
+            "transcript_filenames": transcript_filenames,
+            "regulation_filenames": regulation_filenames,
         },
-    },
-    "reasoning": {
-        **state.get("reasoning", {}),
-        "uploads_processed": True,
-        "resume_reused_from_session": resume_file is None and bool(resume_data),
-        "transcript_reused_from_session": transcript_file is None and bool(transcript_data),
-        "regulation_reused_from_session": regulation_file is None and bool(regulation_data),
-    },
-}
+        "memory_context": {
+            **state.get("memory_context", {}),
+            "uploaded_artifact_context": {
+                "resume_available": bool(resume_data),
+                "resume_source": (
+                    "current_upload"
+                    if resume_file is not None
+                    else ("session_memory" if resume_data else "none")
+                ),
+                "transcript_available": bool(transcript_sources),
+                "transcript_source": (
+                    "current_upload"
+                    if transcript_files
+                    else ("session_memory" if transcript_sources else "none")
+                ),
+                "transcript_file_count": len(transcript_sources),
+                "transcript_filenames": transcript_filenames,
+                "regulation_available": bool(regulation_sources),
+                "regulation_source": (
+                    "current_upload"
+                    if regulation_files
+                    else ("session_memory" if regulation_sources else "none")
+                ),
+                "regulation_file_count": len(regulation_sources),
+                "regulation_filenames": regulation_filenames,
+            },
+        },
+        "reasoning": {
+            **state.get("reasoning", {}),
+            "uploads_processed": True,
+            "resume_reused_from_session": resume_loaded_from_session,
+            "transcript_reused_from_session": transcript_loaded_from_session,
+            "regulation_reused_from_session": regulation_loaded_from_session,
+        },
+    }
+
 
 def store_or_update_uploaded_data_node(state: AdvisorState) -> AdvisorState:
     session_id = (state.get("session_id") or "").strip()
     student_roll_number = state.get("student_roll_number")
     resume_file = state.get("resume_file")
-    transcript_file = state.get("transcript_file")
-    regulation_file = state.get("regulation_file")
+
+    transcript_files = state.get("transcript_files", []) or []
+    regulation_files = state.get("regulation_files", []) or []
+
+    legacy_transcript_file = state.get("transcript_file")
+    legacy_regulation_file = state.get("regulation_file")
+
+    if not transcript_files and legacy_transcript_file is not None:
+        transcript_files = [legacy_transcript_file]
+
+    if not regulation_files and legacy_regulation_file is not None:
+        regulation_files = [legacy_regulation_file]
 
     resume_structured_data = state.get("resume_structured_data", {})
     transcript_structured_data = state.get("transcript_structured_data", [])
-    regulation_text = state.get("regulation_text", "").strip()
+    regulation_text = (state.get("regulation_text") or "").strip()
+
+    transcript_sources = state.get("transcript_sources", []) or []
+    regulation_sources = state.get("regulation_sources", []) or []
 
     resume_store_info = state.get("resume_store_info", {})
     transcript_store_info = state.get("transcript_store_info", {})
     regulation_store_info = state.get("regulation_store_info", {})
-    regulation_chunks = state.get("regulation_chunks", [])
-    
-    
-    if session_id and resume_structured_data:
+
+    transcript_store_infos = state.get("transcript_store_infos", []) or []
+    regulation_store_infos = state.get("regulation_store_infos", []) or []
+    regulation_chunks = state.get("regulation_chunks", []) or []
+
+    has_current_resume_upload = resume_file is not None
+    has_current_transcript_uploads = bool(transcript_files)
+    has_current_regulation_uploads = bool(regulation_files)
+
+    if has_current_resume_upload and resume_structured_data:
+        resume_store_info = upsert_resume_record(
+            student_roll_number=student_roll_number,
+            filename=getattr(resume_file, "filename", None),
+            extracted_resume=resume_structured_data,
+        )
+
+    if has_current_transcript_uploads and transcript_sources:
+        transcript_store_infos = []
+        for document in transcript_sources:
+            structured_rows = document.get("structured_data", [])
+            row_count = len(structured_rows) if isinstance(structured_rows, list) else 0
+
+            transcript_store_infos.append(
+                {
+                    "record_key": student_roll_number,
+                    "stored": False,
+                    "message": "Transcript CSV upsert not implemented yet.",
+                    "row_count": row_count,
+                    "filename": document.get("filename", "transcript.pdf"),
+                }
+            )
+
+        transcript_store_info = {
+            "record_key": student_roll_number,
+            "stored": False,
+            "message": "Transcript CSV upsert not implemented yet.",
+            "row_count": len(transcript_structured_data),
+            "file_count": len(transcript_store_infos),
+        }
+
+    if has_current_regulation_uploads and regulation_sources and regulation_text:
+        regulation_store_infos = []
+        regulation_chunks = []
+
+        for document in regulation_sources:
+            source_name = document.get("filename", "regulation.pdf")
+            source_text = (document.get("raw_text", "") or "").strip()
+
+            if not source_text:
+                continue
+
+            inferred_metadata = _infer_regulation_metadata_from_filename(source_name)
+
+            document_chunks = document_chunker.chunk_text(
+                text=source_text,
+                source_name=source_name,
+            )
+
+            store_info = chroma_regulation_store.store_regulation_chunks(
+                chunks=document_chunks,
+                source_name=source_name,
+                doc_type=inferred_metadata.get("doc_type", "regulation"),
+                regulation_scope=inferred_metadata.get("regulation_scope"),
+                program_scope=inferred_metadata.get("program_scope"),
+                policy_type=inferred_metadata.get("policy_type"),
+                is_preloaded=False,
+                extra_metadata={
+                    "extraction_method": document.get("extraction_method", "unknown"),
+                    "upload_source": "session_upload",
+                },
+            )
+
+            regulation_store_infos.append(
+                {
+                    **store_info,
+                    "filename": source_name,
+                    "chunk_count": len(document_chunks),
+                    "inferred_regulation_scope": inferred_metadata.get("regulation_scope"),
+                    "inferred_program_scope": inferred_metadata.get("program_scope"),
+                    "inferred_policy_type": inferred_metadata.get("policy_type"),
+                }
+            )
+            regulation_chunks.extend(document_chunks)
+
+        total_stored_count = sum(
+            int(info.get("stored_count", 0)) for info in regulation_store_infos
+        )
+
+        regulation_store_info = {
+            "stored_count": total_stored_count,
+            "source_count": len(regulation_store_infos),
+            "source_names": [
+                info.get("source_name", info.get("filename", "regulation.pdf"))
+                for info in regulation_store_infos
+            ],
+            "regulation_scopes": [
+                info.get("inferred_regulation_scope")
+                for info in regulation_store_infos
+                if info.get("inferred_regulation_scope")
+            ],
+            "collection_name": (
+                regulation_store_infos[0].get("collection_name")
+                if regulation_store_infos
+                else chroma_regulation_store.collection_name
+            ),
+        }
+
+    if session_id and has_current_resume_upload and resume_structured_data:
         save_session_artifact(
             session_id=session_id,
             artifact_type="upload_processing",
@@ -165,62 +569,32 @@ def store_or_update_uploaded_data_node(state: AdvisorState) -> AdvisorState:
                 "raw_text": state.get("resume_text", ""),
                 "structured_data": resume_structured_data,
                 "document_type": "resume",
-                "extraction_method": state.get("upload_processing", {}).get("resume_extraction_method", "unknown"),
+                "extraction_method": state.get("upload_processing", {}).get(
+                    "resume_extraction_method",
+                    "unknown",
+                ),
             },
         )
-    if session_id and transcript_structured_data:
+
+    if session_id and has_current_transcript_uploads and transcript_sources:
         save_session_artifact(
             session_id=session_id,
             artifact_type="upload_processing",
-            artifact_key="transcript",
+            artifact_key="transcripts",
             artifact_data={
-                "raw_text": state.get("transcript_text", ""),
-                "structured_data": transcript_structured_data,
-                "document_type": "transcript",
-                "extraction_method": state.get("upload_processing", {}).get("transcript_extraction_method", "unknown"),
+                "documents": transcript_sources,
             },
         )
-    if session_id and regulation_text:
+
+    if session_id and has_current_regulation_uploads and regulation_sources:
         save_session_artifact(
             session_id=session_id,
             artifact_type="upload_processing",
-            artifact_key="regulation",
+            artifact_key="regulations",
             artifact_data={
-                "raw_text": state.get("regulation_text", ""),
-                "structured_data": [],
-                "document_type": "regulation",
-                "extraction_method": state.get("upload_processing", {}).get("regulation_extraction_method", "unknown"),
-                "regulation_store_info": regulation_store_info,
+                "documents": regulation_sources,
+                "store_infos": regulation_store_infos,
             },
-        )
-
-
-    if resume_file is not None and resume_structured_data:
-        resume_store_info = upsert_resume_record(
-            student_roll_number=student_roll_number,
-            filename=getattr(resume_file, "filename", None),
-            extracted_resume=resume_structured_data,
-        )
-
-    if transcript_file is not None and transcript_structured_data:
-        transcript_store_info = {
-            "record_key": student_roll_number,
-            "stored": False,
-            "message": "Transcript CSV upsert not implemented yet.",
-            "row_count": len(transcript_structured_data),
-        }
-
-    if regulation_file is not None and regulation_text:
-        source_name = getattr(regulation_file, "filename", None) or "regulation.pdf"
-
-        regulation_chunks = document_chunker.chunk_text(
-            text=regulation_text,
-            source_name=source_name,
-        )
-
-        regulation_store_info = chroma_regulation_store.store_regulation_chunks(
-            chunks=regulation_chunks,
-            source_name=source_name,
         )
 
     return {
@@ -228,12 +602,18 @@ def store_or_update_uploaded_data_node(state: AdvisorState) -> AdvisorState:
         "resume_store_info": resume_store_info,
         "transcript_store_info": transcript_store_info,
         "regulation_store_info": regulation_store_info,
+        "transcript_store_infos": transcript_store_infos,
+        "regulation_store_infos": regulation_store_infos,
         "regulation_chunks": regulation_chunks,
         "upload_processing": {
             **state.get("upload_processing", {}),
             "resume_stored": bool(resume_store_info.get("record_key")),
-            "transcript_stored": transcript_store_info.get("stored", False),
-            "regulation_stored": regulation_store_info.get("stored_count", 0) > 0,
+            "transcript_stored": any(
+                info.get("stored", False) for info in transcript_store_infos
+            ),
+            "regulation_stored": any(
+                int(info.get("stored_count", 0)) > 0 for info in regulation_store_infos
+            ),
         },
         "reasoning": {
             **state.get("reasoning", {}),
@@ -248,16 +628,31 @@ def load_relevant_context_based_on_intent_node(state: AdvisorState) -> AdvisorSt
     career_preference = state.get("career_preference", "Placement") or "Placement"
 
     intent = query_context.get("intent", "general_query")
-    requires_academic_analysis = query_context.get("requires_academic_analysis", False)
-    requires_career_analysis = query_context.get("requires_career_analysis", False)
-    requires_regulation_retrieval = query_context.get("requires_regulation_retrieval", False)
+    requires_academic_analysis = query_context.get(
+        "requires_academic_analysis",
+        False,
+    )
+    requires_career_analysis = query_context.get(
+        "requires_career_analysis",
+        False,
+    )
+    requires_regulation_retrieval = query_context.get(
+        "requires_regulation_retrieval",
+        False,
+    )
 
     user_context = {
         **state.get("user_context", {}),
         "student_roll_number": student_roll_number,
         "career_preference": career_preference,
-        "resume_uploaded": state.get("upload_processing", {}).get("resume_uploaded", False),
-        "transcript_uploaded": state.get("upload_processing", {}).get("transcript_uploaded", False),
+        "resume_uploaded": state.get("upload_processing", {}).get(
+            "resume_uploaded",
+            False,
+        ),
+        "transcript_uploaded": state.get("upload_processing", {}).get(
+            "transcript_uploaded",
+            False,
+        ),
         "resume_structured": state.get("resume_structured_data", {}),
         "transcript_structured": state.get("transcript_structured_data", []),
     }
@@ -278,21 +673,54 @@ def load_relevant_context_based_on_intent_node(state: AdvisorState) -> AdvisorSt
             "uses_transcript_context": bool(user_context.get("transcript_structured")),
             "uses_graph_context": True,
         },
-        "student_grade_records": loaded_institutional_context.get("student_grade_records", []),
-        "student_resume_record": loaded_institutional_context.get("student_resume_record", {}),
-        "course_catalog_subset": loaded_institutional_context.get("course_catalog_subset", []),
-        "course_grade_reviews": loaded_institutional_context.get("course_grade_reviews", []),
-        "placement_records_subset": loaded_institutional_context.get("placement_records_subset", []),
-        "superset_company_subset": loaded_institutional_context.get("superset_company_subset", []),
-        "project_opportunities_subset": loaded_institutional_context.get("project_opportunities_subset", []),
+        "student_grade_records": loaded_institutional_context.get(
+            "student_grade_records",
+            [],
+        ),
+        "student_resume_record": loaded_institutional_context.get(
+            "student_resume_record",
+            {},
+        ),
+        "course_catalog_subset": loaded_institutional_context.get(
+            "course_catalog_subset",
+            [],
+        ),
+        "course_grade_reviews": loaded_institutional_context.get(
+            "course_grade_reviews",
+            [],
+        ),
+        "placement_records_subset": loaded_institutional_context.get(
+            "placement_records_subset",
+            [],
+        ),
+        "superset_company_subset": loaded_institutional_context.get(
+            "superset_company_subset",
+            [],
+        ),
+        "project_opportunities_subset": loaded_institutional_context.get(
+            "project_opportunities_subset",
+            [],
+        ),
     }
 
     retrieved_context = {
         **state.get("retrieved_context", {}),
-        "graph_course_context": loaded_institutional_context.get("graph_course_context", []),
-        "graph_profile_context": loaded_institutional_context.get("graph_profile_context", {}),
-        "graph_company_matches": loaded_institutional_context.get("graph_company_matches", []),
-        "graph_project_matches": loaded_institutional_context.get("graph_project_matches", []),
+        "graph_course_context": loaded_institutional_context.get(
+            "graph_course_context",
+            [],
+        ),
+        "graph_profile_context": loaded_institutional_context.get(
+            "graph_profile_context",
+            {},
+        ),
+        "graph_company_matches": loaded_institutional_context.get(
+            "graph_company_matches",
+            [],
+        ),
+        "graph_project_matches": loaded_institutional_context.get(
+            "graph_project_matches",
+            [],
+        ),
     }
 
     return {
@@ -308,9 +736,6 @@ def load_relevant_context_based_on_intent_node(state: AdvisorState) -> AdvisorSt
             "graph_context_loaded": True,
         },
     }
-
-
-
 
 
 def normalize_course_code(course_code: str) -> str:
@@ -483,9 +908,11 @@ def normalize_and_prepare_context_node(state: AdvisorState) -> AdvisorState:
         },
     }
 
+
 def retrieve_regulation_context_node(state: AdvisorState) -> AdvisorState:
     query_context = state.get("query_context", {})
     user_query = state.get("message", "").strip()
+    regulation_sources = state.get("regulation_sources", []) or []
 
     if not user_query:
         return {
@@ -495,6 +922,7 @@ def retrieve_regulation_context_node(state: AdvisorState) -> AdvisorState:
                 "regulation_chunks": [],
                 "regulation_summary": "",
                 "retrieval_evidence": [],
+                "regulation_applied_filters": {},
             },
             "retrieved_regulation_chunks": [],
             "retrieved_regulation_context": "",
@@ -505,10 +933,21 @@ def retrieve_regulation_context_node(state: AdvisorState) -> AdvisorState:
             },
         }
 
-    retrieval_result = retrieve_regulation_context(user_query, n_results=4)
+    source_names = _build_regulation_source_names_for_retrieval(
+        query_context=query_context,
+        regulation_sources=regulation_sources,
+    )
+
+    retrieval_result = retrieve_regulation_context(
+        user_query,
+        n_results=4,
+        query_context=query_context,
+        source_names=source_names or None,
+    )
 
     retrieved_chunks = retrieval_result.get("retrieved_chunks", [])
     retrieved_context_text = retrieval_result.get("retrieved_context", "")
+    applied_filters = retrieval_result.get("applied_filters", {})
 
     retrieval_evidence = []
     for chunk in retrieved_chunks:
@@ -520,9 +959,24 @@ def retrieve_regulation_context_node(state: AdvisorState) -> AdvisorState:
             }
         )
 
+    filter_notes: List[str] = []
+    if applied_filters.get("regulation_scopes"):
+        filter_notes.append(
+            f"scopes={','.join(applied_filters.get('regulation_scopes', []))}"
+        )
+    if applied_filters.get("source_names"):
+        filter_notes.append(
+            f"sources={len(applied_filters.get('source_names', []))}"
+        )
+    if applied_filters.get("is_preloaded") is not None:
+        filter_notes.append(
+            f"is_preloaded={applied_filters.get('is_preloaded')}"
+        )
+
     regulation_summary = (
         f"Retrieved {len(retrieved_chunks)} regulation chunk(s) "
-        f"for intent '{query_context.get('intent', 'general_query')}'."
+        f"for intent '{query_context.get('intent', 'general_query')}'"
+        + (f" with filters ({'; '.join(filter_notes)})." if filter_notes else ".")
     )
 
     return {
@@ -532,6 +986,7 @@ def retrieve_regulation_context_node(state: AdvisorState) -> AdvisorState:
             "regulation_chunks": retrieved_chunks,
             "regulation_summary": regulation_summary,
             "retrieval_evidence": retrieval_evidence,
+            "regulation_applied_filters": applied_filters,
         },
         "retrieved_regulation_chunks": retrieved_chunks,
         "retrieved_regulation_context": retrieved_context_text,
@@ -539,6 +994,7 @@ def retrieve_regulation_context_node(state: AdvisorState) -> AdvisorState:
             **state.get("reasoning", {}),
             "regulation_retrieval_completed": True,
             "retrieved_regulation_chunk_count": len(retrieved_chunks),
+            "retrieved_regulation_filters": applied_filters,
         },
     }
 
@@ -573,16 +1029,15 @@ def load_session_memory_node(state: AdvisorState) -> AdvisorState:
     message_count = len(full_history)
     needs_memory_summarization = len(full_history) >= 12
     memory_context = {
-    "recent_chat_history": recent_chat_history,
-    "session_summary": session_summary,
-    "stable_user_memory": {
-        "student_roll_number": state.get("student_roll_number", ""),
-        "career_preference": state.get("career_preference", ""),
-        "specialization": state.get("specialization", ""),
+        "recent_chat_history": recent_chat_history,
+        "session_summary": session_summary,
+        "stable_user_memory": {
+            "student_roll_number": state.get("student_roll_number", ""),
+            "career_preference": state.get("career_preference", ""),
+            "specialization": state.get("specialization", ""),
         },
         "uploaded_artifact_context": {},
     }
-
 
     return {
         **state,
@@ -598,6 +1053,8 @@ def load_session_memory_node(state: AdvisorState) -> AdvisorState:
             "session_message_count": message_count,
         },
     }
+
+
 def summarize_session_memory_node(state: AdvisorState) -> AdvisorState:
     session_id = (state.get("session_id") or "").strip()
     recent_chat_history = state.get("recent_chat_history", [])
@@ -684,4 +1141,3 @@ def summarize_session_memory_node(state: AdvisorState) -> AdvisorState:
             "remaining_raw_chat_turns": compaction_result.get("remaining_count", 0),
         },
     }
-
