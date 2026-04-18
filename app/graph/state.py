@@ -72,6 +72,7 @@ class AdvisorState(TypedDict, total=False):
     academic_analysis: Dict[str, Any]
     profile_career_analysis: Dict[str, Any]
     pathway_analysis: Dict[str, Any]
+    pathway_graph: Dict[str, Any]
     final_response_context: Dict[str, Any]
 
     # Final response

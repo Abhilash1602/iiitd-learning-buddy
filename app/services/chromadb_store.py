@@ -16,16 +16,25 @@ class ChromaRegulationStore:
         self.persist_path = persist_path
         self.collection_name = collection_name
 
+        self.client = None
+        self.collection = None
+
+    def _ensure_collection(self):
+        if self.collection is not None:
+            return self.collection
+
         os.makedirs(self.persist_path, exist_ok=True)
 
-        self.client = chromadb.PersistentClient(
-            path=self.persist_path,
-            settings=Settings(anonymized_telemetry=False),
-        )
+        if self.client is None:
+            self.client = chromadb.PersistentClient(
+                path=self.persist_path,
+                settings=Settings(anonymized_telemetry=False),
+            )
 
         self.collection = self.client.get_or_create_collection(
             name=self.collection_name
         )
+        return self.collection
 
     def _sanitize_source_name(self, source_name: str) -> str:
         return (source_name or "regulation").replace(" ", "_").replace("/", "_")
@@ -132,19 +141,16 @@ class ChromaRegulationStore:
                 )
             )
 
-        embeddings = document_chunker.model.encode(
-            documents,
-            convert_to_numpy=True,
-            show_progress_bar=False,
-        ).tolist()
+        embeddings = document_chunker.encode_texts(documents).tolist()
+        collection = self._ensure_collection()
 
         # Remove older versions of the same ids if re-uploaded.
         try:
-            self.collection.delete(ids=ids)
+            collection.delete(ids=ids)
         except Exception:
             pass
 
-        self.collection.add(
+        collection.add(
             ids=ids,
             documents=documents,
             metadatas=metadatas,

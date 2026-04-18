@@ -18,6 +18,7 @@ from app.graph.nodes.query_planner import query_planner_node
 from app.graph.nodes.agents_nodes import (
     academic_analyzer_node,
     profile_career_analyzer_node,
+    pathway_planner_node,
     final_advisor_synthesizer_node,
 )
 
@@ -50,6 +51,13 @@ def should_run_profile_career_analyzer(state: AdvisorState) -> str:
     query_context = state.get("query_context", {})
     if query_context.get("requires_career_analysis", False):
         return "profile_career_analyzer"
+    return "pathway_gate"
+
+
+def should_run_pathway_planner(state: AdvisorState) -> str:
+    query_context = state.get("query_context", {})
+    if query_context.get("requires_pathway_generation", False):
+        return "pathway_planner"
     return "final_advisor_synthesizer"
 
 
@@ -73,10 +81,12 @@ def build_graph():
     # Gate / passthrough nodes
     graph.add_node("academic_gate", passthrough_node)
     graph.add_node("career_gate", passthrough_node)
+    graph.add_node("pathway_gate", passthrough_node)
 
     # Agent nodes
     graph.add_node("academic_analyzer", academic_analyzer_node)
     graph.add_node("profile_career_analyzer", profile_career_analyzer_node)
+    graph.add_node("pathway_planner", pathway_planner_node)
     graph.add_node("final_advisor_synthesizer", final_advisor_synthesizer_node)
 
     # Graph edges
@@ -135,11 +145,22 @@ def build_graph():
         should_run_profile_career_analyzer,
         {
             "profile_career_analyzer": "profile_career_analyzer",
+            "pathway_gate": "pathway_gate",
+        },
+    )
+
+    graph.add_edge("profile_career_analyzer", "pathway_gate")
+
+    graph.add_conditional_edges(
+        "pathway_gate",
+        should_run_pathway_planner,
+        {
+            "pathway_planner": "pathway_planner",
             "final_advisor_synthesizer": "final_advisor_synthesizer",
         },
     )
 
-    graph.add_edge("profile_career_analyzer", "final_advisor_synthesizer")
+    graph.add_edge("pathway_planner", "final_advisor_synthesizer")
     graph.add_edge("final_advisor_synthesizer", END)
 
     return graph.compile()

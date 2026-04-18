@@ -30,34 +30,40 @@ class Neo4jAdvisorService:
             return {}
 
         query = """
-        MATCH (s:Student {rollno: $student_roll_number})
+        MATCH (s:Student)
+        WITH s, properties(s) AS sprops
+        WHERE toUpper(trim(coalesce(sprops['rollno'], sprops['roll_number'], ''))) = $student_roll_number
         OPTIONAL MATCH (s)-[:HAS_SKILL]->(sk:Skill)
         OPTIONAL MATCH (s)-[t:TOOK]->(c:Course)
         OPTIONAL MATCH (s)-[:PLACED_AT]->(co:Company)
         RETURN
-            s.rollno AS student_roll_number,
-            s.spi AS spi,
-            s.cpi AS cpi,
-            s.status AS status,
-            s.gender AS gender,
-            s.hometown AS hometown,
-            s.tenth_school AS tenth_school,
-            s.tenth_year AS tenth_year,
-            s.tenth_marks AS tenth_marks,
-            s.twelfth_school AS twelfth_school,
-            s.twelfth_year AS twelfth_year,
-            s.twelfth_marks AS twelfth_marks,
-            s.competitive_exam_rank AS competitive_exam_rank,
+            coalesce(sprops['rollno'], sprops['roll_number']) AS student_roll_number,
+            sprops['spi'] AS spi,
+            sprops['cpi'] AS cpi,
+            sprops['status'] AS status,
+            sprops['gender'] AS gender,
+            sprops['hometown'] AS hometown,
+            sprops['tenth_school'] AS tenth_school,
+            sprops['tenth_year'] AS tenth_year,
+            sprops['tenth_marks'] AS tenth_marks,
+            sprops['twelfth_school'] AS twelfth_school,
+            sprops['twelfth_year'] AS twelfth_year,
+            sprops['twelfth_marks'] AS twelfth_marks,
+            sprops['competitive_exam_rank'] AS competitive_exam_rank,
             collect(DISTINCT sk.name) AS skills,
             collect(DISTINCT {
-                course_code: c.course_code,
-                course_name: coalesce(c.name, t.course_name),
-                grade: t.grade,
-                numeric_weight: t.numeric_weight,
-                semester: t.semester,
-                credits: t.credits
+                course_code: coalesce(properties(c)['course_code'], properties(c)['code']),
+                course_name: coalesce(
+                    properties(c)['name'],
+                    properties(c)['course_name'],
+                    properties(t)['course_name']
+                ),
+                grade: properties(t)['grade'],
+                numeric_weight: properties(t)['numeric_weight'],
+                semester: properties(t)['semester'],
+                credits: coalesce(properties(t)['credits'], properties(c)['credits'])
             }) AS courses,
-            collect(DISTINCT co.name) AS placed_companies
+            collect(DISTINCT properties(co)['name']) AS placed_companies
         """
 
         rows = self._run_query(query, student_roll_number=student_roll_number)
@@ -102,19 +108,37 @@ class Neo4jAdvisorService:
 
         query = """
         MATCH (c:Company)
-        WHERE c.pre_requisite IS NOT NULL
-        WITH c, toLower(coalesce(c.pre_requisite, "")) AS prereq_text
-        WITH c, prereq_text,
-             [skill IN $skills WHERE prereq_text CONTAINS skill] AS matched_skills
+        WITH properties(c) AS cprops
+        WITH
+            cprops,
+            coalesce(
+                cprops['pre_requisite'],
+                cprops['prerequisite'],
+                cprops['prerequisites'],
+                cprops['requirements'],
+                cprops['requirement'],
+                cprops['job_description'],
+                cprops['description'],
+                ''
+            ) AS prereq_text_raw
+        WITH
+            cprops,
+            prereq_text_raw,
+            toLower(prereq_text_raw) AS prereq_text
+        WHERE prereq_text <> ''
+        WITH
+            cprops,
+            prereq_text_raw,
+            [skill IN $skills WHERE prereq_text CONTAINS skill] AS matched_skills
         WHERE size(matched_skills) > 0
         RETURN
-            c.name AS company_name,
-            c.role AS role,
-            c.location AS location,
-            c.ctc AS ctc_lpa,
-            c.offer_type AS offer_type,
-            c.pre_requisite AS pre_requisite,
-            c.mtech_requirement_cgpa AS mtech_requirement_cgpa,
+            cprops['name'] AS company_name,
+            cprops['role'] AS role,
+            cprops['location'] AS location,
+            cprops['ctc'] AS ctc_lpa,
+            cprops['offer_type'] AS offer_type,
+            prereq_text_raw AS pre_requisite,
+            cprops['mtech_requirement_cgpa'] AS mtech_requirement_cgpa,
             matched_skills,
             size(matched_skills) AS match_score
         ORDER BY match_score DESC, company_name ASC
@@ -143,34 +167,43 @@ class Neo4jAdvisorService:
 
         query = """
         MATCH (p)
-        WHERE p:Project OR p:ProjectOpportunity
+        WHERE any(label IN labels(p) WHERE label IN ['Project', 'ProjectOpportunity'])
+        WITH p, properties(p) AS pprops
 
         OPTIONAL MATCH (p)-[skill_rel]->(sk:Skill)
-        WHERE type(skill_rel) = "REQUIRES_SKILL"
-
+        WHERE type(skill_rel) = 'REQUIRES_SKILL'
         WITH
             p,
-            collect(DISTINCT sk.name) AS project_skills
+            pprops,
+            collect(DISTINCT properties(sk)['name']) AS raw_project_skills
 
         OPTIONAL MATCH (p)-[course_rel]->(c:Course)
-        WHERE type(course_rel) = "REQUIRES_COURSE"
-
+        WHERE type(course_rel) = 'REQUIRES_COURSE'
         WITH
             p,
-            project_skills,
-            collect(DISTINCT c.course_code) AS required_courses
+            pprops,
+            raw_project_skills,
+            collect(DISTINCT coalesce(properties(c)['course_code'], properties(c)['code'])) AS raw_required_courses
 
         OPTIONAL MATCH (pr:Professor)-[offers_rel]->(p)
-        WHERE type(offers_rel) = "OFFERS_PROJECT"
+        WHERE type(offers_rel) = 'OFFERS_PROJECT'
+        WITH
+            pprops,
+            labels(p) AS project_labels,
+            collect(DISTINCT properties(pr)['name']) AS raw_professors,
+            raw_project_skills,
+            raw_required_courses
 
         WITH
-            p,
-            collect(DISTINCT pr.name) AS professors,
-            project_skills,
-            required_courses
+            pprops,
+            project_labels,
+            [name IN raw_professors WHERE name IS NOT NULL AND trim(name) <> ''] AS professors,
+            [skill IN raw_project_skills WHERE skill IS NOT NULL AND trim(skill) <> ''] AS project_skills,
+            [code IN raw_required_courses WHERE code IS NOT NULL AND trim(code) <> ''] AS required_courses
 
         WITH
-            p,
+            pprops,
+            project_labels,
             professors,
             project_skills,
             required_courses,
@@ -180,14 +213,14 @@ class Neo4jAdvisorService:
         WHERE size(matched_skills) > 0 OR size(matched_courses) > 0
 
         RETURN
-            coalesce(p.title, p.filename, "Untitled Project") AS project_title,
-            p.type AS project_type,
-            p.problem_statement AS problem_statement,
-            coalesce(p.application_process, "") AS application_process,
-            p.pre_requisite_cgpa AS pre_requisite_cgpa,
-            coalesce(p.project_outcome, p.outcome, "") AS project_outcome,
-            p.credits AS credits,
-            labels(p) AS project_labels,
+            coalesce(pprops['title'], pprops['filename'], 'Untitled Project') AS project_title,
+            coalesce(pprops['type'], pprops['project_type']) AS project_type,
+            coalesce(pprops['problem_statement'], pprops['problem'], '') AS problem_statement,
+            coalesce(pprops['application_process'], '') AS application_process,
+            pprops['pre_requisite_cgpa'] AS pre_requisite_cgpa,
+            coalesce(pprops['project_outcome'], pprops['outcome'], '') AS project_outcome,
+            pprops['credits'] AS credits,
+            project_labels,
             professors,
             project_skills,
             required_courses,
@@ -248,20 +281,28 @@ class Neo4jAdvisorService:
 
         query = """
         MATCH (c:Course)
+        WITH c, properties(c) AS cprops
         OPTIONAL MATCH (pre:Course)-[:PREREQUISITE_FOR]->(c)
         OPTIONAL MATCH (p:Professor)-[:TEACHES]->(c)
         WITH
-            c,
-            collect(DISTINCT pre.course_code) AS prerequisite_course_codes,
-            collect(DISTINCT p.name) AS professors
+            cprops,
+            collect(DISTINCT coalesce(properties(pre)['course_code'], properties(pre)['code'])) AS raw_prerequisite_course_codes,
+            collect(DISTINCT properties(p)['name']) AS raw_professors
+        WITH
+            cprops,
+            [code IN raw_prerequisite_course_codes WHERE code IS NOT NULL AND trim(code) <> ''] AS prerequisite_course_codes,
+            [name IN raw_professors WHERE name IS NOT NULL AND trim(name) <> ''] AS professors
         RETURN
-            c.course_code AS course_code,
-            c.name AS course_name,
-            c.acronym AS course_acronym,
-            c.credits AS credits,
-            c.term AS term,
-            c.prerequisites AS prerequisites_text,
-            c.preferable_prerequisites AS preferable_prerequisites_text,
+            coalesce(cprops['course_code'], cprops['code']) AS course_code,
+            coalesce(cprops['name'], cprops['course_name']) AS course_name,
+            cprops['acronym'] AS course_acronym,
+            cprops['credits'] AS credits,
+            cprops['term'] AS term,
+            coalesce(cprops['prerequisites'], cprops['prerequisites_text']) AS prerequisites_text,
+            coalesce(
+                cprops['preferable_prerequisites'],
+                cprops['preferable_prerequisites_text']
+            ) AS preferable_prerequisites_text,
             prerequisite_course_codes,
             professors,
             CASE
@@ -273,6 +314,188 @@ class Neo4jAdvisorService:
         """
 
         return self._run_query(query, completed_course_codes=normalized_courses)
+
+    def get_pathway_planner_context(
+        self,
+        program_scope: str,
+        target_mode: str,
+    ) -> dict[str, Any]:
+        normalized_program_scope = str(program_scope or "UNKNOWN").strip().upper()
+        normalized_target_mode = str(target_mode or "placement").strip().lower()
+
+        course_query = """
+        MATCH (c:Course)
+        WITH c, properties(c) AS cprops
+        OPTIONAL MATCH (pre:Course)-[pr_rel]->(c)
+        WHERE type(pr_rel) IN ['PREREQUISITE', 'PREREQUISITE_FOR']
+        WITH
+            cprops,
+            collect(
+                DISTINCT coalesce(properties(pre)['course_code'], properties(pre)['code'])
+            ) AS raw_prerequisite_course_codes
+        WITH
+            cprops,
+            [code IN raw_prerequisite_course_codes WHERE code IS NOT NULL AND trim(code) <> '']
+                AS prerequisite_course_codes
+        RETURN
+            coalesce(cprops['course_code'], cprops['code']) AS course_code,
+            coalesce(cprops['name'], cprops['course_name']) AS course_name,
+            cprops['term'] AS term,
+            cprops['credits'] AS credits,
+            prerequisite_course_codes,
+            coalesce(
+                cprops['bucket'],
+                cprops['category'],
+                cprops['program_bucket'],
+                ''
+            ) AS category_hint
+        ORDER BY course_code ASC
+        """
+
+        project_query = """
+        MATCH (p)
+        WHERE any(label IN labels(p) WHERE label IN ['Project', 'ProjectOpportunity'])
+        WITH p, properties(p) AS pprops
+        OPTIONAL MATCH (p)-[req_rel]->(c:Course)
+        WHERE type(req_rel) = 'REQUIRES_COURSE'
+        WITH
+            pprops,
+            collect(
+                DISTINCT coalesce(properties(c)['course_code'], properties(c)['code'])
+            ) AS raw_required_course_codes
+        WITH
+            pprops,
+            [code IN raw_required_course_codes WHERE code IS NOT NULL AND trim(code) <> '']
+                AS required_course_codes
+        RETURN
+            coalesce(pprops['title'], pprops['filename'], 'Untitled Project') AS title,
+            coalesce(pprops['type'], pprops['project_type'], '') AS project_type,
+            required_course_codes
+        ORDER BY title ASC
+        """
+
+        course_rows = self._run_query(course_query)
+        project_rows = self._run_query(project_query)
+
+        def normalize_term(term_value: Any) -> str | None:
+            normalized = str(term_value or "").strip().lower()
+            if "monsoon" in normalized:
+                return "monsoon"
+            if "winter" in normalized:
+                return "winter"
+            return None
+
+        def infer_course_group_hint(course_name: Any, category_hint: Any) -> str:
+            combined = " ".join(
+                [
+                    str(course_name or "").strip().lower(),
+                    str(category_hint or "").strip().lower(),
+                ]
+            )
+            if "thesis" in combined:
+                return "thesis"
+            if "capstone" in combined:
+                return "capstone"
+            if "elective" in combined:
+                return "elective"
+            return "core_course"
+
+        def infer_project_group_hint(project_type: Any, project_title: Any) -> str:
+            combined = " ".join(
+                [
+                    str(project_type or "").strip().lower(),
+                    str(project_title or "").strip().lower(),
+                ]
+            )
+            if "thesis" in combined:
+                return "thesis"
+            if "capstone" in combined or "ip" in combined:
+                return "capstone"
+            return "project"
+
+        def term_sort_key(term_value: str | None) -> int:
+            if term_value == "monsoon":
+                return 0
+            if term_value == "winter":
+                return 1
+            return 2
+
+        courses: list[dict[str, Any]] = []
+        for row in course_rows:
+            course_code = str(row.get("course_code") or "").strip().upper()
+            course_name = str(row.get("course_name") or "").strip()
+            if not course_code and not course_name:
+                continue
+
+            normalized_term = normalize_term(row.get("term"))
+            prerequisite_course_codes = sorted(
+                {
+                    str(code or "").strip().upper()
+                    for code in row.get("prerequisite_course_codes", [])
+                    if str(code or "").strip()
+                }
+            )
+            category_hint = str(row.get("category_hint") or "").strip()
+
+            courses.append(
+                {
+                    "course_code": course_code,
+                    "name": course_name,
+                    "term": normalized_term,
+                    "credits": row.get("credits"),
+                    "prerequisite_course_codes": prerequisite_course_codes,
+                    "category_hint": category_hint,
+                    "group_hint": infer_course_group_hint(course_name, category_hint),
+                }
+            )
+
+        courses.sort(
+            key=lambda row: (
+                term_sort_key(row.get("term")),
+                row.get("course_code", ""),
+                row.get("name", ""),
+            )
+        )
+
+        projects: list[dict[str, Any]] = []
+        for row in project_rows:
+            title = str(row.get("title") or "").strip()
+            if not title:
+                continue
+
+            project_type = str(row.get("project_type") or "").strip()
+            required_course_codes = sorted(
+                {
+                    str(code or "").strip().upper()
+                    for code in row.get("required_course_codes", [])
+                    if str(code or "").strip()
+                }
+            )
+
+            projects.append(
+                {
+                    "title": title,
+                    "type": project_type,
+                    "required_course_codes": required_course_codes,
+                    "group_hint": infer_project_group_hint(project_type, title),
+                }
+            )
+
+        return {
+            "program_scope": normalized_program_scope,
+            "target_mode": normalized_target_mode,
+            "milestone_templates": {
+                "program_start": "M.Tech CSE Start",
+                "program_tracks": [
+                    "CSE General",
+                    "AI Specialization",
+                ],
+                "placement_goal": "Placement Goal",
+                "research_goal": "Research Goal",
+            },
+            "courses": courses[:28],
+            "projects": projects[:12],
+        }
 
     def get_student_context(self, student_roll_number: str) -> str:
         profile = self.get_student_graph_profile(student_roll_number)

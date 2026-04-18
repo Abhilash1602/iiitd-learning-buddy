@@ -10,6 +10,7 @@ chromadb
 sentence-transformers
 torch-geometric
 streamlit
+streamlit-agraph
 python-docx
 pytesseract
 qwen-vl-utils

@@ -2,8 +2,6 @@ import os
 
 import requests
 from openai import OpenAI
-from xai_sdk import Client
-from xai_sdk.chat import system, user
 
 from app.core.config import settings
 
@@ -26,6 +24,9 @@ def call_ollama(prompt: str, system_prompt: str) -> str:
 
 
 def call_grok(prompt: str, system_prompt: str) -> str:
+    from xai_sdk import Client
+    from xai_sdk.chat import system, user
+
     api_key = settings.GROK_API_KEY or os.getenv("XAI_API_KEY")
     if not api_key:
         raise ValueError("GROK_API_KEY/XAI_API_KEY is missing.")

@@ -3,19 +3,50 @@ import json
 from io import BytesIO
 from typing import Any, Dict, List, Optional
 
-import fitz
-import pytesseract
 import torch
-from docx import Document
 from fastapi import UploadFile
-from PIL import Image
-from PyPDF2 import PdfReader
-from transformers import AutoProcessor, Qwen2VLForConditionalGeneration
 
-from qwen_vl_utils import process_vision_info
+try:
+    import fitz
+except ImportError:
+    fitz = None
+
+try:
+    from docx import Document
+except ImportError:
+    Document = None
+
+try:
+    from PIL import Image
+except ImportError:
+    Image = None
+
+try:
+    from PyPDF2 import PdfReader
+except ImportError:
+    PdfReader = None
+
+try:
+    from transformers import AutoProcessor, Qwen2VLForConditionalGeneration
+except ImportError:
+    AutoProcessor = None
+    Qwen2VLForConditionalGeneration = None
+
+try:
+    from qwen_vl_utils import process_vision_info
+except ImportError:
+    process_vision_info = None
+
+try:
+    import pytesseract
+except ImportError:
+    pytesseract = None
 
 
 def extract_pdf_text(file_bytes: bytes) -> str:
+    if PdfReader is None:
+        return ""
+
     text_parts: List[str] = []
 
     pdf_stream = BytesIO(file_bytes)
@@ -32,28 +63,47 @@ def extract_pdf_text(file_bytes: bytes) -> str:
 
 
 def extract_pdf_text_with_ocr(file_bytes: bytes) -> str:
+    if pytesseract is None or fitz is None or Image is None:
+        return ""
+
     text_parts: List[str] = []
+    pdf_document = None
 
-    pdf_document = fitz.open(stream=file_bytes, filetype="pdf")
+    try:
+        pdf_document = fitz.open(stream=file_bytes, filetype="pdf")
 
-    for page_num in range(len(pdf_document)):
-        page = pdf_document.load_page(page_num)
-        pix = page.get_pixmap()
-        img_bytes = pix.tobytes("png")
+        for page_num in range(len(pdf_document)):
+            page = pdf_document.load_page(page_num)
+            pix = page.get_pixmap()
+            img_bytes = pix.tobytes("png")
 
-        image = Image.open(BytesIO(img_bytes))
-        page_text = pytesseract.image_to_string(image)
+            image = Image.open(BytesIO(img_bytes))
 
-        if page_text:
-            page_text = page_text.strip()
+            try:
+                page_text = pytesseract.image_to_string(image)
+            except Exception:
+                # OCR is an optional enhancement. If the local Tesseract binary
+                # or language data is unavailable, fall back to non-OCR parsing
+                # instead of failing the whole upload request.
+                return ""
+
             if page_text:
-                text_parts.append(page_text)
+                page_text = page_text.strip()
+                if page_text:
+                    text_parts.append(page_text)
 
-    pdf_document.close()
-    return "\n\n".join(text_parts).strip()
+        return "\n\n".join(text_parts).strip()
+    except Exception:
+        return ""
+    finally:
+        if pdf_document is not None:
+            pdf_document.close()
 
 
 def extract_docx_text(file_bytes: bytes) -> str:
+    if Document is None:
+        return ""
+
     text_parts: List[str] = []
 
     docx_stream = BytesIO(file_bytes)
@@ -195,6 +245,13 @@ class VLMTranscriptExtractor:
         self.processor = None
 
     def load_model(self) -> None:
+        if (
+            Qwen2VLForConditionalGeneration is None
+            or AutoProcessor is None
+            or process_vision_info is None
+        ):
+            raise RuntimeError("Transcript VLM dependencies are not installed.")
+
         if self.model is None or self.processor is None:
             self.model = Qwen2VLForConditionalGeneration.from_pretrained(
                 "Qwen/Qwen2-VL-7B-Instruct",
@@ -203,9 +260,12 @@ class VLMTranscriptExtractor:
             )
             self.processor = AutoProcessor.from_pretrained("Qwen/Qwen2-VL-7B-Instruct")
 
-    def convert_pdf_to_images(self, file_bytes: bytes) -> List[Image.Image]:
+    def convert_pdf_to_images(self, file_bytes: bytes) -> List[Any]:
+        if fitz is None or Image is None:
+            return []
+
         doc = fitz.open(stream=file_bytes, filetype="pdf")
-        images: List[Image.Image] = []
+        images: List[Any] = []
 
         for i in range(len(doc)):
             page = doc.load_page(i)
@@ -396,8 +456,10 @@ async def extract_upload_file_data(
         extraction_method = "pdf_reader"
 
         if is_text_bad(raw_text):
-            raw_text = extract_pdf_text_with_ocr(file_bytes)
-            extraction_method = "ocr"
+            ocr_text = extract_pdf_text_with_ocr(file_bytes)
+            if ocr_text:
+                raw_text = ocr_text
+                extraction_method = "ocr"
 
         if expected_document_type == "resume" or is_likely_resume(raw_text, filename):
             structured_data = extract_resume_structured_data_from_text(raw_text)

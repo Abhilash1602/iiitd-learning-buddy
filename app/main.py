@@ -5,9 +5,28 @@ import uuid
 import requests
 import streamlit as st
 
+try:
+    from streamlit_agraph import Config, Edge, Node, agraph
+except Exception:
+    Config = None
+    Edge = None
+    Node = None
+    agraph = None
+
 BACKEND_URL = "http://127.0.0.1:8000"
 MAX_TRANSCRIPT_FILES = 5
 MAX_REGULATION_FILES = 3
+PATHWAY_COLOR_MAP = {
+    "milestone": "#1f2937",
+    "program_track": "#2563eb",
+    "core_course": "#059669",
+    "elective": "#7c3aed",
+    "project": "#ea580c",
+    "capstone": "#dc2626",
+    "thesis": "#b91c1c",
+    "career_goal": "#0f766e",
+    "research_goal": "#9333ea",
+}
 
 st.set_page_config(
     page_title="IIIT-Delhi AI Pathway Advisor",
@@ -16,7 +35,7 @@ st.set_page_config(
 
 st.title("IIIT-Delhi AI Specialization Pathway Advisor")
 st.caption(
-    "Chat-based academic planning assistant for M.Tech students in AI Specialization"
+    "Chat-based academic planning assistant with interactive pathway maps for IIIT-Delhi M.Tech students"
 )
 
 if "session_id" not in st.session_state:
@@ -30,6 +49,7 @@ if "messages" not in st.session_state:
                 "Hi! I am your AI Specialization Pathway Advisor.\n\n"
                 "I can help you with course planning, thesis vs capstone decisions, "
                 "placement-oriented preparation, research pathways and profile-based guidance.\n\n"
+                "For pathway questions, I can also render an interactive visual roadmap inline.\n\n"
                 "Upload your resume/transcript and chat with me to get started."
             ),
         }
@@ -46,6 +66,119 @@ def render_uploaded_file_details(label: str, uploaded_files: list) -> None:
             st.write(f"- {uploaded_file.name} ({uploaded_file.size / 1024:.2f} KB)")
     else:
         st.write(f"{label} Uploaded: No")
+
+
+def render_pathway_graph(pathway_graph: dict | None) -> None:
+    if not isinstance(pathway_graph, dict):
+        return
+
+    nodes_payload = pathway_graph.get("nodes", [])
+    edges_payload = pathway_graph.get("edges", [])
+    if not isinstance(nodes_payload, list) or not isinstance(edges_payload, list):
+        return
+
+    if not nodes_payload or not edges_payload:
+        return
+
+    title = str(pathway_graph.get("title") or "Career & Academic Pathway").strip()
+    summary = str(pathway_graph.get("summary") or "").strip()
+
+    st.markdown(f"#### {title}")
+    if summary:
+        st.caption(summary)
+
+    if not all([Node, Edge, Config, agraph]):
+        st.info(
+            "Install `streamlit-agraph` in this environment to render the interactive pathway graph inline."
+        )
+        with st.expander("Show raw pathway graph JSON", expanded=False):
+            st.json(pathway_graph)
+        return
+
+    try:
+        graph_nodes = []
+        node_lookup = {}
+        for node in nodes_payload:
+            if not isinstance(node, dict):
+                continue
+
+            node_id = str(node.get("id") or "").strip()
+            label = str(node.get("label") or node_id).strip()
+            group = str(node.get("group") or "milestone").strip()
+            subtitle = str(node.get("subtitle") or "").strip()
+            term = str(node.get("term") or "").strip()
+            if not node_id or not label:
+                continue
+
+            title_parts = [label]
+            if subtitle:
+                title_parts.append(subtitle)
+            if term:
+                title_parts.append(f"Term: {term.title()}")
+
+            graph_nodes.append(
+                Node(
+                    id=node_id,
+                    label=label,
+                    size=30 if group == "milestone" else 26,
+                    color=PATHWAY_COLOR_MAP.get(group, "#6b7280"),
+                    title="\n".join(title_parts),
+                )
+            )
+            node_lookup[node_id] = node
+
+        graph_edges = []
+        for edge in edges_payload:
+            if not isinstance(edge, dict):
+                continue
+
+            source = str(edge.get("from") or "").strip()
+            target = str(edge.get("to") or "").strip()
+            label = str(edge.get("label") or "").strip()
+            if not source or not target:
+                continue
+
+            graph_edges.append(
+                Edge(
+                    source=source,
+                    target=target,
+                    label=label,
+                )
+            )
+
+        if not graph_nodes or not graph_edges:
+            with st.expander("Show raw pathway graph JSON", expanded=False):
+                st.json(pathway_graph)
+            return
+
+        config = Config(
+            width="100%",
+            height=560,
+            directed=True,
+            physics=False,
+            hierarchical=True,
+            zoom=True,
+            pan=True,
+        )
+
+        selected_node_id = agraph(
+            nodes=graph_nodes,
+            edges=graph_edges,
+            config=config,
+        )
+
+        if selected_node_id and selected_node_id in node_lookup:
+            selected_node = node_lookup[selected_node_id]
+            selected_label = str(selected_node.get("label") or selected_node_id)
+            selected_group = str(selected_node.get("group") or "").replace("_", " ")
+            st.caption(
+                f"Selected node: {selected_label}"
+                + (f" ({selected_group})" if selected_group else "")
+            )
+    except Exception as exc:
+        st.warning(f"Could not render the pathway graph interactively: {exc}")
+        with st.expander("Show raw pathway graph JSON", expanded=False):
+            st.json(pathway_graph)
 
 
 with st.sidebar:
@@ -110,6 +243,7 @@ with st.sidebar:
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
+        render_pathway_graph(message.get("pathway_graph"))
 
 with st.expander("Current Profile Inputs", expanded=False):
     st.write("Specialization: AI Specialization")
@@ -239,9 +373,14 @@ if user_input:
                     response_data.get("answer")
                     or "I could not generate a complete answer. Please try again with more context."
                 )
+                pathway_graph = response_data.get("pathway_graph")
 
                 st.session_state.messages.append(
-                    {"role": "assistant", "content": bot_response}
+                    {
+                        "role": "assistant",
+                        "content": bot_response,
+                        "pathway_graph": pathway_graph,
+                    }
                 )
                 status.update(
                     label="Response ready",
@@ -250,6 +389,7 @@ if user_input:
                 )
 
             st.markdown(bot_response)
+            render_pathway_graph(pathway_graph)
 
     except requests.exceptions.RequestException as e:
         bot_response = f"Backend connection error: {e}"

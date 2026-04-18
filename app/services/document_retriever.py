@@ -149,16 +149,14 @@ def retrieve_regulation_context(
         is_preloaded=is_preloaded,
     )
 
-    query_embedding = document_chunker.model.encode(
-        [query],
-        convert_to_numpy=True,
-        show_progress_bar=False,
-    ).tolist()
+    query_embedding = document_chunker.encode_texts([query]).tolist()
 
     # Over-fetch a little so post-filtering still has enough chunks.
     fetch_count = max(n_results * 5, 12)
 
-    results = chroma_regulation_store.collection.query(
+    collection = chroma_regulation_store._ensure_collection()
+
+    results = collection.query(
         query_embeddings=query_embedding,
         n_results=fetch_count,
         include=["documents", "metadatas", "distances"],

@@ -4,6 +4,7 @@ from fastapi import APIRouter, File, Form, UploadFile
 from pydantic import BaseModel
 
 from app.graph.builder import build_graph
+from app.graph.schemas.pathway_graph import PathwayGraphPayload
 from app.memory.session_store import append_session_turn
 
 router = APIRouter()
@@ -22,6 +23,7 @@ class ChatRequest(BaseModel):
 class ChatResponse(BaseModel):
     answer: str
     intent: Optional[str] = None
+    pathway_graph: Optional[PathwayGraphPayload] = None
 
 
 @router.post("/chat/query", response_model=ChatResponse)
@@ -86,4 +88,5 @@ async def chat_query(
     return ChatResponse(
         answer=assistant_message,
         intent=query_context.get("intent"),
+        pathway_graph=final_state.get("pathway_graph") or None,
     )

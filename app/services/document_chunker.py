@@ -8,8 +8,9 @@ from sentence_transformers import SentenceTransformer
 
 class SemanticChunker:
     def __init__(self, model_name: str = "sentence-transformers/all-MiniLM-L6-v2"):
+        self.model_name = model_name
         self.device = self._get_device()
-        self.model = SentenceTransformer(model_name, device=self.device)
+        self.model = None
 
     def _get_device(self) -> str:
         if torch.cuda.is_available():
@@ -82,6 +83,26 @@ class SemanticChunker:
             return 0.0
         return float(np.dot(a, b) / denom)
 
+    def _ensure_model(self) -> SentenceTransformer:
+        if self.model is None:
+            try:
+                self.model = SentenceTransformer(
+                    self.model_name,
+                    device=self.device,
+                    local_files_only=True,
+                )
+            except Exception:
+                self.model = SentenceTransformer(self.model_name, device=self.device)
+        return self.model
+
+    def encode_texts(self, texts: List[str]) -> np.ndarray:
+        model = self._ensure_model()
+        return model.encode(
+            texts,
+            convert_to_numpy=True,
+            show_progress_bar=False,
+        )
+
     def chunk_text(
         self,
         text: str,
@@ -94,11 +115,7 @@ class SemanticChunker:
         if not units:
             return []
 
-        embeddings = self.model.encode(
-            units,
-            convert_to_numpy=True,
-            show_progress_bar=False
-        )
+        embeddings = self.encode_texts(units)
 
         chunks: List[Dict[str, Any]] = []
         current_text = units[0]
@@ -158,5 +175,5 @@ class SemanticChunker:
                 merged_chunks.append(chunk)
 
         return merged_chunks
-    
+
 document_chunker = SemanticChunker()

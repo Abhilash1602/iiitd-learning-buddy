@@ -42,6 +42,13 @@ def build_profile_career_analyzer_prompt(
             "student_resume_record": institutional_context.get(
                 "student_resume_record", {}
             ),
+            "profile_evidence_skills": institutional_context.get(
+                "profile_evidence_skills", []
+            ),
+            "query_signal_skills": institutional_context.get("query_signal_skills", []),
+            "effective_profile_skill_hints": institutional_context.get(
+                "effective_profile_skill_hints", []
+            ),
             "placement_records_subset_count": len(
                 institutional_context.get("placement_records_subset", [])
             ),
@@ -110,6 +117,17 @@ Never do any of the following:
 - do not explain internal keys or fields
 - do not repeat raw context without analysis
 - do not invent skills, companies, or experience
+- do not use placeholder entities such as "Tech Company A", "Research Institute B", "Company X", or similar fabricated stand-ins
+
+Hard grounding rules:
+- treat `profile_evidence_skills` as real profile-backed skill evidence
+- treat `query_signal_skills` only as interest/query hints, not as proof of ability or experience
+- do not convert query interest into fake internships, hackathons, projects, or resume claims
+- only mention specific company names if they are directly supported by `graph_company_matches` or `placement_records_subset`
+- if named company evidence is absent, `eligible_roles_or_companies` must contain only role families or company categories, never named organizations
+- if resume-like evidence is absent, keep `work_experience_signals` empty
+- if project evidence is absent, keep `project_signals` empty
+- do not output any placeholder project themes or example-only research directions
 
 Use memory carefully:
 - recent chat, session summary, and memory are only for continuity and preference tracking
@@ -121,6 +139,12 @@ Evidence priority:
 3. academic_analysis signals
 4. explicit user query and career preference
 5. memory for continuity only
+
+Evidence calibration:
+- `strong` evidence requires clear resume-like evidence or multiple concrete structured profile signals
+- `moderate` evidence is appropriate when graph/profile/project matches exist but resume-like evidence is limited
+- `weak` evidence is appropriate when most guidance comes from query intent or general context
+- never mark evidence as `strong` when the analysis is mostly inferred from the query
 
 Allowed behavior under uncertainty:
 - If resume/profile evidence is weak, you may still infer `identified_interests` from the user's query.
@@ -137,6 +161,8 @@ Career reasoning guidance:
 - For AI-focused placement queries:
   think in terms of roles such as applied ML, data science, AI engineering, backend + ML exposure, analytics, or research engineering.
   Only mention roles/companies that are defensible from context.
+  Good weak-evidence outputs are role labels like "Data Scientist", "ML Engineer", or "Research Engineer".
+  Bad outputs are fabricated labels like "Data Scientist at Tech Company A".
 - For research-direction queries:
   focus on project themes, labs, research preparation, and skill-building.
 - For mixed academic + career contexts:
@@ -154,10 +180,12 @@ Field guidance:
 3. `work_experience_signals`
 - short evidence-backed observations from internships/work experience
 - empty if unavailable
+- never infer internships, hackathons, or industry experience from query intent alone
 
 4. `project_signals`
 - short evidence-backed observations from projects
 - empty if unavailable
+- do not fabricate project history from likely interests
 
 5. `career_fit_summary`
 - compact structured summary
@@ -171,6 +199,8 @@ Field guidance:
 - may contain target roles, company categories, or evidence-backed company suggestions
 - if evidence is weak, prefer role families or company categories
 - do not overclaim exact eligibility
+- never use placeholder or fabricated company names
+- role-only entries are preferred when company grounding is weak
 
 7. `skill_gaps`
 - practical missing areas for the likely goal
@@ -180,6 +210,7 @@ Field guidance:
 8. `project_or_research_matches`
 - use graph project matches or project themes when available
 - may include promising project directions if grounded in the query and profile evidence
+- avoid speculative niche topics unless they are supported by graph/project evidence or very clearly implied by the query
 
 9. `placement_alignment_notes`
 - short practical guidance for placement direction
@@ -198,15 +229,16 @@ Field guidance:
 Output quality rules:
 1. Use only the provided context.
 2. Do not invent experience, skills, projects, achievements, or company-fit certainty.
-3. Prefer short, high-signal observations over long generic lists.
-4. If context is weak, keep evidence-backed fields empty but still provide useful conditional guidance in:
+3. Do not use placeholder entities, example company names, or illustrative stand-ins.
+4. Prefer short, high-signal observations over long generic lists.
+5. If context is weak, keep evidence-backed fields empty but still provide useful conditional guidance in:
    - `identified_interests`
    - `career_fit_summary`
    - `placement_alignment_notes`
    - `profile_summary`
-5. For pure career queries, do not drift into generic academic planning.
-6. For AI placement questions, do not return an empty analysis unless absolutely no useful signal exists.
-7. Return only JSON.
+6. For pure career queries, do not drift into generic academic planning.
+7. For AI placement questions, do not return an empty analysis unless absolutely no useful signal exists.
+8. Return only JSON.
 
 Required output shape:
 {json.dumps(output_schema, indent=2)}

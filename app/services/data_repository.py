@@ -1,8 +1,7 @@
 import json
+import re
 from pathlib import Path
 from typing import Any
-import re
-
 
 import pandas as pd
 
@@ -99,6 +98,33 @@ def _query_requires_project_context(query_context: dict[str, Any]) -> bool:
         or "research" in query_text
         or "nlp" in query_text
         or "ai" in query_text
+    )
+
+
+def _query_requires_profile_graph_context(
+    query_context: dict[str, Any],
+    user_context: dict[str, Any],
+) -> bool:
+    retrieval_plan = query_context.get("neo4j_retrieval_plan", {})
+    if not isinstance(retrieval_plan, dict):
+        retrieval_plan = {}
+
+    has_uploaded_profile_docs = bool(user_context.get("resume_structured")) or bool(
+        user_context.get("transcript_structured")
+    )
+
+    query_mode = _normalize_text(query_context.get("query_mode", ""))
+    doc_driven_student_specific_query = has_uploaded_profile_docs and (
+        query_mode == "student_specific_planning"
+        or query_context.get("requires_pathway_generation", False)
+        or query_context.get("requires_career_analysis", False)
+    )
+
+    return bool(
+        retrieval_plan.get("fetch_student_subgraph", False)
+        or query_context.get("needs_student_history", False)
+        or query_context.get("requires_academic_analysis", False)
+        or doc_driven_student_specific_query
     )
 
 
@@ -301,8 +327,7 @@ def _get_query_signal_skills(query_context: dict[str, Any]) -> list[str]:
     return _merge_unique_strings(hints)
 
 
-def _get_effective_profile_skills(
-    query_context: dict[str, Any],
+def _get_evidence_backed_profile_skills(
     user_context: dict[str, Any],
     student_resume_record: dict[str, Any],
     graph_profile: dict[str, Any],
@@ -312,13 +337,32 @@ def _get_effective_profile_skills(
     )
     stored_resume_skills = _collect_skills_from_resume_blob(student_resume_record)
     graph_skills = _get_graph_profile_skills(graph_profile)
-    query_signal_skills = _get_query_signal_skills(query_context)
 
     return _merge_unique_strings(
         [
             *uploaded_resume_skills,
             *stored_resume_skills,
             *graph_skills,
+        ]
+    )
+
+
+def _get_effective_profile_skill_hints(
+    query_context: dict[str, Any],
+    user_context: dict[str, Any],
+    student_resume_record: dict[str, Any],
+    graph_profile: dict[str, Any],
+) -> list[str]:
+    evidence_backed_skills = _get_evidence_backed_profile_skills(
+        user_context=user_context,
+        student_resume_record=student_resume_record,
+        graph_profile=graph_profile,
+    )
+    query_signal_skills = _get_query_signal_skills(query_context)
+
+    return _merge_unique_strings(
+        [
+            *evidence_backed_skills,
             *query_signal_skills,
         ]
     )
@@ -392,7 +436,9 @@ def _filter_projects_for_query(
                 _normalize_text(row.get("project_title", "")),
                 _normalize_text(row.get("project_type", "")),
                 _normalize_text(row.get("problem_statement", "")),
-                " ".join(row.get("skills", [])) if isinstance(row.get("skills", []), list) else "",
+                " ".join(row.get("skills", []))
+                if isinstance(row.get("skills", []), list)
+                else "",
             ]
         ).lower()
 
@@ -432,7 +478,10 @@ def load_profile_context(
             }
 
     graph_profile = {}
-    if student_roll_number:
+    if student_roll_number and _query_requires_profile_graph_context(
+        query_context=query_context,
+        user_context=user_context,
+    ):
         graph_profile = neo4j_service.get_student_graph_profile(student_roll_number)
 
     return {
@@ -570,7 +619,13 @@ def load_career_context(
     student_resume_record = student_resume_record or {}
     graph_profile = graph_profile or {}
 
-    effective_profile_skills = _get_effective_profile_skills(
+    evidence_backed_profile_skills = _get_evidence_backed_profile_skills(
+        user_context=user_context,
+        student_resume_record=student_resume_record,
+        graph_profile=graph_profile,
+    )
+    query_signal_skills = _get_query_signal_skills(query_context)
+    effective_profile_skill_hints = _get_effective_profile_skill_hints(
         query_context=query_context,
         user_context=user_context,
         student_resume_record=student_resume_record,
@@ -646,15 +701,18 @@ def load_career_context(
     )
 
     graph_company_matches: list[dict[str, Any]] = []
-    if _query_requires_career_context(query_context) and effective_profile_skills:
+    if _query_requires_career_context(query_context) and evidence_backed_profile_skills:
         graph_company_matches = neo4j_service.get_company_matches_for_skills(
-            effective_profile_skills
+            evidence_backed_profile_skills
         )
 
     return {
         "placement_records_subset": placement_records_subset,
         "superset_company_subset": superset_company_subset,
         "graph_company_matches": graph_company_matches,
+        "profile_evidence_skills": evidence_backed_profile_skills,
+        "query_signal_skills": query_signal_skills,
+        "effective_profile_skill_hints": effective_profile_skill_hints,
     }
 
 
@@ -669,6 +727,19 @@ def load_project_context(
     student_resume_record = student_resume_record or {}
     graph_profile = graph_profile or {}
     academic_context = academic_context or {}
+
+    evidence_backed_profile_skills = _get_evidence_backed_profile_skills(
+        user_context=user_context,
+        student_resume_record=student_resume_record,
+        graph_profile=graph_profile,
+    )
+    query_signal_skills = _get_query_signal_skills(query_context)
+    effective_profile_skill_hints = _get_effective_profile_skill_hints(
+        query_context=query_context,
+        user_context=user_context,
+        student_resume_record=student_resume_record,
+        graph_profile=graph_profile,
+    )
 
     transcript_course_codes = _get_course_codes_from_records(
         _get_transcript_course_records(user_context)
@@ -691,13 +762,6 @@ def load_project_context(
             *graph_course_codes,
             *academic_context_course_codes,
         ]
-    )
-
-    effective_profile_skills = _get_effective_profile_skills(
-        query_context=query_context,
-        user_context=user_context,
-        student_resume_record=student_resume_record,
-        graph_profile=graph_profile,
     )
 
     project_opportunities_subset: list[dict[str, Any]] = []
@@ -739,16 +803,20 @@ def load_project_context(
 
     graph_project_matches: list[dict[str, Any]] = []
     if _query_requires_project_context(query_context) and (
-        effective_profile_skills or effective_completed_course_codes
+        evidence_backed_profile_skills or effective_completed_course_codes
     ):
         graph_project_matches = neo4j_service.get_project_matches_for_profile(
-            skills=effective_profile_skills,
+            skills=evidence_backed_profile_skills,
             completed_course_codes=effective_completed_course_codes,
         )
 
     return {
         "project_opportunities_subset": project_opportunities_subset,
         "graph_project_matches": graph_project_matches,
+        "profile_evidence_skills": evidence_backed_profile_skills,
+        "query_signal_skills": query_signal_skills,
+        "effective_profile_skill_hints": effective_profile_skill_hints,
+        "completed_course_codes_for_matching": effective_completed_course_codes,
     }
 
 
@@ -790,4 +858,18 @@ def load_institutional_context(
         "graph_profile_context": profile_context.get("graph_profile_context", {}),
         "graph_company_matches": career_context.get("graph_company_matches", []),
         "graph_project_matches": project_context.get("graph_project_matches", []),
+        "profile_evidence_skills": career_context.get("profile_evidence_skills", []),
+        "query_signal_skills": career_context.get("query_signal_skills", []),
+        "effective_profile_skill_hints": career_context.get(
+            "effective_profile_skill_hints", []
+        ),
+        "project_profile_evidence_skills": project_context.get(
+            "profile_evidence_skills", []
+        ),
+        "project_query_signal_skills": project_context.get(
+            "query_signal_skills", []
+        ),
+        "completed_course_codes_for_matching": project_context.get(
+            "completed_course_codes_for_matching", []
+        ),
     }

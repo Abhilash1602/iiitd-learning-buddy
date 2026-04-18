@@ -319,10 +319,50 @@ def _extract_requested_term_from_query(user_query: str) -> str:
     return "unknown"
 
 
+def _extract_requested_semester_number_from_query(user_query: str) -> Optional[int]:
+    query = re.sub(r"\s+", " ", (user_query or "").strip().lower())
+
+    digit_patterns = [
+        r"\bsemester\s+([1-4])\b",
+        r"\b([1-4])(st|nd|rd|th)\s+semester\b",
+    ]
+    for pattern in digit_patterns:
+        match = re.search(pattern, query)
+        if match:
+            return _safe_int(match.group(1))
+
+    word_to_number = {
+        "first": 1,
+        "second": 2,
+        "third": 3,
+        "fourth": 4,
+    }
+    for word, number in word_to_number.items():
+        if re.search(rf"\b{word}\s+semester\b", query):
+            return number
+
+    return None
+
+
 def _query_flags(user_query: str) -> Dict[str, bool]:
     query = re.sub(r"\s+", " ", (user_query or "").strip().lower())
 
     return {
+        "pathway_request": any(
+            phrase in query
+            for phrase in [
+                "pathway",
+                "roadmap",
+                "map my journey",
+                "map out",
+                "visual pathway",
+                "visual roadmap",
+                "branching roadmap",
+                "branching path",
+                "visualize",
+                "journey from",
+            ]
+        ),
         "course_planning": any(
             phrase in query
             for phrase in [
@@ -465,6 +505,12 @@ def _infer_program_scope_from_state_or_query(
 def _augment_sub_intents(existing: Any, flags: Dict[str, bool]) -> List[str]:
     sub_intents = _normalize_string_list(existing)
 
+    if flags["pathway_request"]:
+        sub_intents = _merge_unique_strings(
+            sub_intents,
+            ["pathway_planning", "graph_request"],
+        )
+
     if flags["course_planning"]:
         sub_intents = _merge_unique_strings(
             sub_intents,
@@ -538,6 +584,9 @@ def _apply_deterministic_reconciliation(
     specialization = _ensure_string(state.get("specialization", ""))
     flags = _query_flags(user_query)
     explicit_term = _extract_requested_term_from_query(user_query)
+    explicit_semester_number = _extract_requested_semester_number_from_query(
+        user_query
+    )
 
     course_filters = _normalize_course_filters(payload.get("course_filters", {}))
     neo4j_retrieval_plan = _normalize_neo4j_retrieval_plan(
@@ -552,6 +601,7 @@ def _apply_deterministic_reconciliation(
     )
 
     payload["requested_term"] = explicit_term
+    payload["requested_semester_number"] = explicit_semester_number
     course_filters["term"] = explicit_term if explicit_term != "unknown" else None
 
     payload["program_scope"] = _infer_program_scope_from_state_or_query(
@@ -602,11 +652,57 @@ def _apply_deterministic_reconciliation(
             ["specialization"],
         )
 
-    if flags["company_fit"] and not flags["explicit_academic_context"]:
+    if flags["pathway_request"]:
+        query_lower = user_query.lower()
+        payload["intent"] = "pathway_query"
+        payload["query_mode"] = "pathway_selection"
+        payload["requires_pathway_generation"] = True
+        payload["requires_career_analysis"] = bool(
+            payload.get("has_resume_context", False)
+            or flags["company_fit"]
+            or "placement" in query_lower
+            or "research" in query_lower
+        )
+
+        if (
+            flags["course_planning"]
+            or flags["explicit_academic_context"]
+            or explicit_term != "unknown"
+        ):
+            payload["requires_academic_analysis"] = True
+            payload["needs_course_catalog"] = True
+            neo4j_retrieval_plan["fetch_term_courses"] = True
+            neo4j_retrieval_plan["fetch_professor_links"] = True
+
+        if payload.get("has_student_roll_number") or payload.get(
+            "has_transcript_context"
+        ):
+            payload["needs_student_history"] = bool(
+                payload.get("requires_academic_analysis", False)
+            )
+            neo4j_retrieval_plan["fetch_student_subgraph"] = bool(
+                payload.get("requires_academic_analysis", False)
+            )
+            neo4j_retrieval_plan["fetch_completed_courses"] = bool(
+                payload.get("requires_academic_analysis", False)
+            )
+
+        if (
+            "general" in query_lower
+            and ("ai specialization" in query_lower or "ai" in query_lower)
+        ) or " vs " in query_lower:
+            payload["comparison_mode"] = "gen_vs_ai"
+
+    if (
+        flags["company_fit"]
+        and not flags["explicit_academic_context"]
+        and not flags["pathway_request"]
+    ):
         payload["intent"] = "career_query"
         payload["requires_career_analysis"] = True
         payload["requires_academic_analysis"] = False
         payload["requires_pathway_generation"] = False
+        payload["requested_semester_number"] = None
         payload["needs_course_catalog"] = False
         payload["needs_bucket_reasoning"] = False
         payload["needs_student_history"] = False
@@ -759,6 +855,15 @@ def _apply_deterministic_reconciliation(
         0.0,
         min(1.0, _safe_float(payload.get("planner_confidence", 0.0), default=0.0)),
     )
+
+    if (
+        payload.get("intent") == "career_query"
+        and not payload.get("requires_academic_analysis", False)
+        and not flags["course_planning"]
+    ):
+        payload["requested_semester_number"] = None
+        payload["requested_term"] = "unknown"
+        payload["course_filters"]["term"] = None
 
     return payload
 
