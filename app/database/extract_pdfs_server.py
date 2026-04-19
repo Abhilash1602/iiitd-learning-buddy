@@ -12,8 +12,8 @@ from transformers import Qwen2VLForConditionalGeneration, AutoProcessor
 from qwen_vl_utils import process_vision_info
 
 # Setup Paths
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-RAW_PDF_DIR = PROJECT_ROOT / "data" / "raw" / "projects_docs"
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+RAW_PDF_DIR = PROJECT_ROOT / "data" / "raw" / "transcripts_pdf"
 PROCESSED_JSON_PATH = PROJECT_ROOT / "data" / "processed" / "master_grades.json"
 
 

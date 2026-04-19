@@ -80,6 +80,7 @@ AcademicTask = Literal[
     "check_general_graduation_constraints",
     "explain_program_rules",
     "estimate_next_term_load",
+    "analyze_course_outcomes",
 ]
 
 ProgramBucket = Literal[

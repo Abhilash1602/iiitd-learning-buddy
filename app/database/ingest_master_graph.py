@@ -19,7 +19,7 @@ from typing import Any, Iterable
 import pandas as pd
 from neo4j import GraphDatabase
 
-ROOT_DIR = Path(__file__).resolve().parents[1]
+ROOT_DIR = Path(__file__).resolve().parents[2]
 DATA_DIR = ROOT_DIR / "data"
 
 RESUMES_CSV_PATH = DATA_DIR / "sanitized" / "master_resumes.csv"

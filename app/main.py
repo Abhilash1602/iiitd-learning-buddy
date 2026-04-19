@@ -68,6 +68,88 @@ def render_uploaded_file_details(label: str, uploaded_files: list) -> None:
         st.write(f"{label} Uploaded: No")
 
 
+def _shorten_pathway_node_label(node: dict) -> str:
+    label = str(node.get("label") or node.get("id") or "").strip()
+    group = str(node.get("group") or "").strip().lower()
+    meta = node.get("meta", {}) if isinstance(node.get("meta", {}), dict) else {}
+
+    if group in {"core_course", "elective"}:
+        course_code = str(meta.get("course_code") or "").strip().upper()
+        if course_code:
+            return course_code
+        if ":" in label:
+            return label.split(":", 1)[0].strip()
+
+    if group == "program_track":
+        if "ai" in label.lower():
+            return "AI Spec"
+        if "general" in label.lower():
+            return "CSE Gen"
+
+    if group == "career_goal":
+        return "Placement"
+
+    if group == "research_goal":
+        return "Research"
+
+    if group in {"project", "capstone", "thesis"}:
+        subtitle = str(node.get("subtitle") or "").strip()
+        if subtitle:
+            return subtitle
+        return "Project"
+
+    if group == "milestone":
+        lower = label.lower()
+        if "start" in lower:
+            return "Start"
+        if "monsoon" in lower:
+            return "Monsoon"
+        if "winter" in lower:
+            return "Winter"
+
+    if len(label) > 18:
+        return label[:15].rstrip() + "..."
+    return label
+
+
+def _render_selected_pathway_node_details(selected_node: dict) -> None:
+    if not isinstance(selected_node, dict):
+        return
+
+    meta = selected_node.get("meta", {}) if isinstance(selected_node.get("meta", {}), dict) else {}
+    label = str(selected_node.get("label") or selected_node.get("id") or "").strip()
+    group = str(selected_node.get("group") or "").replace("_", " ").strip().title()
+    subtitle = str(selected_node.get("subtitle") or "").strip()
+    term = str(selected_node.get("term") or "").strip()
+
+    with st.container():
+        st.caption(f"Selected node: {label}" + (f" ({group.lower()})" if group else ""))
+        if subtitle:
+            st.write(subtitle)
+        if term:
+            st.write(f"Term: {term.title()}")
+
+        course_code = str(meta.get("course_code") or "").strip().upper()
+        course_name = str(meta.get("course_name") or "").strip()
+        credits = meta.get("credits")
+        prerequisite_course_codes = meta.get("prerequisite_course_codes", [])
+        required_course_codes = meta.get("required_course_codes", [])
+        supported_companies = meta.get("supported_companies", [])
+
+        if course_code:
+            st.write(f"Course Code: {course_code}")
+        if course_name and course_name != label:
+            st.write(f"Course Name: {course_name}")
+        if credits not in (None, "", "N/A"):
+            st.write(f"Credits: {credits}")
+        if isinstance(prerequisite_course_codes, list) and prerequisite_course_codes:
+            st.write("Prerequisites: " + ", ".join(str(code) for code in prerequisite_course_codes))
+        if isinstance(required_course_codes, list) and required_course_codes:
+            st.write("Required Courses: " + ", ".join(str(code) for code in required_course_codes))
+        if isinstance(supported_companies, list) and supported_companies:
+            st.write("Placement Relevance: " + ", ".join(str(item) for item in supported_companies[:4]))
+
+
 def render_pathway_graph(pathway_graph: dict | None) -> None:
     if not isinstance(pathway_graph, dict):
         return
@@ -115,14 +197,16 @@ def render_pathway_graph(pathway_graph: dict | None) -> None:
                 title_parts.append(subtitle)
             if term:
                 title_parts.append(f"Term: {term.title()}")
+            short_label = _shorten_pathway_node_label(node)
 
             graph_nodes.append(
                 Node(
                     id=node_id,
-                    label=label,
+                    label=short_label,
                     size=30 if group == "milestone" else 26,
                     color=PATHWAY_COLOR_MAP.get(group, "#6b7280"),
                     title="\n".join(title_parts),
+                    font={"size": 13},
                 )
             )
             node_lookup[node_id] = node
@@ -142,7 +226,8 @@ def render_pathway_graph(pathway_graph: dict | None) -> None:
                 Edge(
                     source=source,
                     target=target,
-                    label=label,
+                    label=None,
+                    title=label or None,
                 )
             )
 
@@ -153,12 +238,14 @@ def render_pathway_graph(pathway_graph: dict | None) -> None:
 
         config = Config(
             width="100%",
-            height=560,
+            height=720,
             directed=True,
             physics=False,
             hierarchical=True,
             zoom=True,
             pan=True,
+            nodeSpacing=220,
+            levelSeparation=180,
         )
 
         selected_node_id = agraph(
@@ -169,12 +256,7 @@ def render_pathway_graph(pathway_graph: dict | None) -> None:
 
         if selected_node_id and selected_node_id in node_lookup:
             selected_node = node_lookup[selected_node_id]
-            selected_label = str(selected_node.get("label") or selected_node_id)
-            selected_group = str(selected_node.get("group") or "").replace("_", " ")
-            st.caption(
-                f"Selected node: {selected_label}"
-                + (f" ({selected_group})" if selected_group else "")
-            )
+            _render_selected_pathway_node_details(selected_node)
     except Exception as exc:
         st.warning(f"Could not render the pathway graph interactively: {exc}")
         with st.expander("Show raw pathway graph JSON", expanded=False):

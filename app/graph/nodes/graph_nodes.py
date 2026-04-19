@@ -101,7 +101,7 @@ async def process_regulations_node(state: AdvisorState) -> AdvisorState:
     if regulation_file is not None and getattr(regulation_file, "filename", None):
         source_name = regulation_file.filename
 
-    regulation_chunks = document_chunker.chunk_text(
+    regulation_chunks = document_chunker.chunk_regulation_text(
         text=regulation_text,
         source_name=source_name,
     )

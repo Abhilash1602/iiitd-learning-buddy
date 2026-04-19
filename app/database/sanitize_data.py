@@ -53,7 +53,7 @@ def sanitize_file(input_path: Path, output_path: Path, hash_cols: list[str], dro
 
 
 def main() -> None:
-    root = Path(__file__).resolve().parents[1]
+    root = Path(__file__).resolve().parents[2]
     processed = root / "data" / "processed"
     sanitized = root / "data" / "sanitized"
     sanitized.mkdir(parents=True, exist_ok=True)

@@ -301,6 +301,17 @@ PATHWAY_RESEARCH_KEYWORDS = [
     "nlp",
 ]
 
+REGULATION_REQUIREMENT_KEYWORDS = [
+    "mandatory",
+    "must",
+    "required",
+    "requirement",
+    "core",
+    "compulsory",
+    "complete",
+    "shall take",
+]
+
 
 def _normalize_term_token(value: Any) -> str:
     normalized = _ensure_string(value).lower()
@@ -308,6 +319,15 @@ def _normalize_term_token(value: Any) -> str:
         return "monsoon"
     if "winter" in normalized:
         return "winter"
+    return ""
+
+
+def _infer_followup_term(requested_term: str) -> str:
+    normalized = _normalize_term_token(requested_term)
+    if normalized == "monsoon":
+        return "winter"
+    if normalized == "winter":
+        return "monsoon"
     return ""
 
 
@@ -346,6 +366,132 @@ def _keyword_match_score(text: str, keywords: List[str]) -> int:
     return sum(1 for keyword in keywords if keyword in text)
 
 
+def _extract_known_completed_course_codes(
+    user_context: Dict[str, Any],
+    academic_analysis: Dict[str, Any],
+) -> set[str]:
+    completed_codes: set[str] = set()
+
+    for row in _ensure_list(user_context.get("transcript_structured", [])):
+        row_dict = _ensure_dict(row)
+        course_code = _ensure_string(row_dict.get("course_code")).upper()
+        if course_code:
+            completed_codes.add(course_code)
+
+    for row in _ensure_list(academic_analysis.get("completed_courses", [])):
+        row_dict = _ensure_dict(row)
+        course_code = _ensure_string(row_dict.get("course_code")).upper()
+        if course_code:
+            completed_codes.add(course_code)
+
+    return completed_codes
+
+
+def _collect_pathway_company_signal_text(
+    institutional_context: Dict[str, Any],
+    target_mode: str,
+    student_eligibility_profile: Dict[str, Any] | None = None,
+) -> str:
+    if target_mode != "placement":
+        return ""
+
+    text_parts: List[str] = []
+    for row in _select_company_signal_candidates(
+        institutional_context=institutional_context,
+        student_eligibility_profile=student_eligibility_profile or {},
+    )[:30]:
+        row_dict = _ensure_dict(row)
+        text_parts.append(_ensure_string(row_dict.get("role")))
+        text_parts.append(_ensure_string(row_dict.get("pre_requisite")))
+        text_parts.append(_ensure_string(row_dict.get("company_name")))
+
+    for row in _ensure_list(institutional_context.get("graph_company_matches", []))[:10]:
+        row_dict = _ensure_dict(row)
+        text_parts.append(_ensure_string(row_dict.get("role")))
+        text_parts.append(_ensure_string(row_dict.get("pre_requisite")))
+        text_parts.append(_ensure_string(row_dict.get("company_name")))
+
+    return " ".join(part for part in text_parts if part).lower()
+
+
+def _extract_course_matching_keywords(course: Dict[str, Any]) -> List[str]:
+    course_code = _ensure_string(course.get("course_code")).lower()
+    course_name = _ensure_string(course.get("name")).lower()
+    category_hint = _ensure_string(course.get("category_hint")).lower()
+    combined = " ".join([course_code, course_name, category_hint])
+
+    keyword_map = {
+        "algorithms": ["algorithm", "algorithms", "dsa"],
+        "systems": ["system", "systems", "os", "operating"],
+        "networks": ["network", "networks", "distributed"],
+        "machine learning": ["machine learning", "ml"],
+        "deep learning": ["deep learning"],
+        "nlp": ["nlp", "natural language processing", "text"],
+        "ai": ["artificial intelligence", "ai", "intelligent"],
+        "database": ["database", "databases", "sql"],
+        "security": ["security", "cryptography"],
+        "vision": ["vision", "image"],
+        "programming": ["programming", "software", "coding"],
+    }
+
+    matched_keywords: List[str] = []
+    for _, variants in keyword_map.items():
+        if any(variant in combined for variant in variants):
+            matched_keywords.extend(variants)
+
+    if course_code:
+        matched_keywords.append(course_code)
+
+    deduped: List[str] = []
+    for keyword in matched_keywords:
+        keyword_str = _ensure_string(keyword).lower()
+        if keyword_str and keyword_str not in deduped:
+            deduped.append(keyword_str)
+    return deduped
+
+
+def _infer_supported_companies_for_course(
+    course: Dict[str, Any],
+    institutional_context: Dict[str, Any],
+    company_candidates: List[Dict[str, Any]] | None = None,
+    max_count: int = 3,
+) -> List[str]:
+    course_keywords = _extract_course_matching_keywords(course)
+    if not course_keywords:
+        return []
+
+    supported_companies: List[str] = []
+    candidate_rows = (
+        _ensure_list(company_candidates)
+        if company_candidates
+        else _ensure_list(institutional_context.get("superset_company_subset", []))
+    )
+    for row in candidate_rows:
+        row_dict = _ensure_dict(row)
+        company_name = _ensure_string(row_dict.get("company_name"))
+        role = _ensure_string(row_dict.get("role"))
+        prereq_text = _ensure_string(row_dict.get("pre_requisite")).lower()
+        combined = " ".join([role.lower(), prereq_text])
+
+        if not company_name or not combined:
+            continue
+        if any(keyword in combined for keyword in course_keywords):
+            label = f"{company_name} ({role})" if role else company_name
+            if label not in supported_companies:
+                supported_companies.append(label)
+        if len(supported_companies) >= max_count:
+            break
+
+    return supported_companies
+
+
+def _is_cse_course_code(course_code: Any) -> bool:
+    return any(
+        variant.startswith("CSE")
+        for variant in _split_course_code_variants(course_code)
+    )
+
+
 def _score_pathway_course(
     course: Dict[str, Any],
     branch: str,
@@ -353,21 +499,36 @@ def _score_pathway_course(
     requested_term: str,
     signal_text: str,
     has_academic_history: bool,
+    completed_course_codes: set[str],
+    company_signal_text: str,
+    prefer_cse_courses: bool,
 ) -> int:
     course_code = _ensure_string(course.get("course_code")).upper()
     course_name = _ensure_string(course.get("name")).lower()
     category_hint = _ensure_string(course.get("category_hint")).lower()
     course_term = _normalize_term_token(course.get("term"))
-    prerequisite_count = len(_ensure_list(course.get("prerequisite_course_codes", [])))
+    prerequisite_course_codes = [
+        _ensure_string(code).upper()
+        for code in _ensure_list(course.get("prerequisite_course_codes", []))
+        if _ensure_string(code)
+    ]
+    prerequisite_count = len(prerequisite_course_codes)
     combined_text = " ".join([course_code.lower(), course_name, category_hint]).strip()
+    is_cse_course = _is_cse_course_code(course_code)
 
     score = 0
-    if course_code.startswith("CSE"):
+    if is_cse_course:
         score += 12
     elif any(keyword in combined_text for keyword in PATHWAY_AI_KEYWORDS):
         score += 3
     else:
         score -= 8
+
+    if prefer_cse_courses:
+        if is_cse_course:
+            score += 8
+        else:
+            score -= 14
 
     if requested_term:
         if course_term == requested_term:
@@ -389,9 +550,18 @@ def _score_pathway_course(
     elif target_mode == "research":
         score += _keyword_match_score(combined_text, PATHWAY_RESEARCH_KEYWORDS) * 3
 
+    if target_mode == "placement" and company_signal_text:
+        score += _keyword_match_score(company_signal_text, _extract_course_matching_keywords(course)) * 3
+
     for keyword in PATHWAY_PLACEMENT_KEYWORDS:
         if keyword in signal_text and keyword in combined_text:
             score += 3
+
+    if completed_course_codes and prerequisite_course_codes:
+        if all(code in completed_course_codes for code in prerequisite_course_codes):
+            score += 6
+        else:
+            score -= 10
 
     if not has_academic_history and prerequisite_count == 0:
         score += 2
@@ -409,6 +579,9 @@ def _select_relevant_pathway_courses(
     requested_term: str,
     signal_text: str,
     has_academic_history: bool,
+    completed_course_codes: set[str],
+    company_signal_text: str,
+    prefer_cse_courses: bool,
     max_count: int = 4,
 ) -> List[Dict[str, Any]]:
     scored_courses: List[tuple[int, Dict[str, Any]]] = []
@@ -427,6 +600,9 @@ def _select_relevant_pathway_courses(
             requested_term=requested_term,
             signal_text=signal_text,
             has_academic_history=has_academic_history,
+            completed_course_codes=completed_course_codes,
+            company_signal_text=company_signal_text,
+            prefer_cse_courses=prefer_cse_courses,
         )
         scored_courses.append((score, course_dict))
         seen_course_codes.add(course_code)
@@ -440,7 +616,36 @@ def _select_relevant_pathway_courses(
         reverse=True,
     )
 
+    if requested_term:
+        term_matched_scored = [
+            (score, course)
+            for score, course in scored_courses
+            if _normalize_term_token(course.get("term")) == requested_term
+        ]
+        if prefer_cse_courses:
+            cse_term_selected = [
+                course
+                for score, course in term_matched_scored
+                if score > 0 and _is_cse_course_code(course.get("course_code"))
+            ][:max_count]
+            if cse_term_selected:
+                return cse_term_selected
+
+        term_selected = [
+            course for score, course in term_matched_scored if score > 0
+        ][:max_count]
+        if term_selected:
+            return term_selected
+
     selected = [course for score, course in scored_courses if score > 0][:max_count]
+    if prefer_cse_courses:
+        cse_selected = [
+            course
+            for score, course in scored_courses
+            if score > 0 and _is_cse_course_code(course.get("course_code"))
+        ][:max_count]
+        if cse_selected:
+            return cse_selected
     if selected:
         return selected
 
@@ -496,16 +701,27 @@ def _select_relevant_pathway_project(
     return best_project if best_score > 0 else {}
 
 
-def _build_course_graph_node(course: Dict[str, Any]) -> Dict[str, Any]:
+def _build_course_graph_node(
+    course: Dict[str, Any],
+    institutional_context: Dict[str, Any],
+    company_candidates: List[Dict[str, Any]] | None = None,
+) -> Dict[str, Any]:
     course_code = _ensure_string(course.get("course_code")).upper()
     course_name = _ensure_string(course.get("name"))
     course_term = _normalize_term_token(course.get("term")) or None
     credits = course.get("credits")
+    supported_companies = _infer_supported_companies_for_course(
+        course=course,
+        institutional_context=institutional_context,
+        company_candidates=company_candidates,
+    )
     subtitle_parts = []
     if course_term:
         subtitle_parts.append(course_term.title())
     if credits not in (None, "", "N/A"):
         subtitle_parts.append(f"{credits} credits")
+    if supported_companies:
+        subtitle_parts.append("Placement-aligned")
 
     group_hint = _ensure_string(course.get("group_hint")).lower()
     group = "elective" if group_hint == "elective" else "core_course"
@@ -523,8 +739,255 @@ def _build_course_graph_node(course: Dict[str, Any]) -> Dict[str, Any]:
             "prerequisite_course_codes": _ensure_list(
                 course.get("prerequisite_course_codes", [])
             ),
+            "supported_companies": supported_companies,
+            "short_label": course_code or course_name,
         },
     }
+
+
+def _merge_pathway_course_candidates(
+    pathway_context: Dict[str, Any],
+    institutional_context: Dict[str, Any],
+) -> List[Dict[str, Any]]:
+    merged_courses: List[Dict[str, Any]] = []
+    seen_course_codes = set()
+
+    def add_course(course: Dict[str, Any]) -> None:
+        course_dict = _ensure_dict(course)
+        course_code = _ensure_string(course_dict.get("course_code")).upper()
+        if not course_code or course_code in seen_course_codes:
+            return
+        seen_course_codes.add(course_code)
+        merged_courses.append(course_dict)
+
+    for row in _ensure_list(pathway_context.get("courses", [])):
+        add_course(_ensure_dict(row))
+
+    for row in _ensure_list(institutional_context.get("graph_course_context", [])):
+        row_dict = _ensure_dict(row)
+        course_code = _ensure_string(row_dict.get("course_code")).upper()
+        if not course_code:
+            continue
+
+        course_name = _ensure_string(
+            row_dict.get("course_name") or row_dict.get("name")
+        )
+        group_hint = "elective"
+        combined_text = " ".join(
+            [
+                course_name.lower(),
+                _ensure_string(row_dict.get("course_acronym")).lower(),
+            ]
+        )
+        if any(keyword in combined_text for keyword in ["core", "foundation"]):
+            group_hint = "core_course"
+
+        add_course(
+            {
+                "course_code": course_code,
+                "name": course_name,
+                "term": _ensure_string(row_dict.get("term")),
+                "credits": row_dict.get("credits"),
+                "prerequisite_course_codes": _ensure_list(
+                    row_dict.get("prerequisite_course_codes", [])
+                ),
+                "category_hint": _ensure_string(
+                    row_dict.get("course_acronym")
+                    or row_dict.get("prerequisites_text")
+                ),
+                "group_hint": group_hint,
+            }
+        )
+
+    return merged_courses
+
+
+def _extract_first_float(value: Any) -> float | None:
+    text = _ensure_string(value)
+    if not text:
+        return None
+    match = re.search(r"\d+(?:\.\d+)?", text)
+    if not match:
+        return None
+    try:
+        return float(match.group())
+    except ValueError:
+        return None
+
+
+def _normalize_marks_value(value: Any) -> float | None:
+    text = _ensure_string(value)
+    numeric = _extract_first_float(text)
+    if numeric is None:
+        return None
+    lowered = text.lower()
+    if numeric <= 10.0 and any(token in lowered for token in ["cgpa", "gpa"]):
+        return round(numeric * 9.5, 2)
+    return numeric
+
+
+def _estimate_cgpa_from_transcript(user_context: Dict[str, Any]) -> float | None:
+    total_weighted_points = 0.0
+    total_credits = 0.0
+
+    for row in _ensure_list(user_context.get("transcript_structured", [])):
+        row_dict = _ensure_dict(row)
+        grade = _ensure_string(row_dict.get("grade")).upper()
+        credits = _extract_first_float(row_dict.get("credits"))
+        grade_points = GRADE_POINT_MAP.get(grade)
+        if grade_points is None or credits in (None, 0):
+            continue
+        total_weighted_points += grade_points * float(credits)
+        total_credits += float(credits)
+
+    if total_credits <= 0:
+        return None
+    return round(total_weighted_points / total_credits, 2)
+
+
+def _extract_student_eligibility_profile(
+    user_context: Dict[str, Any],
+    institutional_context: Dict[str, Any],
+) -> Dict[str, Any]:
+    resume_structured = _ensure_dict(user_context.get("resume_structured", {}))
+    student_resume_record = _ensure_dict(
+        institutional_context.get("student_resume_record", {})
+    )
+    graph_profile_context = _ensure_dict(
+        institutional_context.get("graph_profile_context", {})
+    )
+
+    tenth_marks = (
+        _normalize_marks_value(
+            _ensure_dict(resume_structured.get("10th", {})).get("marks")
+        )
+        or _normalize_marks_value(
+            _ensure_dict(student_resume_record.get("tenth", {})).get("marks")
+        )
+        or _normalize_marks_value(graph_profile_context.get("tenth_marks"))
+    )
+    twelfth_marks = (
+        _normalize_marks_value(
+            _ensure_dict(resume_structured.get("12th", {})).get("marks")
+        )
+        or _normalize_marks_value(
+            _ensure_dict(student_resume_record.get("twelfth", {})).get("marks")
+        )
+        or _normalize_marks_value(graph_profile_context.get("twelfth_marks"))
+    )
+    mtech_cgpa = (
+        _extract_first_float(graph_profile_context.get("cpi"))
+        or _estimate_cgpa_from_transcript(user_context)
+    )
+
+    return {
+        "mtech_cgpa": mtech_cgpa,
+        "tenth_marks": tenth_marks,
+        "twelfth_marks": twelfth_marks,
+        "has_metrics": any(
+            value is not None for value in [mtech_cgpa, tenth_marks, twelfth_marks]
+        ),
+    }
+
+
+def _assess_company_eligibility(
+    company_row: Dict[str, Any],
+    student_eligibility_profile: Dict[str, Any],
+) -> Dict[str, Any]:
+    mtech_cgpa = student_eligibility_profile.get("mtech_cgpa")
+    tenth_marks = student_eligibility_profile.get("tenth_marks")
+    twelfth_marks = student_eligibility_profile.get("twelfth_marks")
+
+    checks = [
+        (
+            "mtech_cgpa",
+            _extract_first_float(company_row.get("mtech_requirement_cgpa")),
+            mtech_cgpa,
+            0.5,
+        ),
+        (
+            "tenth_marks",
+            _extract_first_float(company_row.get("tenth_requirement")),
+            tenth_marks,
+            5.0,
+        ),
+        (
+            "twelfth_marks",
+            _extract_first_float(company_row.get("twelfth_requirement")),
+            twelfth_marks,
+            5.0,
+        ),
+    ]
+
+    near_miss_metrics: List[str] = []
+    blocked_metrics: List[str] = []
+    compared_metric_count = 0
+
+    for metric_name, required_value, student_value, tolerance in checks:
+        if required_value is None or student_value is None:
+            continue
+        compared_metric_count += 1
+        delta = float(student_value) - float(required_value)
+        if delta >= 0:
+            continue
+        if abs(delta) <= tolerance:
+            near_miss_metrics.append(metric_name)
+        else:
+            blocked_metrics.append(metric_name)
+
+    if blocked_metrics:
+        status = "blocked"
+    elif near_miss_metrics:
+        status = "near_miss"
+    elif compared_metric_count > 0:
+        status = "eligible"
+    else:
+        status = "unknown"
+
+    return {
+        "status": status,
+        "near_miss_metrics": near_miss_metrics,
+        "blocked_metrics": blocked_metrics,
+        "compared_metric_count": compared_metric_count,
+    }
+
+
+def _select_company_signal_candidates(
+    institutional_context: Dict[str, Any],
+    student_eligibility_profile: Dict[str, Any],
+) -> List[Dict[str, Any]]:
+    ranked_candidates: List[Dict[str, Any]] = []
+
+    for row in _ensure_list(institutional_context.get("superset_company_subset", [])):
+        row_dict = _ensure_dict(row)
+        eligibility = _assess_company_eligibility(
+            company_row=row_dict,
+            student_eligibility_profile=student_eligibility_profile,
+        )
+        status = _ensure_string(eligibility.get("status"))
+        if status == "blocked":
+            continue
+
+        ranked_candidates.append(
+            {
+                **row_dict,
+                "_eligibility_status": status,
+                "_eligibility_near_miss_metrics": _ensure_list(
+                    eligibility.get("near_miss_metrics", [])
+                ),
+            }
+        )
+
+    status_rank = {"eligible": 0, "near_miss": 1, "unknown": 2}
+    ranked_candidates.sort(
+        key=lambda item: (
+            status_rank.get(_ensure_string(item.get("_eligibility_status")), 3),
+            -_extract_first_float(item.get("ctc_lpa")) if _extract_first_float(item.get("ctc_lpa")) is not None else 0,
+            _ensure_string(item.get("company_name")),
+        )
+    )
+
+    return ranked_candidates
 
 
 def _query_requests_track_comparison(
@@ -558,23 +1021,46 @@ def _build_deterministic_pathway_graph(
     academic_analysis: Dict[str, Any],
     profile_career_analysis: Dict[str, Any],
     pathway_context: Dict[str, Any],
+    institutional_context: Dict[str, Any],
 ) -> Dict[str, Any]:
     target_mode = _infer_pathway_target_mode(query_context, career_preference)
-    requested_term = _normalize_term_token(query_context.get("requested_term"))
+    requested_term = _normalize_term_token(query_context.get("requested_term")) or "monsoon"
+    followup_term = _infer_followup_term(requested_term)
     program_scope = _ensure_string(query_context.get("program_scope", "UNKNOWN")) or "UNKNOWN"
     compare_tracks = _query_requests_track_comparison(user_query, query_context)
     include_research_goal = _query_mentions_research_goal(user_query, query_context) or compare_tracks
+    prefer_cse_courses = program_scope.startswith("CSE") or "cse" in _ensure_string(user_query).lower()
     signal_text = _collect_pathway_signal_text(
         user_query=user_query,
         user_context=user_context,
         profile_career_analysis=profile_career_analysis,
     )
+    student_eligibility_profile = _extract_student_eligibility_profile(
+        user_context=user_context,
+        institutional_context=institutional_context,
+    )
+    company_signal_candidates = _select_company_signal_candidates(
+        institutional_context=institutional_context,
+        student_eligibility_profile=student_eligibility_profile,
+    )
+    company_signal_text = _collect_pathway_company_signal_text(
+        institutional_context=institutional_context,
+        target_mode=target_mode,
+        student_eligibility_profile=student_eligibility_profile,
+    )
     has_academic_history = bool(
         _ensure_list(user_context.get("transcript_structured", []))
         or _ensure_list(academic_analysis.get("eligible_next_courses", []))
     )
+    known_completed_course_codes = _extract_known_completed_course_codes(
+        user_context=user_context,
+        academic_analysis=academic_analysis,
+    )
 
-    all_courses = _ensure_list(pathway_context.get("courses", []))
+    all_courses = _merge_pathway_course_candidates(
+        pathway_context=pathway_context,
+        institutional_context=institutional_context,
+    )
     all_projects = _ensure_list(pathway_context.get("projects", []))
 
     general_courses = _select_relevant_pathway_courses(
@@ -584,6 +1070,9 @@ def _build_deterministic_pathway_graph(
         requested_term=requested_term,
         signal_text=signal_text,
         has_academic_history=has_academic_history,
+        completed_course_codes=known_completed_course_codes,
+        company_signal_text=company_signal_text,
+        prefer_cse_courses=prefer_cse_courses,
         max_count=3,
     )
     ai_courses = _select_relevant_pathway_courses(
@@ -593,6 +1082,9 @@ def _build_deterministic_pathway_graph(
         requested_term=requested_term,
         signal_text=signal_text,
         has_academic_history=has_academic_history,
+        completed_course_codes=known_completed_course_codes,
+        company_signal_text=company_signal_text,
+        prefer_cse_courses=prefer_cse_courses,
         max_count=4,
     )
 
@@ -616,7 +1108,7 @@ def _build_deterministic_pathway_graph(
         track_id: str,
         track_label: str,
         selected_courses: List[Dict[str, Any]],
-    ) -> None:
+    ) -> str:
         ensure_node(
             {
                 "id": track_id,
@@ -624,7 +1116,10 @@ def _build_deterministic_pathway_graph(
                 "group": "program_track",
                 "subtitle": None,
                 "term": None,
-                "meta": {"target_mode": target_mode},
+                "meta": {
+                    "target_mode": target_mode,
+                    "short_label": "AI Spec" if "AI" in track_label else "CSE Gen",
+                },
             }
         )
         edges.append(
@@ -636,8 +1131,15 @@ def _build_deterministic_pathway_graph(
             }
         )
 
-        selected_course_nodes = [_build_course_graph_node(course) for course in selected_courses]
-        selected_course_ids = {
+        selected_course_nodes = [
+            _build_course_graph_node(
+                course,
+                institutional_context=institutional_context,
+                company_candidates=company_signal_candidates,
+            )
+            for course in selected_courses
+        ]
+        selected_course_prerequisites = {
             _ensure_string(node.get("id")): _ensure_list(
                 _ensure_dict(node.get("meta", {})).get("prerequisite_course_codes", [])
             )
@@ -649,41 +1151,199 @@ def _build_deterministic_pathway_graph(
         }
 
         if not selected_course_nodes:
-            return
+            return track_id
 
-        for node in selected_course_nodes:
+        term_label = f"{requested_term.title()} Term" if requested_term else "Recommended Term"
+        term_node_id = f"TERM_{track_id}_{_sanitize_graph_id(requested_term or 'current')}"
+        ensure_node(
+            {
+                "id": term_node_id,
+                "label": term_label,
+                "group": "milestone",
+                "subtitle": "Suggested course sequence",
+                "term": requested_term or None,
+                "meta": {"track_id": track_id, "short_label": term_label},
+            }
+        )
+        edges.append(
+            {
+                "from": track_id,
+                "to": term_node_id,
+                "label": "",
+                "kind": "term_flow",
+            }
+        )
+
+        ordered_course_nodes = sorted(
+            selected_course_nodes,
+            key=lambda node: (
+                len(
+                    [
+                        code
+                        for code in selected_course_prerequisites.get(
+                            _ensure_string(node.get("id")), []
+                        )
+                        if _ensure_string(code).upper() in selected_code_to_node_id
+                    ]
+                ),
+                _ensure_string(_ensure_dict(node.get("meta", {})).get("course_code")),
+                _ensure_string(node.get("label")),
+            ),
+        )
+
+        for node in ordered_course_nodes:
             ensure_node(node)
-            edges.append(
-                {
-                    "from": track_id,
-                    "to": _ensure_string(node.get("id")),
-                    "label": f"{requested_term.title()} Term" if requested_term else "Recommended Course",
-                    "kind": "term_flow",
-                }
-            )
 
-        for node in selected_course_nodes:
+        root_attached = False
+        for node in ordered_course_nodes:
             node_id = _ensure_string(node.get("id"))
-            prerequisite_codes = selected_course_ids.get(node_id, [])
+            prerequisite_codes = selected_course_prerequisites.get(node_id, [])
+            selected_prerequisite_node_ids = []
             for prerequisite_code in prerequisite_codes:
                 prerequisite_node_id = selected_code_to_node_id.get(
                     _ensure_string(prerequisite_code).upper()
                 )
                 if prerequisite_node_id:
+                    selected_prerequisite_node_ids.append(prerequisite_node_id)
                     edges.append(
                         {
                             "from": prerequisite_node_id,
                             "to": node_id,
-                            "label": "Prerequisite",
+                            "label": "",
                             "kind": "prerequisite",
                         }
                     )
+            if not selected_prerequisite_node_ids:
+                edges.append(
+                    {
+                        "from": term_node_id,
+                        "to": node_id,
+                        "label": "",
+                        "kind": "term_flow",
+                    }
+                )
+                root_attached = True
+
+        if not root_attached and ordered_course_nodes:
+            edges.append(
+                {
+                    "from": term_node_id,
+                    "to": _ensure_string(ordered_course_nodes[0].get("id")),
+                    "label": "",
+                    "kind": "term_flow",
+                }
+            )
+
+        pathway_anchor_id = _ensure_string(ordered_course_nodes[-1].get("id")) if ordered_course_nodes else term_node_id
+        branch_completed_course_codes = set(known_completed_course_codes)
+        branch_completed_course_codes.update(
+            {
+                _ensure_string(_ensure_dict(node.get("meta", {})).get("course_code")).upper()
+                for node in ordered_course_nodes
+                if _ensure_string(_ensure_dict(node.get("meta", {})).get("course_code"))
+            }
+        )
+
+        followup_course_nodes: List[Dict[str, Any]] = []
+        followup_selected_courses: List[Dict[str, Any]] = []
+        followup_term_node_id = ""
+        if followup_term:
+            followup_selected_courses = _select_relevant_pathway_courses(
+                courses=all_courses,
+                branch="ai" if "AI" in track_label else "general",
+                target_mode=target_mode,
+                requested_term=followup_term,
+                signal_text=signal_text,
+                has_academic_history=True,
+                completed_course_codes=branch_completed_course_codes,
+                company_signal_text=company_signal_text,
+                prefer_cse_courses=prefer_cse_courses,
+                max_count=3,
+            )
+            followup_selected_courses = [
+                course
+                for course in followup_selected_courses
+                if _ensure_string(course.get("course_code")).upper()
+                not in {
+                    _ensure_string(course_row.get("course_code")).upper()
+                    for course_row in selected_courses
+                }
+            ]
+
+            if followup_selected_courses:
+                followup_term_label = f"{followup_term.title()} Term"
+                followup_term_node_id = (
+                    f"TERM_{track_id}_{_sanitize_graph_id(followup_term)}"
+                )
+                ensure_node(
+                    {
+                        "id": followup_term_node_id,
+                        "label": followup_term_label,
+                        "group": "milestone",
+                        "subtitle": "Next recommended sequence",
+                        "term": followup_term,
+                        "meta": {"track_id": track_id, "short_label": followup_term_label},
+                    }
+                )
+                edges.append(
+                    {
+                        "from": pathway_anchor_id or term_node_id,
+                        "to": followup_term_node_id,
+                        "label": "",
+                        "kind": "term_flow",
+                    }
+                )
+
+                followup_course_nodes = [
+                    _build_course_graph_node(
+                        course,
+                        institutional_context=institutional_context,
+                        company_candidates=company_signal_candidates,
+                    )
+                    for course in followup_selected_courses
+                ]
+                followup_code_to_node_id = {
+                    _ensure_string(_ensure_dict(node.get("meta", {})).get("course_code")).upper(): _ensure_string(node.get("id"))
+                    for node in followup_course_nodes
+                }
+
+                for node in followup_course_nodes:
+                    ensure_node(node)
+                    prerequisite_codes = _ensure_list(
+                        _ensure_dict(node.get("meta", {})).get("prerequisite_course_codes", [])
+                    )
+                    attached = False
+                    for prerequisite_code in prerequisite_codes:
+                        prerequisite_code_upper = _ensure_string(prerequisite_code).upper()
+                        prerequisite_node_id = selected_code_to_node_id.get(prerequisite_code_upper) or followup_code_to_node_id.get(prerequisite_code_upper)
+                        if prerequisite_node_id:
+                            edges.append(
+                                {
+                                    "from": prerequisite_node_id,
+                                    "to": _ensure_string(node.get("id")),
+                                    "label": "",
+                                    "kind": "prerequisite",
+                                }
+                            )
+                            attached = True
+                    if not attached:
+                        edges.append(
+                            {
+                                "from": followup_term_node_id,
+                                "to": _ensure_string(node.get("id")),
+                                "label": "",
+                                "kind": "term_flow",
+                            }
+                        )
+
+                if followup_course_nodes:
+                    pathway_anchor_id = _ensure_string(followup_course_nodes[-1].get("id"))
 
         selected_project = _select_relevant_pathway_project(
             projects=all_projects,
-            selected_courses=selected_courses,
+            selected_courses=selected_courses + followup_selected_courses,
             target_mode=target_mode,
-            signal_text=signal_text,
+            signal_text=" ".join([signal_text, company_signal_text]).strip(),
         )
         if selected_project:
             project_title = _ensure_string(selected_project.get("title"))
@@ -701,27 +1361,49 @@ def _build_deterministic_pathway_graph(
                     "meta": {
                         "required_course_codes": _ensure_list(
                             selected_project.get("required_course_codes", [])
-                        )
+                        ),
+                        "short_label": "Project",
                     },
                 }
             )
             edges.append(
                 {
-                    "from": track_id,
+                    "from": pathway_anchor_id or term_node_id,
                     "to": project_id,
-                    "label": "Project / Capstone",
+                    "label": "",
                     "kind": "next_step",
                 }
             )
+            return project_id
+
+        return pathway_anchor_id or term_node_id
+
+    branch_goal_anchors: Dict[str, str] = {}
 
     if compare_tracks:
-        add_track_branch("TRACK_CSE_GEN", "CSE General", general_courses)
-        add_track_branch("TRACK_AI", "AI Specialization", ai_courses)
+        branch_goal_anchors["TRACK_CSE_GEN"] = add_track_branch(
+            "TRACK_CSE_GEN",
+            "CSE General",
+            general_courses,
+        )
+        branch_goal_anchors["TRACK_AI"] = add_track_branch(
+            "TRACK_AI",
+            "AI Specialization",
+            ai_courses,
+        )
     else:
         if program_scope == "CSE_GEN":
-            add_track_branch("TRACK_CSE_GEN", "CSE General", general_courses)
+            branch_goal_anchors["TRACK_CSE_GEN"] = add_track_branch(
+                "TRACK_CSE_GEN",
+                "CSE General",
+                general_courses,
+            )
         else:
-            add_track_branch("TRACK_AI", "AI Specialization", ai_courses or general_courses)
+            branch_goal_anchors["TRACK_AI"] = add_track_branch(
+                "TRACK_AI",
+                "AI Specialization",
+                ai_courses or general_courses,
+            )
 
     if target_mode in {"placement", "balanced"} or not include_research_goal:
         ensure_node(
@@ -731,7 +1413,7 @@ def _build_deterministic_pathway_graph(
                 "group": "career_goal",
                 "subtitle": "Interview prep + portfolio alignment",
                 "term": None,
-                "meta": {},
+                "meta": {"short_label": "Placement"},
             }
         )
 
@@ -743,27 +1425,28 @@ def _build_deterministic_pathway_graph(
                 "group": "research_goal",
                 "subtitle": "Project depth + thesis readiness",
                 "term": None,
-                "meta": {},
+                "meta": {"short_label": "Research"},
             }
         )
 
     for track_id in ["TRACK_CSE_GEN", "TRACK_AI"]:
         if any(_ensure_string(node.get("id")) == track_id for node in nodes):
+            source_anchor_id = branch_goal_anchors.get(track_id, track_id)
             if any(_ensure_string(node.get("id")) == "GOAL_PLACEMENT" for node in nodes):
                 edges.append(
                     {
-                        "from": track_id,
+                        "from": source_anchor_id,
                         "to": "GOAL_PLACEMENT",
-                        "label": "Placement Path",
+                        "label": "",
                         "kind": "next_step",
                     }
                 )
             if any(_ensure_string(node.get("id")) == "GOAL_RESEARCH" for node in nodes):
                 edges.append(
                     {
-                        "from": track_id,
+                        "from": source_anchor_id,
                         "to": "GOAL_RESEARCH",
-                        "label": "Research Path",
+                        "label": "",
                         "kind": "next_step",
                     }
                 )
@@ -783,6 +1466,12 @@ def _build_deterministic_pathway_graph(
         summary_parts.append(f"Prioritizing {requested_term.title()} offerings.")
     if _ensure_dict(user_context.get("resume_structured", {})):
         summary_parts.append("Resume signals were used to bias course and project relevance.")
+    if target_mode == "placement" and company_signal_text:
+        summary_parts.append("Placement-company prerequisite signals were used to bias the semester sequence.")
+    if target_mode == "placement" and student_eligibility_profile.get("has_metrics"):
+        summary_parts.append(
+            "Available CGPA and school-mark thresholds were used to filter company signals toward feasible or near-feasible targets."
+        )
 
     return {
         "kind": "pathway_graph",
@@ -1616,6 +2305,12 @@ def _normalize_academic_analysis(
             analysis.get("regulation_constraints_used", []),
         )
     )
+    analysis["course_outcome_analytics"] = _ensure_dict(
+        parsed.get(
+            "course_outcome_analytics",
+            analysis.get("course_outcome_analytics", {}),
+        )
+    )
 
     if not analysis["regulation_constraints_used"] and regulation_evidence:
         inferred_constraints = []
@@ -2108,6 +2803,918 @@ def _format_course_label(item: Any) -> str:
     return ""
 
 
+GRADE_POINT_MAP = {
+    "A+": 10.0,
+    "A": 10.0,
+    "A-": 9.0,
+    "B+": 8.0,
+    "B": 8.0,
+    "B-": 7.0,
+    "C+": 6.0,
+    "C": 6.0,
+    "C-": 5.0,
+    "D+": 4.0,
+    "D": 4.0,
+    "F": 0.0,
+    "I": 0.0,
+}
+
+COURSE_ENTITY_STOPWORDS = {
+    "and",
+    "or",
+    "the",
+    "of",
+    "for",
+    "to",
+    "in",
+    "a",
+    "an",
+    "course",
+    "lecture",
+    "lectures",
+    "lab",
+    "labs",
+    "laboratory",
+    "tutorial",
+    "section",
+    "how",
+    "many",
+    "student",
+    "students",
+    "got",
+    "more",
+    "less",
+    "least",
+    "count",
+    "number",
+    "grade",
+    "grades",
+    "point",
+    "points",
+    "cgpa",
+    "cpi",
+    "mark",
+    "marks",
+    "above",
+    "below",
+    "higher",
+    "lower",
+    "around",
+    "about",
+}
+
+
+def _normalize_match_text(value: Any) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", _ensure_string(value).lower()).strip()
+
+
+def _split_course_code_variants(value: Any) -> List[str]:
+    raw_text = _ensure_string(value).upper()
+    if not raw_text:
+        return []
+
+    variants: List[str] = []
+    for part in re.split(r"[,/;&]+|\band\b", raw_text, flags=re.IGNORECASE):
+        normalized = re.sub(r"[\s\-]+", "", part).strip().upper()
+        if (
+            normalized
+            and any(character.isdigit() for character in normalized)
+            and normalized not in variants
+        ):
+            variants.append(normalized)
+
+    if not variants:
+        normalized = re.sub(r"[\s\-]+", "", raw_text).strip().upper()
+        if normalized and any(character.isdigit() for character in normalized):
+            variants.append(normalized)
+
+    return variants
+
+
+def _normalize_course_entity_text(value: Any) -> str:
+    text = _normalize_match_text(value)
+    if not text:
+        return ""
+
+    text = re.sub(r"\bintroduction to\b", " ", text)
+    text = re.sub(r"\bintro to\b", " ", text)
+    text = re.sub(r"\blecture\b", " ", text)
+    text = re.sub(r"\blab(?:oratory)?\b", " ", text)
+    text = re.sub(r"\btutorial\b", " ", text)
+    text = re.sub(r"\bsection\b", " ", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text
+
+
+def _tokenize_course_entity_text(value: Any) -> List[str]:
+    tokens: List[str] = []
+    for raw_token in _normalize_course_entity_text(value).split():
+        token = raw_token.strip()
+        if (
+            not token
+            or token in COURSE_ENTITY_STOPWORDS
+            or token.isdigit()
+        ):
+            continue
+
+        variants = [token]
+        if token.endswith("ies") and len(token) > 4:
+            variants.append(token[:-3] + "y")
+        elif token.endswith("s") and len(token) > 4:
+            variants.append(token[:-1])
+
+        for variant in variants:
+            if variant and variant not in tokens:
+                tokens.append(variant)
+
+    return tokens
+
+
+def _build_course_aliases(course_row: Dict[str, Any]) -> List[str]:
+    aliases: List[str] = []
+
+    def add_alias(value: Any) -> None:
+        alias = _ensure_string(value)
+        if alias and alias not in aliases:
+            aliases.append(alias)
+
+    course_code = _ensure_string(course_row.get("course_code")).upper()
+    course_name = _ensure_string(
+        course_row.get("course_name") or course_row.get("name")
+    )
+    course_acronym = _ensure_string(course_row.get("course_acronym")).upper()
+
+    add_alias(course_code)
+    add_alias(course_acronym)
+    add_alias(course_name)
+
+    if course_name:
+        without_intro = re.sub(
+            r"^\s*introduction to\s+",
+            "",
+            course_name,
+            flags=re.IGNORECASE,
+        ).strip(" -:")
+        without_suffix = re.sub(
+            r"\s*[-(]?\s*(lecture|lab|laboratory|tutorial)\s*\)?$",
+            "",
+            course_name,
+            flags=re.IGNORECASE,
+        ).strip(" -:")
+        fully_stripped = re.sub(
+            r"\s*[-(]?\s*(lecture|lab|laboratory|tutorial)\s*\)?$",
+            "",
+            without_intro,
+            flags=re.IGNORECASE,
+        ).strip(" -:")
+
+        add_alias(without_intro)
+        add_alias(without_suffix)
+        add_alias(fully_stripped)
+
+    return aliases
+
+
+def _get_course_alias_index(
+    institutional_context: Dict[str, Any],
+) -> List[Dict[str, Any]]:
+    cached_index = institutional_context.get("_course_alias_index")
+    if isinstance(cached_index, list) and cached_index:
+        return cached_index
+
+    alias_index: List[Dict[str, Any]] = []
+    for row in _ensure_list(institutional_context.get("course_catalog_subset", [])):
+        row_dict = _ensure_dict(row)
+        course_code = _ensure_string(row_dict.get("course_code")).upper()
+        if not course_code:
+            continue
+
+        alias_entries = []
+        for alias in _build_course_aliases(row_dict):
+            alias_text = _normalize_course_entity_text(alias)
+            alias_tokens = set(_tokenize_course_entity_text(alias))
+            if not alias_text and not alias_tokens:
+                continue
+            alias_entries.append(
+                {
+                    "raw": alias,
+                    "text": alias_text,
+                    "tokens": alias_tokens,
+                }
+            )
+
+        alias_index.append(
+            {
+                "row": row_dict,
+                "course_code": course_code,
+                "course_name": _ensure_string(row_dict.get("course_name")),
+                "course_acronym": _ensure_string(row_dict.get("course_acronym")).upper(),
+                "course_term": _ensure_string(row_dict.get("term")).lower(),
+                "code_variants": _split_course_code_variants(course_code),
+                "aliases": alias_entries,
+            }
+        )
+
+    institutional_context["_course_alias_index"] = alias_index
+    return alias_index
+
+
+def _score_course_alias_entry(
+    query_text: str,
+    query_tokens: set[str],
+    raw_query_text: str,
+    alias_entry: Dict[str, Any],
+) -> int:
+    course_code_variants = _ensure_list(alias_entry.get("code_variants", []))
+    course_acronym = _ensure_string(alias_entry.get("course_acronym")).upper()
+
+    score = 0
+    normalized_query_code_text = raw_query_text.replace(" ", "")
+    if any(
+        _ensure_string(variant).lower() in normalized_query_code_text
+        for variant in course_code_variants
+    ):
+        score += 70
+
+    if len(course_acronym) >= 3 and re.search(
+        rf"\b{re.escape(course_acronym.lower())}\b", raw_query_text
+    ):
+        score += 40
+
+    best_alias_score = 0
+    for alias in _ensure_list(alias_entry.get("aliases", [])):
+        alias_dict = _ensure_dict(alias)
+        alias_text = _ensure_string(alias_dict.get("text"))
+        alias_tokens = set(alias_dict.get("tokens", set()))
+        alias_score = 0
+        allow_substring_match = len(alias_text) >= 6
+
+        if alias_text and alias_text == query_text:
+            alias_score += 55
+        elif allow_substring_match and alias_text and alias_text in query_text:
+            alias_score += 42
+        elif (
+            allow_substring_match
+            and query_text
+            and query_text in alias_text
+            and len(query_text) >= 6
+        ):
+            alias_score += 36
+
+        overlap = len(query_tokens.intersection(alias_tokens))
+        alias_score += overlap * 9
+
+        if query_tokens and alias_tokens and query_tokens.issubset(alias_tokens):
+            alias_score += 18
+        elif query_tokens and alias_tokens and alias_tokens.issubset(query_tokens):
+            alias_score += 12
+
+        best_alias_score = max(best_alias_score, alias_score)
+
+    return score + best_alias_score
+
+
+def _resolve_course_catalog_match(
+    user_query: str,
+    institutional_context: Dict[str, Any],
+) -> Dict[str, Any]:
+    query_text = _normalize_course_entity_text(user_query)
+    query_tokens = set(_tokenize_course_entity_text(user_query))
+    raw_query_text = _normalize_match_text(user_query)
+
+    if not raw_query_text:
+        return {}
+
+    best_row: Dict[str, Any] = {}
+    best_score = 0
+
+    for alias_entry in _get_course_alias_index(institutional_context):
+        score = _score_course_alias_entry(
+            query_text=query_text,
+            query_tokens=query_tokens,
+            raw_query_text=raw_query_text,
+            alias_entry=alias_entry,
+        )
+        if score > best_score:
+            best_score = score
+            best_row = {
+                **_ensure_dict(alias_entry.get("row", {})),
+                "course_code": _ensure_string(alias_entry.get("course_code")).upper(),
+                "course_name": _ensure_string(alias_entry.get("course_name")),
+                "course_acronym": _ensure_string(alias_entry.get("course_acronym")).upper(),
+            }
+
+    if best_score >= 18 or (len(query_tokens) >= 2 and best_score >= 14):
+        return best_row
+    return {}
+
+
+def _find_course_review_for_course_code(
+    course_code: str,
+    institutional_context: Dict[str, Any],
+) -> Dict[str, Any]:
+    normalized_course_code = _ensure_string(course_code).upper()
+    if not normalized_course_code:
+        return {}
+
+    for review in _ensure_list(institutional_context.get("course_grade_reviews", [])):
+        review_dict = _ensure_dict(review)
+        review_code = _ensure_string(review_dict.get("course_code")).upper()
+        review_variants = _split_course_code_variants(review_code) or [review_code]
+        if normalized_course_code in review_variants:
+            return review_dict
+
+    return {}
+
+
+def _extract_course_codes_from_text(text: str) -> List[str]:
+    extracted: List[str] = []
+    uppercase_text = _ensure_string(text).upper()
+    for match in re.findall(r"\b[A-Z]{2,5}\s*-?\s*\d{3}[A-Z]?\b", uppercase_text):
+        normalized = re.sub(r"[\s\-]+", "", match).strip().upper()
+        if normalized and normalized not in extracted:
+            extracted.append(normalized)
+    return extracted
+
+
+def _split_regulation_requirement_segments(text: str) -> List[str]:
+    segments: List[str] = []
+    for raw_segment in re.split(r"[\n\r;]+|(?<=[.])\s+", _ensure_string(text)):
+        cleaned = _ensure_string(raw_segment)
+        if cleaned and cleaned not in segments:
+            segments.append(cleaned)
+    return segments
+
+
+def _segment_looks_like_course_requirement(segment: str) -> bool:
+    lowered = _ensure_string(segment).lower()
+    if not lowered:
+        return False
+    if _extract_course_codes_from_text(segment):
+        return True
+    if re.search(r"(?:^|\s)(?:[a-z]\.|[ivxlcdm]+\.)\s+", segment, flags=re.IGNORECASE):
+        return True
+    if "credit" in lowered or "credits" in lowered:
+        return True
+    return any(
+        keyword in lowered
+        for keyword in [
+            "one of these",
+            "either one of these",
+            "core ai courses",
+            "bucket of core courses",
+            "core courses",
+            "elective",
+            "mandatory",
+            "compulsory",
+            "required to complete",
+            "required to earn",
+        ]
+    )
+
+
+def _extract_regulation_course_matches(
+    query_context: Dict[str, Any],
+    institutional_context: Dict[str, Any],
+    retrieved_context: Dict[str, Any],
+) -> List[Dict[str, Any]]:
+    requested_term = _ensure_string(query_context.get("requested_term")).lower()
+    regulation_items = [
+        _ensure_dict(item)
+        for item in _ensure_list(retrieved_context.get("retrieval_evidence", []))
+        if _ensure_string(_ensure_dict(item).get("text"))
+    ]
+
+    if not regulation_items:
+        return []
+
+    alias_index = _get_course_alias_index(institutional_context)
+    if not alias_index:
+        return []
+
+    matched_courses: List[Dict[str, Any]] = []
+    seen_course_codes = set()
+
+    for item in regulation_items:
+        text = _ensure_string(item.get("text"))
+        metadata = _ensure_dict(item.get("metadata", {}))
+        metadata_unit_types = _ensure_string(metadata.get("unit_types", "")).lower()
+
+        if not (
+            metadata.get("contains_course_code")
+            or metadata.get("contains_requirement_keyword")
+            or "list_item" in metadata_unit_types
+            or "credit" in text.lower()
+        ):
+            continue
+
+        for segment in _split_regulation_requirement_segments(text):
+            if not _segment_looks_like_course_requirement(segment):
+                continue
+
+            normalized_segment = _normalize_course_entity_text(segment)
+            segment_tokens = set(_tokenize_course_entity_text(segment))
+            segment_codes = set(_extract_course_codes_from_text(segment))
+            segment_lower = _ensure_string(segment).lower()
+            has_requirement_hint = any(
+                keyword in segment_lower for keyword in REGULATION_REQUIREMENT_KEYWORDS
+            )
+
+            exact_candidates: List[tuple[int, Dict[str, Any]]] = []
+            fuzzy_candidates: List[tuple[int, Dict[str, Any]]] = []
+            for alias_entry in alias_index:
+                course_term = _ensure_string(alias_entry.get("course_term")).lower()
+                if requested_term and course_term and requested_term not in course_term:
+                    continue
+
+                code_match = any(
+                    _ensure_string(variant).upper() in segment_codes
+                    for variant in _ensure_list(alias_entry.get("code_variants", []))
+                )
+                best_exact_alias_score = 0
+
+                for alias in _ensure_list(alias_entry.get("aliases", [])):
+                    alias_dict = _ensure_dict(alias)
+                    alias_text = _ensure_string(alias_dict.get("text"))
+                    alias_tokens = set(alias_dict.get("tokens", set()))
+                    allow_exact_alias = len(alias_text) >= 6 and len(alias_tokens) >= 2
+                    if (
+                        allow_exact_alias
+                        and alias_text
+                        and alias_text in normalized_segment
+                    ):
+                        best_exact_alias_score = max(
+                            best_exact_alias_score,
+                            62 + len(alias_tokens) * 2,
+                        )
+                    elif (
+                        has_requirement_hint
+                        and len(alias_tokens) >= 2
+                        and alias_tokens
+                        and alias_tokens.issubset(segment_tokens)
+                    ):
+                        best_exact_alias_score = max(
+                            best_exact_alias_score,
+                            52 + len(alias_tokens),
+                        )
+
+                if code_match or best_exact_alias_score > 0:
+                    exact_candidates.append(
+                        (
+                            max(90 if code_match else 0, best_exact_alias_score),
+                            alias_entry,
+                        )
+                    )
+                    continue
+
+                if not (segment_codes or has_requirement_hint):
+                    continue
+
+                fuzzy_score = _score_course_alias_entry(
+                    query_text=normalized_segment,
+                    query_tokens=segment_tokens,
+                    raw_query_text=segment_lower,
+                    alias_entry=alias_entry,
+                )
+                if fuzzy_score >= 56:
+                    fuzzy_candidates.append((fuzzy_score, alias_entry))
+
+            scored_candidates = exact_candidates or fuzzy_candidates
+            scored_candidates.sort(key=lambda scored_item: scored_item[0], reverse=True)
+
+            for score, alias_entry in scored_candidates[:3]:
+                course_code = _ensure_string(alias_entry.get("course_code")).upper()
+                if course_code in seen_course_codes:
+                    continue
+                if exact_candidates:
+                    if score < 54:
+                        continue
+                elif score < 60:
+                    continue
+
+                row = _ensure_dict(alias_entry.get("row", {}))
+                matched_courses.append(
+                    {
+                        "course_code": course_code,
+                        "course_name": _ensure_string(alias_entry.get("course_name")),
+                        "course_acronym": _ensure_string(alias_entry.get("course_acronym")),
+                        "term": _ensure_string(row.get("term")),
+                        "credits": row.get("credits"),
+                    }
+                )
+                seen_course_codes.add(course_code)
+
+    return matched_courses
+
+
+def _apply_deterministic_regulation_course_extraction(
+    query_context: Dict[str, Any],
+    institutional_context: Dict[str, Any],
+    retrieved_context: Dict[str, Any],
+    academic_analysis: Dict[str, Any],
+) -> Dict[str, Any]:
+    analysis = dict(academic_analysis)
+    if not bool(query_context.get("requires_regulation_retrieval", False)):
+        return analysis
+
+    regulation_matches = _extract_regulation_course_matches(
+        query_context=query_context,
+        institutional_context=institutional_context,
+        retrieved_context=retrieved_context,
+    )
+    if not regulation_matches:
+        if _ensure_list(retrieved_context.get("retrieval_evidence", [])) and not _ensure_list(
+            analysis.get("eligible_next_courses", [])
+        ):
+            warnings = _normalize_string_list(analysis.get("academic_risk_flags", []))
+            warning = (
+                "I retrieved regulation context, but I could not deterministically map "
+                "specific course codes from the available rule text."
+            )
+            if warning not in warnings:
+                warnings.append(warning)
+            analysis["academic_risk_flags"] = warnings
+        return analysis
+
+    existing_courses = []
+    seen_course_codes = set()
+    for item in _ensure_list(analysis.get("eligible_next_courses", [])) + regulation_matches:
+        item_dict = _ensure_dict(item)
+        course_code = _ensure_string(item_dict.get("course_code")).upper()
+        if not course_code or course_code in seen_course_codes:
+            continue
+        seen_course_codes.add(course_code)
+        existing_courses.append(item_dict)
+
+    analysis["eligible_next_courses"] = existing_courses
+
+    requirement_labels = [
+        _format_course_label(item)
+        for item in regulation_matches
+        if _format_course_label(item)
+    ]
+    if requirement_labels:
+        existing_requirements = _normalize_string_list(
+            analysis.get("missing_or_remaining_requirements", [])
+        )
+        for label in requirement_labels[:6]:
+            note = f"Mandatory regulation match: {label}"
+            if note not in existing_requirements:
+                existing_requirements.append(note)
+        analysis["missing_or_remaining_requirements"] = existing_requirements
+
+        program_scope = _ensure_string(query_context.get("program_scope"))
+        requested_term = _ensure_string(query_context.get("requested_term")).lower()
+        program_label = {
+            "CSE_GEN": "CSE General",
+            "CSE_AI": "AI Specialization",
+        }.get(program_scope, "the requested program")
+        term_label = requested_term.title() if requested_term else "the requested term"
+        analysis["academic_summary"] = (
+            f"From the retrieved {program_label} regulation context for {term_label}, "
+            f"the clearest mandatory course matches are {_join_phrases(requirement_labels[:4])}."
+        )
+
+    return analysis
+
+
+def _extract_grade_threshold_from_query(user_query: str) -> float | None:
+    query = _ensure_string(user_query).lower()
+    patterns = [
+        r"\b(\d+(?:\.\d+)?)\s*(?:cgpa|cpi|grade points?)\s+(?:or more|or above|and above|or higher)\b",
+        r"\b(\d+(?:\.\d+)?)\s*(?:cgpa|cpi|grade points?)\b",
+    ]
+    for pattern in patterns:
+        match = re.search(pattern, query)
+        if match:
+            try:
+                return float(match.group(1))
+            except ValueError:
+                return None
+    return None
+
+
+def _match_course_review_for_query(
+    user_query: str,
+    institutional_context: Dict[str, Any],
+) -> Dict[str, Any]:
+    resolved_course = _resolve_course_catalog_match(
+        user_query=user_query,
+        institutional_context=institutional_context,
+    )
+    if not resolved_course:
+        return {}
+
+    course_code = _ensure_string(resolved_course.get("course_code")).upper()
+    course_name = _ensure_string(resolved_course.get("course_name"))
+    review_row = _find_course_review_for_course_code(
+        course_code=course_code,
+        institutional_context=institutional_context,
+    )
+
+    if review_row:
+        return {
+            **review_row,
+            "course_code": course_code,
+            "course_name": course_name,
+        }
+
+    return {
+        "course_code": course_code,
+        "course_name": course_name,
+        "grade_distribution": {},
+        "average_grade": None,
+    }
+
+
+def _count_students_above_grade_threshold(
+    grade_distribution: Dict[str, Any],
+    threshold: float,
+) -> int:
+    count = 0
+    for grade, raw_total in _ensure_dict(grade_distribution).items():
+        grade_key = _ensure_string(grade).upper()
+        try:
+            total = int(raw_total)
+        except (TypeError, ValueError):
+            continue
+        if GRADE_POINT_MAP.get(grade_key, -1.0) >= threshold:
+            count += total
+    return count
+
+
+def _build_deterministic_course_outcome_analysis(
+    user_query: str,
+    institutional_context: Dict[str, Any],
+) -> Dict[str, Any]:
+    matched_review = _match_course_review_for_query(
+        user_query=user_query,
+        institutional_context=institutional_context,
+    )
+    threshold = _extract_grade_threshold_from_query(user_query)
+
+    if not matched_review:
+        return {
+            "completed_courses": [],
+            "missing_or_remaining_requirements": [],
+            "prerequisite_status": [],
+            "eligible_next_courses": [],
+            "academic_risk_flags": [
+                "I could not confidently map the requested course to the available course-stat records."
+            ],
+            "course_load_assessment": "",
+            "academic_strengths": [],
+            "academic_gaps": [
+                "Course-stat lookup depends on matching the requested course to an available grade-review record."
+            ],
+            "regulation_constraints_used": [],
+            "course_outcome_analytics": {},
+            "academic_summary": (
+                "I could not identify a confident course match in the available grade-review data."
+            ),
+        }
+
+    grade_distribution = _ensure_dict(matched_review.get("grade_distribution", {}))
+    average_grade = matched_review.get("average_grade")
+    course_code = _ensure_string(matched_review.get("course_code"))
+    course_name = _ensure_string(matched_review.get("course_name"))
+    course_label = _format_course_label(
+        {"course_code": course_code, "course_name": course_name}
+    )
+
+    analytics: Dict[str, Any] = {
+        "course_code": course_code,
+        "course_name": course_name,
+        "average_grade": average_grade,
+        "grade_distribution": grade_distribution,
+        "threshold": threshold,
+    }
+
+    summary_parts: List[str] = []
+    warnings: List[str] = []
+
+    if not grade_distribution and average_grade in (None, "", "N/A"):
+        return {
+            "completed_courses": [],
+            "missing_or_remaining_requirements": [],
+            "prerequisite_status": [],
+            "eligible_next_courses": [],
+            "academic_risk_flags": [
+                f"I matched the query to {course_label}, but I could not find a grade-review distribution for that course."
+            ],
+            "course_load_assessment": "",
+            "academic_strengths": [],
+            "academic_gaps": [
+                "The course entity was resolved, but the available aggregated grade-review data does not include a usable distribution for it."
+            ],
+            "regulation_constraints_used": [],
+            "course_outcome_analytics": analytics,
+            "academic_summary": (
+                f"I matched the query to {course_label}, but no usable grade-review statistics were available for that course."
+            ),
+        }
+
+    if threshold is not None and grade_distribution:
+        above_threshold_count = _count_students_above_grade_threshold(
+            grade_distribution=grade_distribution,
+            threshold=threshold,
+        )
+        total_students = sum(
+            int(value)
+            for value in grade_distribution.values()
+            if str(value).strip().isdigit()
+        )
+        analytics["count_at_or_above_threshold"] = above_threshold_count
+        analytics["total_students"] = total_students
+        summary_parts.append(
+            f"For {course_label}, about {above_threshold_count} student(s) were at or above the grade-point-equivalent threshold of {threshold:g}."
+        )
+        warnings.append(
+            "This count interprets the query threshold against the available course grade-distribution buckets, not a student's cumulative CGPA."
+        )
+    elif average_grade not in (None, "", "N/A"):
+        summary_parts.append(
+            f"For {course_label}, the available course-stat data shows an average grade of {average_grade}."
+        )
+    else:
+        summary_parts.append(
+            f"I found grade-review data for {course_label}, but the summary statistics are limited."
+        )
+
+    return {
+        "completed_courses": [],
+        "missing_or_remaining_requirements": [],
+        "prerequisite_status": [],
+        "eligible_next_courses": [],
+        "academic_risk_flags": warnings,
+        "course_load_assessment": "",
+        "academic_strengths": [],
+        "academic_gaps": [],
+        "regulation_constraints_used": [],
+        "course_outcome_analytics": analytics,
+        "academic_summary": " ".join(summary_parts),
+    }
+
+
+def _extract_pathway_graph_course_labels(
+    pathway_graph: Dict[str, Any],
+    requested_term: str = "",
+    max_count: int = 4,
+) -> List[str]:
+    labels: List[str] = []
+    requested_term_normalized = _ensure_string(requested_term).lower()
+
+    for node in _ensure_list(pathway_graph.get("nodes", [])):
+        node_dict = _ensure_dict(node)
+        group = _ensure_string(node_dict.get("group")).lower()
+        label = _ensure_string(node_dict.get("label"))
+        term = _ensure_string(node_dict.get("term")).lower()
+
+        if group not in {"core_course", "elective"} or not label:
+            continue
+        if requested_term_normalized and term and term != requested_term_normalized:
+            continue
+        if label not in labels:
+            labels.append(label)
+        if len(labels) >= max_count:
+            break
+
+    return labels
+
+
+def _extract_pathway_graph_project_labels(
+    pathway_graph: Dict[str, Any],
+    max_count: int = 2,
+) -> List[str]:
+    labels: List[str] = []
+
+    for node in _ensure_list(pathway_graph.get("nodes", [])):
+        node_dict = _ensure_dict(node)
+        group = _ensure_string(node_dict.get("group")).lower()
+        label = _ensure_string(node_dict.get("label"))
+        if group not in {"project", "capstone", "thesis"} or not label:
+            continue
+        if label not in labels:
+            labels.append(label)
+        if len(labels) >= max_count:
+            break
+
+    return labels
+
+
+def _build_deterministic_pathway_synthesis(
+    user_query: str,
+    query_context: Dict[str, Any],
+    pathway_graph: Dict[str, Any],
+    academic_analysis: Dict[str, Any],
+) -> Dict[str, Any]:
+    del user_query
+
+    requested_term = _ensure_string(query_context.get("requested_term")).lower()
+    pathway_title = _ensure_string(pathway_graph.get("title")) or "Career & Academic Pathway"
+    pathway_summary = _ensure_string(pathway_graph.get("summary"))
+
+    graph_course_labels = _extract_pathway_graph_course_labels(
+        pathway_graph=pathway_graph,
+        requested_term=requested_term,
+        max_count=4,
+    )
+    followup_term = _infer_followup_term(requested_term)
+    followup_course_labels = _extract_pathway_graph_course_labels(
+        pathway_graph=pathway_graph,
+        requested_term=followup_term,
+        max_count=3,
+    )
+    if not graph_course_labels:
+        graph_course_labels = _extract_pathway_graph_course_labels(
+            pathway_graph=pathway_graph,
+            max_count=4,
+        )
+
+    academic_course_labels = [
+        label
+        for label in [
+            _format_course_label(item)
+            for item in _ensure_list(academic_analysis.get("eligible_next_courses", []))
+        ]
+        if label
+    ]
+
+    course_labels = graph_course_labels or academic_course_labels
+    project_labels = _extract_pathway_graph_project_labels(pathway_graph)
+
+    direct_parts: List[str] = []
+    if course_labels:
+        term_prefix = f"{requested_term.title()} " if requested_term else ""
+        direct_parts.append(
+            f"The clearest {term_prefix.lower()}pathway courses from the current graph are "
+            f"{_join_phrases(course_labels[:4])}."
+        )
+    elif pathway_summary:
+        direct_parts.append(pathway_summary)
+    else:
+        direct_parts.append(
+            "I generated a pathway view from the current academic and graph context, "
+            "but the course evidence is still limited."
+        )
+
+    if project_labels:
+        direct_parts.append(
+            f"A strong next milestone on this pathway is {_join_phrases(project_labels[:2])}."
+        )
+    if followup_course_labels:
+        direct_parts.append(
+            f"After that, the clearest {followup_term.title()} follow-up courses are {_join_phrases(followup_course_labels[:3])}."
+        )
+
+    direct_answer = _join_sentences(direct_parts)
+
+    final_answer_parts = [direct_answer]
+    if pathway_summary and pathway_summary not in direct_answer:
+        final_answer_parts.append(pathway_summary)
+
+    final_answer = "\n\n".join(
+        part for part in final_answer_parts if _ensure_string(part)
+    ).strip()
+
+    return {
+        "pathway_analysis": {
+            "candidate_pathways": [
+                {
+                    "pathway_name": pathway_title,
+                    "pathway_type": "academic",
+                    "suitability_score": 0.72 if course_labels else 0.58,
+                    "confidence_band": "moderate" if course_labels else "low_to_moderate",
+                    "supporting_evidence": course_labels[:3],
+                    "recommended_actions": project_labels[:2],
+                    "pros": ["Grounded in the current graph context."],
+                    "risks": (
+                        []
+                        if course_labels
+                        else ["Course-specific pathway evidence is still limited."]
+                    ),
+                    "why_this_matches_user": pathway_summary
+                    or "This pathway is based on the current request and graph context.",
+                }
+            ]
+        },
+        "final_response_context": {
+            "direct_answer": direct_answer,
+            "recommended_pathways": [pathway_title],
+            "top_recommendation": {
+                "pathway_name": pathway_title,
+                "why": pathway_summary
+                or "It is aligned with the pathway graph generated for this request.",
+                "recommended_actions": project_labels[:2],
+            },
+            "warnings": [],
+            "assumptions": [],
+            "explanation_points": [],
+        },
+        "final_answer": final_answer,
+    }
+
+
 def _extract_role_targets(
     profile_career_analysis: Dict[str, Any],
     user_query: str,
@@ -2405,6 +4012,9 @@ def _build_deterministic_academic_synthesis(
     academic_analysis: Dict[str, Any],
 ) -> Dict[str, Any]:
     academic_summary = _ensure_string(academic_analysis.get("academic_summary"))
+    course_outcome_analytics = _ensure_dict(
+        academic_analysis.get("course_outcome_analytics", {})
+    )
     course_labels = [
         label
         for label in [
@@ -2423,6 +4033,14 @@ def _build_deterministic_academic_synthesis(
         or "Based on the available academic context, I can only give partial guidance right now."
     ]
 
+    if course_outcome_analytics:
+        count = course_outcome_analytics.get("count_at_or_above_threshold")
+        total_students = course_outcome_analytics.get("total_students")
+        if count is not None and total_students:
+            direct_parts.append(
+                f"That corresponds to {count} out of {total_students} visible grade records in the available distribution."
+            )
+
     if course_labels:
         direct_parts.append(
             f"The clearest next options from the current analysis are {_join_phrases(course_labels[:3])}."
@@ -2438,7 +4056,9 @@ def _build_deterministic_academic_synthesis(
     final_answer_parts = [direct_answer]
     if warnings:
         final_answer_parts.append(
-            "Main watchouts: " + _join_phrases(warnings[:3]) + "."
+            "Main watchouts: "
+            + _join_phrases([_strip_terminal_punctuation(item) for item in warnings[:3]])
+            + "."
         )
 
     final_answer = "\n\n".join(part for part in final_answer_parts if part).strip()
@@ -2490,9 +4110,21 @@ def _build_deterministic_final_synthesis(
     user_context: Dict[str, Any],
     academic_analysis: Dict[str, Any],
     profile_career_analysis: Dict[str, Any],
+    pathway_graph: Dict[str, Any],
 ) -> Dict[str, Any]:
     query_lower = _ensure_string(user_query).lower()
     intent = _ensure_string(query_context.get("intent", "general_query"))
+
+    if (
+        bool(query_context.get("requires_pathway_generation", False))
+        and _ensure_dict(pathway_graph)
+    ):
+        return _build_deterministic_pathway_synthesis(
+            user_query=user_query,
+            query_context=query_context,
+            pathway_graph=pathway_graph,
+            academic_analysis=academic_analysis,
+        )
 
     if (
         intent == "career_query"
@@ -2535,6 +4167,21 @@ def academic_analyzer_node(state: AdvisorState) -> AdvisorState:
     user_query = _ensure_string(state.get("message", ""))
     career_preference = state.get("career_preference", "Placement") or "Placement"
 
+    if "analyze_course_outcomes" in _ensure_list(query_context.get("academic_tasks", [])):
+        academic_analysis = _build_deterministic_course_outcome_analysis(
+            user_query=user_query,
+            institutional_context=institutional_context,
+        )
+        return {
+            **state,
+            "academic_analysis": academic_analysis,
+            "reasoning": {
+                **state.get("reasoning", {}),
+                "academic_analyzer_completed": True,
+                "academic_analyzer_strategy": "deterministic_course_outcomes",
+            },
+        }
+
     enriched_retrieved_context = {
         **retrieved_context,
         "graph_course_context": retrieved_context.get("graph_course_context", []),
@@ -2565,6 +4212,12 @@ def academic_analyzer_node(state: AdvisorState) -> AdvisorState:
         parsed=parsed,
         state=state,
         retrieved_context=enriched_retrieved_context,
+    )
+    academic_analysis = _apply_deterministic_regulation_course_extraction(
+        query_context=query_context,
+        institutional_context=institutional_context,
+        retrieved_context=enriched_retrieved_context,
+        academic_analysis=academic_analysis,
     )
 
     return {
@@ -2636,6 +4289,7 @@ def profile_career_analyzer_node(state: AdvisorState) -> AdvisorState:
 def pathway_planner_node(state: AdvisorState) -> AdvisorState:
     query_context = _ensure_dict(state.get("query_context", {}))
     user_context = _ensure_dict(state.get("user_context", {}))
+    institutional_context = _ensure_dict(state.get("institutional_context", {}))
     academic_analysis = _ensure_dict(state.get("academic_analysis", {}))
     profile_career_analysis = _ensure_dict(state.get("profile_career_analysis", {}))
     user_query = _ensure_string(state.get("message", ""))
@@ -2665,6 +4319,7 @@ def pathway_planner_node(state: AdvisorState) -> AdvisorState:
         academic_analysis=academic_analysis,
         profile_career_analysis=profile_career_analysis,
         pathway_context=pathway_context,
+        institutional_context=institutional_context,
     )
 
     try:
@@ -2770,6 +4425,7 @@ def final_advisor_synthesizer_node(state: AdvisorState) -> AdvisorState:
     academic_analysis = _ensure_dict(state.get("academic_analysis", {}))
     profile_career_analysis = _ensure_dict(state.get("profile_career_analysis", {}))
     retrieved_context = _ensure_dict(state.get("retrieved_context", {}))
+    pathway_graph = _ensure_dict(state.get("pathway_graph", {}))
     recent_chat_history = _ensure_list(state.get("recent_chat_history", []))
     session_summary = _ensure_dict(state.get("session_summary", {}))
     memory_context = _ensure_dict(state.get("memory_context", {}))
@@ -2794,6 +4450,17 @@ def final_advisor_synthesizer_node(state: AdvisorState) -> AdvisorState:
     force_deterministic_career_answer = _should_force_deterministic_career_answer(
         query_context=query_context,
         supported_company_names=supported_company_names,
+    )
+    force_deterministic_pathway_answer = bool(
+        query_context.get("requires_pathway_generation", False) and pathway_graph
+    )
+    force_deterministic_academic_answer = bool(
+        _ensure_string(query_context.get("intent")) == "academic_query"
+        and (
+            _ensure_dict(academic_analysis.get("course_outcome_analytics", {}))
+            or _ensure_list(academic_analysis.get("eligible_next_courses", []))
+            or _ensure_list(academic_analysis.get("regulation_constraints_used", []))
+        )
     )
 
     prompt = build_final_advisor_prompt(
@@ -2841,7 +4508,11 @@ def final_advisor_synthesizer_node(state: AdvisorState) -> AdvisorState:
     direct_answer = ""
     final_answer = ""
 
-    if force_deterministic_career_answer:
+    if (
+        force_deterministic_career_answer
+        or force_deterministic_pathway_answer
+        or force_deterministic_academic_answer
+    ):
         forced_deterministic_due_to_missing_company_support = True
     else:
         if raw_direct_answer and _is_useful_student_facing_answer(raw_direct_answer):
@@ -2935,6 +4606,7 @@ def final_advisor_synthesizer_node(state: AdvisorState) -> AdvisorState:
             user_context=user_context,
             academic_analysis=academic_analysis,
             profile_career_analysis=profile_career_analysis,
+            pathway_graph=pathway_graph,
         )
 
         pathway_analysis = deterministic_payload["pathway_analysis"]

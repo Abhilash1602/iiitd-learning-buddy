@@ -19,7 +19,7 @@ from bs4 import BeautifulSoup, NavigableString, Tag
 from pypdf import PdfReader
 
 
-ROOT_DIR = Path(__file__).resolve().parents[1]
+ROOT_DIR = Path(__file__).resolve().parents[2]
 EML_PATH = ROOT_DIR / "data" / "raw" / "FT_Offers_Batch_Graduating_2026.eml"
 PDF_PATH = ROOT_DIR / "data" / "raw" / "FT_Offers_Batch_Graduating_2026.pdf"
 ENV_PATH = ROOT_DIR / ".env"

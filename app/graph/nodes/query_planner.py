@@ -222,6 +222,7 @@ def _normalize_academic_tasks(values: Any) -> List[str]:
         "check_general_graduation_constraints",
         "explain_program_rules",
         "estimate_next_term_load",
+        "analyze_course_outcomes",
     }
 
     normalized = []
@@ -347,6 +348,16 @@ def _extract_requested_semester_number_from_query(user_query: str) -> Optional[i
 def _query_flags(user_query: str) -> Dict[str, bool]:
     query = re.sub(r"\s+", " ", (user_query or "").strip().lower())
 
+    cohort_analytics_patterns = [
+        r"\bhow many students\b",
+        r"\bnumber of students\b",
+        r"\bcount of students\b",
+        r"\bgot\s+\d+(\.\d+)?\s*(cgpa|cpi|grade points?)\b",
+        r"\bwith\s+\d+(\.\d+)?\s*(cgpa|cpi|grade points?)\s+or\s+more\b",
+        r"\bgrade distribution\b",
+        r"\baverage grade\b",
+    ]
+
     return {
         "pathway_request": any(
             phrase in query
@@ -361,6 +372,20 @@ def _query_flags(user_query: str) -> Dict[str, bool]:
                 "branching path",
                 "visualize",
                 "journey from",
+            ]
+        ),
+        "visualization_request": any(
+            phrase in query
+            for phrase in [
+                "visual pathway",
+                "visual roadmap",
+                "show graph",
+                "show me a graph",
+                "node visualisation",
+                "node visualization",
+                "interactive graph",
+                "render a graph",
+                "render the graph",
             ]
         ),
         "course_planning": any(
@@ -403,7 +428,17 @@ def _query_flags(user_query: str) -> Dict[str, bool]:
                 "what remains",
                 "specialization requirement",
                 "complete specialization",
+                "mandatory",
+                "compulsory",
+                "must take",
+                "must complete",
+                "required courses",
+                "core courses",
+                "regulation",
             ]
+        ),
+        "cohort_grade_analytics": any(
+            re.search(pattern, query) for pattern in cohort_analytics_patterns
         ),
         "internship": "internship" in query,
         "ta_policy": (
@@ -473,8 +508,36 @@ def _infer_program_scope_from_state_or_query(
     user_query: str,
     explicit_research_program: bool,
 ) -> str:
+    query_lower = (user_query or "").strip().lower()
+
     if explicit_research_program:
         return "MTECH_RESEARCH_CSE"
+
+    mentions_general = any(
+        phrase in query_lower
+        for phrase in [
+            "cse general",
+            "mtech cse general",
+            "m.tech cse general",
+            "general regulation",
+            "general track",
+        ]
+    )
+    mentions_ai = any(
+        phrase in query_lower
+        for phrase in [
+            "ai specialization",
+            "cse ai",
+            "mtech cse ai",
+            "m.tech cse ai",
+            "ai track",
+        ]
+    )
+
+    if mentions_general and not mentions_ai:
+        return "CSE_GEN"
+    if mentions_ai and not mentions_general:
+        return "CSE_AI"
 
     specialization_lower = (specialization or "").strip().lower()
     if "ai" in specialization_lower:
@@ -485,7 +548,6 @@ def _infer_program_scope_from_state_or_query(
         return "CSE_GEN"
 
     if current_scope == "MTECH_RESEARCH_CSE":
-        query_lower = (user_query or "").strip().lower()
         if not any(
             phrase in query_lower
             for phrase in [
@@ -545,6 +607,12 @@ def _augment_sub_intents(existing: Any, flags: Dict[str, bool]) -> List[str]:
         sub_intents = _merge_unique_strings(
             sub_intents,
             ["ta_policy"],
+        )
+
+    if flags["cohort_grade_analytics"]:
+        sub_intents = _merge_unique_strings(
+            sub_intents,
+            ["course_outcome_analytics"],
         )
 
     return sub_intents
@@ -671,8 +739,18 @@ def _apply_deterministic_reconciliation(
         ):
             payload["requires_academic_analysis"] = True
             payload["needs_course_catalog"] = True
+            academic_tasks = _merge_unique_strings(
+                academic_tasks,
+                ["recommend_courses"],
+            )
             neo4j_retrieval_plan["fetch_term_courses"] = True
             neo4j_retrieval_plan["fetch_professor_links"] = True
+            if not flags["bucket_or_requirements"]:
+                academic_tasks = [
+                    task
+                    for task in academic_tasks
+                    if task not in {"check_bucket_completion", "explain_program_rules"}
+                ]
 
         if payload.get("has_student_roll_number") or payload.get(
             "has_transcript_context"
@@ -716,7 +794,9 @@ def _apply_deterministic_reconciliation(
 
     if flags["course_planning"]:
         payload["requires_academic_analysis"] = True
-        payload["requires_pathway_generation"] = True
+        payload["requires_pathway_generation"] = bool(
+            payload.get("requires_pathway_generation", False)
+        )
         payload["needs_course_catalog"] = True
 
         if payload.get("has_student_roll_number") or payload.get(
@@ -743,14 +823,26 @@ def _apply_deterministic_reconciliation(
             payload.get("needs_student_history", False)
         )
 
+        if not flags["bucket_or_requirements"]:
+            academic_tasks = [
+                task
+                for task in academic_tasks
+                if task not in {"check_bucket_completion", "explain_program_rules"}
+            ]
+
     if flags["bucket_or_requirements"]:
+        payload["intent"] = "academic_query"
+        payload["query_mode"] = "regulation_lookup"
         payload["requires_academic_analysis"] = True
         payload["requires_regulation_retrieval"] = True
+        payload["requires_pathway_generation"] = False
+        payload["needs_course_catalog"] = True
         payload["needs_bucket_reasoning"] = True
         academic_tasks = _merge_unique_strings(
             academic_tasks,
             ["check_bucket_completion", "explain_program_rules"],
         )
+        neo4j_retrieval_plan["fetch_term_courses"] = True
         if payload["program_scope"] == "CSE_AI":
             regulation_scopes = _merge_unique_strings(
                 regulation_scopes,
@@ -761,6 +853,19 @@ def _apply_deterministic_reconciliation(
                 regulation_scopes,
                 ["MTECH_CSE_GEN"],
             )
+
+    if flags["cohort_grade_analytics"]:
+        payload["intent"] = "academic_query"
+        payload["query_mode"] = "general_planning"
+        payload["requires_academic_analysis"] = True
+        payload["requires_career_analysis"] = False
+        payload["requires_pathway_generation"] = False
+        payload["requires_regulation_retrieval"] = False
+        payload["needs_course_catalog"] = True
+        payload["needs_bucket_reasoning"] = False
+        academic_tasks = ["analyze_course_outcomes"]
+        regulation_scopes = []
+        course_filters = _blank_course_filters()
 
     if flags["thesis_capstone"]:
         payload["intent"] = "academic_query"

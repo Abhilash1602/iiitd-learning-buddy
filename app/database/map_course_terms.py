@@ -15,7 +15,7 @@ from typing import Dict, Optional, Set
 import pandas as pd
 
 
-ROOT_DIR = Path(__file__).resolve().parents[1]
+ROOT_DIR = Path(__file__).resolve().parents[2]
 COURSE_CSV_PATH = ROOT_DIR / "data" / "raw" / "course_directory.csv"
 TIMETABLE_DIR = ROOT_DIR / "data" / "raw" / "course_tt"
 OUTPUT_CSV_PATH = ROOT_DIR / "data" / "processed" / "course_directory_updated.csv"

@@ -16,7 +16,7 @@ from neo4j import GraphDatabase
 import os
 
 
-ROOT_DIR = Path(__file__).resolve().parents[1]
+ROOT_DIR = Path(__file__).resolve().parents[2]
 CSV_PATH = ROOT_DIR / "data" / "raw" / "course_directory.csv"
 ENV_PATH = ROOT_DIR / ".env"
 

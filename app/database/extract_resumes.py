@@ -12,8 +12,8 @@ from qwen_vl_utils import process_vision_info
 from pathlib import Path
 
 # Setup Paths
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
-RAW_RESUME_DIR = PROJECT_ROOT / "data" / "raw" / "resumes"
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+RAW_RESUME_DIR = PROJECT_ROOT / "data" / "raw" / "resume"
 PROCESSED_JSON_PATH = PROJECT_ROOT / "data" / "processed" / "master_resumes.json"
 
 def convert_pdf_to_images(pdf_path):

@@ -75,6 +75,19 @@ class ChromaRegulationStore:
             "doc_type": doc_type or "regulation",
         }
 
+        for key, value in chunk.items():
+            if key in {"text", "source", "chunk_id", "start_unit", "end_unit"}:
+                continue
+            if value is None:
+                continue
+            if isinstance(value, (str, int, float, bool)):
+                metadata[key] = value
+            elif isinstance(value, (list, tuple)):
+                if all(isinstance(item, (str, int, float, bool)) for item in value):
+                    metadata[key] = " | ".join(str(item) for item in value)
+            else:
+                metadata[key] = str(value)
+
         if regulation_scope:
             metadata["regulation_scope"] = regulation_scope
 
@@ -99,6 +112,16 @@ class ChromaRegulationStore:
                     metadata[key] = str(value)
 
         return metadata
+
+    def _delete_existing_source_records(self, source_name: str) -> None:
+        collection = self._ensure_collection()
+        try:
+            existing = collection.get(where={"source": source_name}, include=[])
+            existing_ids = existing.get("ids", []) if isinstance(existing, dict) else []
+            if existing_ids:
+                collection.delete(ids=existing_ids)
+        except Exception:
+            pass
 
     def store_regulation_chunks(
         self,
@@ -144,11 +167,7 @@ class ChromaRegulationStore:
         embeddings = document_chunker.encode_texts(documents).tolist()
         collection = self._ensure_collection()
 
-        # Remove older versions of the same ids if re-uploaded.
-        try:
-            collection.delete(ids=ids)
-        except Exception:
-            pass
+        self._delete_existing_source_records(source_name)
 
         collection.add(
             ids=ids,

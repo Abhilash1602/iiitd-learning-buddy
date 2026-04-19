@@ -23,7 +23,7 @@ import pandas as pd
 from neo4j import GraphDatabase
 
 
-ROOT_DIR = Path(__file__).resolve().parents[1]
+ROOT_DIR = Path(__file__).resolve().parents[2]
 GRADES_CSV_PATH = ROOT_DIR / "data" / "processed" / "master_grades.csv"
 COURSE_DIR_CSV_PATH = ROOT_DIR / "data" / "raw" / "course_directory.csv"
 

@@ -16,6 +16,7 @@ from app.services.document_extractor import (
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_REGULATION_DIR = PROJECT_ROOT / "data" / "raw" / "regulations"
 REPORT_PATH = PROJECT_ROOT / "data" / "processed" / "regulation_ingestion_report.json"
+CORPUS_PATH = PROJECT_ROOT / "data" / "processed" / "regulation_chunk_corpus.json"
 
 
 REGULATION_SPECS: List[Dict[str, Any]] = [
@@ -217,44 +218,84 @@ def _ingest_single_pdf(pdf_path: Path) -> Dict[str, Any]:
             "stored_count": 0,
         }
 
-    chunks = document_chunker.chunk_text(
+    chunks = document_chunker.chunk_regulation_text(
         text=raw_text,
         source_name=filename,
     )
 
-    store_info = chroma_regulation_store.store_regulation_chunks(
-        chunks=chunks,
-        source_name=filename,
-        doc_type=inferred_metadata["doc_type"],
-        regulation_scope=inferred_metadata["regulation_scope"],
-        program_scope=inferred_metadata["program_scope"],
-        policy_type=inferred_metadata["policy_type"],
-        is_preloaded=True,
-        extra_metadata={
-            "extraction_method": extraction_method,
-            "ingest_path": str(pdf_path),
-            "upload_source": "preloaded_script",
-            "document_label": inferred_metadata["label"],
-        },
-    )
+    corpus_entry = {
+        "filename": filename,
+        "document_label": inferred_metadata["label"],
+        "doc_type": inferred_metadata["doc_type"],
+        "regulation_scope": inferred_metadata["regulation_scope"],
+        "program_scope": inferred_metadata["program_scope"],
+        "policy_type": inferred_metadata["policy_type"],
+        "is_preloaded": True,
+        "extraction_method": extraction_method,
+        "ingest_path": str(pdf_path),
+        "chunking_strategy": "regulation_v2",
+        "chunks": chunks,
+    }
+
+    store_info: Dict[str, Any] = {}
+    store_status = "stored"
+    store_error = ""
+    try:
+        store_info = chroma_regulation_store.store_regulation_chunks(
+            chunks=chunks,
+            source_name=filename,
+            doc_type=inferred_metadata["doc_type"],
+            regulation_scope=inferred_metadata["regulation_scope"],
+            program_scope=inferred_metadata["program_scope"],
+            policy_type=inferred_metadata["policy_type"],
+            is_preloaded=True,
+            extra_metadata={
+                "extraction_method": extraction_method,
+                "ingest_path": str(pdf_path),
+                "upload_source": "preloaded_script",
+                "document_label": inferred_metadata["label"],
+                "chunking_strategy": "regulation_v2",
+            },
+        )
+    except Exception as exc:
+        store_status = "store_failed"
+        store_error = str(exc)
 
     return {
         "filename": filename,
-        "status": "ingested",
+        "status": "processed",
         "chunk_count": len(chunks),
+        "chunking_strategy": "regulation_v2",
         "stored_count": int(store_info.get("stored_count", 0)),
+        "store_status": store_status,
+        "store_error": store_error,
         "collection_name": store_info.get("collection_name"),
         "source_name": store_info.get("source_name", filename),
         "regulation_scope": inferred_metadata["regulation_scope"],
         "program_scope": inferred_metadata["program_scope"],
         "policy_type": inferred_metadata["policy_type"],
         "extraction_method": extraction_method,
+        "corpus_entry": corpus_entry,
     }
 
 
 def _write_report(report: Dict[str, Any]) -> None:
     REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
     REPORT_PATH.write_text(json.dumps(report, indent=2), encoding="utf-8")
+
+
+def _write_corpus(corpus_entries: List[Dict[str, Any]]) -> None:
+    CORPUS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    CORPUS_PATH.write_text(
+        json.dumps(
+            {
+                "document_count": len(corpus_entries),
+                "documents": corpus_entries,
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
 
 
 def main() -> None:
@@ -288,6 +329,7 @@ def main() -> None:
 
     results: List[Dict[str, Any]] = []
     total_stored_count = 0
+    corpus_entries: List[Dict[str, Any]] = []
 
     for pdf_path in pdf_files:
         print(f"Ingesting: {pdf_path.name}")
@@ -301,12 +343,16 @@ def main() -> None:
                 "stored_count": 0,
             }
 
-        results.append(result)
+        corpus_entry = result.get("corpus_entry")
+        if isinstance(corpus_entry, dict):
+            corpus_entries.append(corpus_entry)
+        results.append({key: value for key, value in result.items() if key != "corpus_entry"})
         total_stored_count += int(result.get("stored_count", 0))
 
-        if result["status"] == "ingested":
+        if result["status"] == "processed":
             print(
                 f"  [OK] stored_count={result.get('stored_count', 0)} "
+                f"store_status={result.get('store_status')} "
                 f"scope={result.get('regulation_scope')} "
                 f"policy={result.get('policy_type')}"
             )
@@ -320,9 +366,14 @@ def main() -> None:
         "source_dir": str(source_dir),
         "document_count": len(pdf_files),
         "total_stored_count": total_stored_count,
+        "total_corpus_chunk_count": sum(
+            len(entry.get("chunks", [])) for entry in corpus_entries
+        ),
+        "corpus_path": str(CORPUS_PATH),
         "results": results,
     }
 
+    _write_corpus(corpus_entries)
     _write_report(report)
 
     print("\nIngestion complete.")

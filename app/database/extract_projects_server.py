@@ -13,7 +13,7 @@ from transformers import Qwen2VLForConditionalGeneration, AutoProcessor
 from qwen_vl_utils import process_vision_info
 
 # Setup Paths
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 RAW_DOCS_DIR = PROJECT_ROOT / "data" / "raw" / "projects_docs"
 PROCESSED_CSV_PATH = PROJECT_ROOT / "data" / "processed" / "project_opportunities.csv"
 

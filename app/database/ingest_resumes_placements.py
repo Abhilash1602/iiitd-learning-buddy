@@ -28,7 +28,7 @@ from dotenv import load_dotenv
 from neo4j import GraphDatabase
 
 
-ROOT_DIR = Path(__file__).resolve().parents[1]
+ROOT_DIR = Path(__file__).resolve().parents[2]
 ENV_PATH = ROOT_DIR / ".env"
 RESUMES_CSV_PATH = ROOT_DIR / "data" / "processed" / "master_resumes.csv"
 PLACEMENTS_CSV_PATH = ROOT_DIR / "data" / "processed" / "placements_review.csv"

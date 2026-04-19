@@ -506,7 +506,7 @@ def store_or_update_uploaded_data_node(state: AdvisorState) -> AdvisorState:
 
             inferred_metadata = _infer_regulation_metadata_from_filename(source_name)
 
-            document_chunks = document_chunker.chunk_text(
+            document_chunks = document_chunker.chunk_regulation_text(
                 text=source_text,
                 source_name=source_name,
             )
@@ -948,6 +948,7 @@ def retrieve_regulation_context_node(state: AdvisorState) -> AdvisorState:
     retrieved_chunks = retrieval_result.get("retrieved_chunks", [])
     retrieved_context_text = retrieval_result.get("retrieved_context", "")
     applied_filters = retrieval_result.get("applied_filters", {})
+    retrieval_warning = _ensure_string(retrieval_result.get("retrieval_warning", ""))
 
     retrieval_evidence = []
     for chunk in retrieved_chunks:
@@ -987,6 +988,7 @@ def retrieve_regulation_context_node(state: AdvisorState) -> AdvisorState:
             "regulation_summary": regulation_summary,
             "retrieval_evidence": retrieval_evidence,
             "regulation_applied_filters": applied_filters,
+            "regulation_retrieval_warning": retrieval_warning,
         },
         "retrieved_regulation_chunks": retrieved_chunks,
         "retrieved_regulation_context": retrieved_context_text,
@@ -995,6 +997,7 @@ def retrieve_regulation_context_node(state: AdvisorState) -> AdvisorState:
             "regulation_retrieval_completed": True,
             "retrieved_regulation_chunk_count": len(retrieved_chunks),
             "retrieved_regulation_filters": applied_filters,
+            "retrieved_regulation_warning": retrieval_warning,
         },
     }
 
