@@ -21,7 +21,7 @@ Multi-Agent Systems,CSE531,MAS,Monsoon/Winter,Core Elective,CSE
 Probabilistic Graphical Models,CSE561,PGM,Winter,Core Elective,CSE
 Reinforcement Learning,CSE564,RL,Monsoon,Core Elective,CSE/ECE
 Statistical Machine Learning,CSE542,SML,Winter,Core Elective,CSE/ECE
-Theories of Deep Learning ,CSE516,TDL,Winter,Core Elective,CSE/ECE
+Theories of Deep Learning,CSE516,TDL,Winter,Core Elective,CSE/ECE
 Advanced Computer Vision,CSE562,ACV,Monsoon,Regular AI Elective,CSE
 Advanced Biometrics,CSE541,BIOM,Winter,Regular AI Elective,CSE
 Comptuer Vision,CSE544,CV,Winter,Regular AI Elective,CSE/ECE
@@ -30,3 +30,5 @@ Information Retrieval,CSE508,IR,Winter,Regular AI Elective,CSE
 Linear Optimization,CSE597,LO,Winter,Regular AI Elective,CSE/MTH
 Speech Recognition and Understanding,ECE557,SRU,Winter,Regular AI Elective,ECE
 Probability and Random Processes,ECE501,PRP,Monsoon,Regular AI Elective,ECE
+Object Oriented Programming and Design,CSE600/ECE600/ECE600A,OOPD,Monsoon,MANDATORY-Genaral MTech,CSE/ECE
+Research Methods,ENG599s,RM,Winter,MANDATORY-Genaral MTech,CSE/ENG

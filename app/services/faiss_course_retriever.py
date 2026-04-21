@@ -26,11 +26,11 @@ class FAISSCourseRetriever:
         try:
             # Load CSV
             if not os.path.exists(self.csv_path):
-                print(f"⚠ CSV file not found at {self.csv_path}")
+                print(f"[WARNING] CSV file not found at {self.csv_path}")
                 return
             
             self.courses_df = pd.read_csv(self.csv_path)
-            print(f"✓ Loaded {len(self.courses_df)} courses from CSV")
+            print(f"[OK] Loaded {len(self.courses_df)} courses from CSV")
             
             # Create text representations for embedding
             course_texts = []
@@ -40,17 +40,17 @@ class FAISSCourseRetriever:
                 course_texts.append(text)
             
             # Generate embeddings
-            print("⏳ Generating embeddings...")
+            print("[INFO] Generating embeddings...")
             self.embeddings = self.model.encode(course_texts, convert_to_numpy=True)
             
             # Create FAISS index
             dimension = self.embeddings.shape[1]
             self.index = faiss.IndexFlatL2(dimension)
             self.index.add(self.embeddings.astype(np.float32))
-            print(f"✓ FAISS index created with {len(self.embeddings)} embeddings")
+            print(f"[OK] FAISS index created with {len(self.embeddings)} embeddings")
             
         except Exception as e:
-            print(f"✗ Error loading courses: {e}")
+            print(f"[ERROR] Error loading courses: {e}")
     
     def retrieve_courses(self, query: str, top_k: int = 5, filters: Optional[Dict[str, str]] = None) -> List[Dict[str, Any]]:
         """
@@ -71,28 +71,37 @@ class FAISSCourseRetriever:
             # Encode query
             query_embedding = self.model.encode([query], convert_to_numpy=True)
             
-            # Search in FAISS
-            distances, indices = self.index.search(query_embedding.astype(np.float32), min(top_k * 2, len(self.courses_df)))
+            # Search in FAISS - get more results for better filtering
+            distances, indices = self.index.search(query_embedding.astype(np.float32), min(top_k * 8, len(self.courses_df)))
             
             results = []
             for idx in indices[0]:
                 if idx < len(self.courses_df):
                     course = self.courses_df.iloc[idx].to_dict()
                     
-                    # Apply filters if provided
-                    if filters:
-                        if filters.get('semester') and str(course.get('Semester', '')).lower() != filters['semester'].lower():
+                    # Apply semester filter if provided
+                    if filters and filters.get('semester'):
+                        course_semester = str(course.get('Semester', '')).lower().strip()
+                        filter_semester = filters['semester'].lower().strip()
+                        # Check if semester matches (handles "Monsoon", "Winter", "Monsoon/Winter")
+                        if filter_semester not in course_semester:
                             continue
-                        if filters.get('requirement_type') and filters['requirement_type'].lower() not in str(course.get('Requirement Type', '')).lower():
+                    
+                    # Apply requirement type filter if provided
+                    if filters and filters.get('requirement_type'):
+                        if filters['requirement_type'].lower() not in str(course.get('Requirement Type', '')).lower():
                             continue
                     
                     results.append(course)
+                    
+                    # Stop if we have enough results
+                    if len(results) >= top_k:
+                        break
             
-            # Return top_k results
-            return results[:top_k]
+            return results
             
         except Exception as e:
-            print(f"✗ Retrieval error: {e}")
+            print(f"[ERROR] Retrieval error: {e}")
             return []
     
     def get_courses_by_semester(self, semester: str) -> List[Dict[str, Any]]:
@@ -134,7 +143,7 @@ class FAISSCourseRetriever:
         if semester:
             filters['semester'] = semester
         
-        results = self.retrieve_courses(query, top_k=10, filters=filters)
+        results = self.retrieve_courses(query, top_k=20, filters=filters)
         
         # Format response
         return {
@@ -158,7 +167,7 @@ class FAISSCourseRetriever:
 # Initialize global retriever
 try:
     faiss_course_retriever = FAISSCourseRetriever("data/courses.csv")
-    print("✓ FAISS Course Retriever initialized")
+    print("[OK] FAISS Course Retriever initialized")
 except Exception as e:
-    print(f"✗ Failed to initialize FAISS: {e}")
+    print(f"[ERROR] Failed to initialize FAISS: {e}")
     faiss_course_retriever = None

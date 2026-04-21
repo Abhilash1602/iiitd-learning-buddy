@@ -58,16 +58,52 @@ def handle_course_query(message: str) -> str:
     if not result.get('courses'):
         return None
     
-    # Format response WITHOUT calling Ollama
+    # Organize courses by requirement type
     courses = result['courses']
+    mandatory_courses = []
+    core_ai_courses = []
+    elective_courses = []
+    
+    for course in courses:
+        req_type = course.get('requirement_type', '').upper()
+        
+        # Categorize by requirement type
+        if 'MANDATORY' in req_type and 'CORE AI' in req_type:
+            core_ai_courses.append(course)
+        elif 'MANDATORY' in req_type:
+            mandatory_courses.append(course)
+        else:
+            elective_courses.append(course)
+    
+    # Build response with 3 tables
     response = f"Found {len(courses)} courses matching your query:\n\n"
     
-    for i, course in enumerate(courses, 1):
-        response += f"{i}. **{course['name']}**\n"
-        response += f"   Code: {course['code']} | Acronym: {course['acronym']}\n"
-        response += f"   Semester: {course['semester']}\n"
-        response += f"   Type: {course['requirement_type']}\n"
-        response += f"   Offered by: {course['offered_by']}\n\n"
+    # Helper function to create table
+    def create_table(courses_list, title):
+        if not courses_list:
+            return f"### {title}\n_No courses found in this category._\n\n"
+        
+        table = f"### {title}\n"
+        table += "| Course Name | Course Code | Acronym | Semester | Requirement Type | Offered By |\n"
+        table += "|---|---|---|---|---|---|\n"
+        
+        for course in courses_list:
+            name = course.get('name', '')
+            code = course.get('code', '')
+            acronym = course.get('acronym', '')
+            semester = course.get('semester', '')
+            req_type = course.get('requirement_type', '')
+            offered_by = course.get('offered_by', '')
+            
+            table += f"| {name} | {code} | {acronym} | {semester} | {req_type} | {offered_by} |\n"
+        
+        table += "\n"
+        return table
+    
+    # Add tables in order
+    response += create_table(mandatory_courses, "📋 Mandatory Courses")
+    response += create_table(core_ai_courses, "🤖 Core AI Courses")
+    response += create_table(elective_courses, "⭐ Regular Elective Courses")
     
     return response
 
