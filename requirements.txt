@@ -25,13 +25,13 @@ pymupdf
 pdfplumber
 pillow
 pdf2image
-ollamma
+ollama
 langgraph
 xai-sdk
 openai
 PyPDF2
 transformers
-pytorch
+torch
 numpy
 
 # pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu128

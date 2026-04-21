@@ -21,6 +21,15 @@ from app.services.document_retriever import retrieve_regulation_context
 from app.services.llm_service import call_llm
 
 
+def _ensure_string(value: Any) -> str:
+    """Convert any value to string, handling None safely."""
+    if value is None:
+        return ""
+    if isinstance(value, str):
+        return value
+    return str(value)
+
+
 def extract_json(text: str) -> dict:
     match = re.search(r"\{.*\}", text, re.DOTALL)
     if match:

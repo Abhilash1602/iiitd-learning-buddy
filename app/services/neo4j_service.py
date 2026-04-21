@@ -11,12 +11,36 @@ class Neo4jAdvisorService:
         if settings.NEO4J_USER or settings.NEO4J_PASSWORD:
             auth = (settings.NEO4J_USER, settings.NEO4J_PASSWORD)
 
-        self.driver = GraphDatabase.driver(settings.NEO4J_URI, auth=auth)
+        self.driver = None
+        self.connected = False
+        try:
+            self.driver = GraphDatabase.driver(
+                settings.NEO4J_URI, 
+                auth=auth,
+                connection_timeout=5,
+                max_connection_pool_size=10
+            )
+            # Test connection with timeout
+            with self.driver.session() as session:
+                session.run("RETURN 1")
+            self.connected = True
+            print("✓ Neo4j connected successfully")
+        except Exception as e:
+            print(f"⚠ Neo4j not available: {type(e).__name__}")
+            print("  System will continue without graph database support")
+            self.driver = None
+            self.connected = False
 
     def close(self) -> None:
-        self.driver.close()
+        if self.driver:
+            try:
+                self.driver.close()
+            except:
+                pass
 
     def _run_query(self, query: str, **params: Any) -> list[dict[str, Any]]:
+        if not self.driver or not self.connected:
+            return []
         try:
             with self.driver.session() as session:
                 return session.run(query, **params).data()

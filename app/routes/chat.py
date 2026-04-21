@@ -1,4 +1,5 @@
 from typing import List, Optional
+import re
 
 from fastapi import APIRouter, File, Form, UploadFile
 from pydantic import BaseModel
@@ -6,6 +7,7 @@ from pydantic import BaseModel
 from app.graph.builder import build_graph
 from app.graph.schemas.pathway_graph import PathwayGraphPayload
 from app.memory.session_store import append_session_turn
+from app.services.faiss_course_retriever import faiss_course_retriever
 
 router = APIRouter()
 
@@ -26,6 +28,50 @@ class ChatResponse(BaseModel):
     pathway_graph: Optional[PathwayGraphPayload] = None
 
 
+def is_course_query(message: str) -> bool:
+    """Detect if query is about courses"""
+    keywords = [
+        "course", "courses", "subject", "subjects", "class", "classes",
+        "offered", "monsoon", "winter", "semester", "elective", "mandatory",
+        "ai", "machine learning", "deep learning", "nlp", "computer vision",
+        "specialization", "requirement"
+    ]
+    message_lower = message.lower()
+    return any(keyword in message_lower for keyword in keywords)
+
+
+def handle_course_query(message: str) -> str:
+    """Fast course query handler using FAISS - NO Ollama needed"""
+    if not faiss_course_retriever:
+        return None
+    
+    # Extract semester if mentioned
+    semester = None
+    if "monsoon" in message.lower():
+        semester = "Monsoon"
+    elif "winter" in message.lower():
+        semester = "Winter"
+    
+    # Search courses - VERY FAST
+    result = faiss_course_retriever.search_courses(message, semester=semester)
+    
+    if not result.get('courses'):
+        return None
+    
+    # Format response WITHOUT calling Ollama
+    courses = result['courses']
+    response = f"Found {len(courses)} courses matching your query:\n\n"
+    
+    for i, course in enumerate(courses, 1):
+        response += f"{i}. **{course['name']}**\n"
+        response += f"   Code: {course['code']} | Acronym: {course['acronym']}\n"
+        response += f"   Semester: {course['semester']}\n"
+        response += f"   Type: {course['requirement_type']}\n"
+        response += f"   Offered by: {course['offered_by']}\n\n"
+    
+    return response
+
+
 @router.post("/chat/query", response_model=ChatResponse)
 async def chat_query(
     message: str = Form(...),
@@ -37,6 +83,17 @@ async def chat_query(
     transcript_files: Optional[List[UploadFile]] = File(None),
     regulation_files: Optional[List[UploadFile]] = File(None),
 ):
+    # Fast path for course queries
+    if is_course_query(message):
+        fast_answer = handle_course_query(message)
+        if fast_answer:
+            return ChatResponse(
+                answer=fast_answer,
+                intent="course_query",
+                pathway_graph=None
+            )
+    
+    # Slow path for complex queries
     transcript_files = transcript_files or []
     regulation_files = regulation_files or []
 
