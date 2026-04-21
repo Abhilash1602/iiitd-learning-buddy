@@ -406,6 +406,44 @@ def _query_flags(user_query: str) -> Dict[str, bool]:
                 "should i take",
             ]
         ),
+        "fuzzy_course_discovery": any(
+            phrase in query
+            for phrase in [
+                "suggest ai/ml heavy courses",
+                "suggest ai heavy courses",
+                "suggest ml heavy courses",
+                "advanced learning courses",
+                "thesis prep",
+                "related to ai",
+                "related to machine learning",
+                "relevant courses",
+                "good courses for",
+                "subjects for",
+            ]
+        ),
+        "course_recall_followup": any(
+            phrase in query
+            for phrase in [
+                "list the above",
+                "list the above courses",
+                "list the above recommended",
+                "list the courses again",
+                "list the course again",
+                "list the previous courses",
+                "list the previous course",
+                "list the courses mentioned",
+                "list the above courses mentioned",
+                "courses mentioned above",
+                "above recommended course",
+                "above recommended courses",
+                "recommended course again",
+                "recommended courses again",
+                "without building the graph",
+                "without the graph",
+                "do not build the graph",
+                "dont build the graph",
+            ]
+        ),
         "company_fit": any(
             phrase in query
             for phrase in [
@@ -567,49 +605,55 @@ def _infer_program_scope_from_state_or_query(
 def _augment_sub_intents(existing: Any, flags: Dict[str, bool]) -> List[str]:
     sub_intents = _normalize_string_list(existing)
 
-    if flags["pathway_request"]:
+    if flags.get("pathway_request", False):
         sub_intents = _merge_unique_strings(
             sub_intents,
             ["pathway_planning", "graph_request"],
         )
 
-    if flags["course_planning"]:
+    if flags.get("course_planning", False):
         sub_intents = _merge_unique_strings(
             sub_intents,
             ["semester_planning", "course_selection"],
         )
 
-    if flags["company_fit"]:
+    if flags.get("course_recall_followup", False):
+        sub_intents = _merge_unique_strings(
+            sub_intents,
+            ["course_selection", "followup_recall"],
+        )
+
+    if flags.get("company_fit", False):
         sub_intents = _merge_unique_strings(
             sub_intents,
             ["placement_guidance", "company_fit"],
         )
 
-    if flags["research_direction"]:
+    if flags.get("research_direction", False):
         sub_intents = _merge_unique_strings(
             sub_intents,
             ["research_direction"],
         )
 
-    if flags["thesis_capstone"]:
+    if flags.get("thesis_capstone", False):
         sub_intents = _merge_unique_strings(
             sub_intents,
             ["path_choice"],
         )
 
-    if flags["internship"]:
+    if flags.get("internship", False):
         sub_intents = _merge_unique_strings(
             sub_intents,
             ["internship_eligibility"],
         )
 
-    if flags["ta_policy"]:
+    if flags.get("ta_policy", False):
         sub_intents = _merge_unique_strings(
             sub_intents,
             ["ta_policy"],
         )
 
-    if flags["cohort_grade_analytics"]:
+    if flags.get("cohort_grade_analytics", False):
         sub_intents = _merge_unique_strings(
             sub_intents,
             ["course_outcome_analytics"],
@@ -655,7 +699,6 @@ def _apply_deterministic_reconciliation(
     explicit_semester_number = _extract_requested_semester_number_from_query(
         user_query
     )
-
     course_filters = _normalize_course_filters(payload.get("course_filters", {}))
     neo4j_retrieval_plan = _normalize_neo4j_retrieval_plan(
         payload.get("neo4j_retrieval_plan", {})
@@ -797,6 +840,10 @@ def _apply_deterministic_reconciliation(
         payload["requires_pathway_generation"] = bool(
             payload.get("requires_pathway_generation", False)
         )
+        payload["use_faiss_course_retrieval"] = bool(
+            payload.get("use_faiss_course_retrieval", False)
+            or flags["fuzzy_course_discovery"]
+        )
         payload["needs_course_catalog"] = True
 
         if payload.get("has_student_roll_number") or payload.get(
@@ -836,6 +883,7 @@ def _apply_deterministic_reconciliation(
         payload["requires_academic_analysis"] = True
         payload["requires_regulation_retrieval"] = True
         payload["requires_pathway_generation"] = False
+        payload["use_faiss_course_retrieval"] = False
         payload["needs_course_catalog"] = True
         payload["needs_bucket_reasoning"] = True
         academic_tasks = _merge_unique_strings(
@@ -861,6 +909,7 @@ def _apply_deterministic_reconciliation(
         payload["requires_career_analysis"] = False
         payload["requires_pathway_generation"] = False
         payload["requires_regulation_retrieval"] = False
+        payload["use_faiss_course_retrieval"] = False
         payload["needs_course_catalog"] = True
         payload["needs_bucket_reasoning"] = False
         academic_tasks = ["analyze_course_outcomes"]
@@ -874,6 +923,7 @@ def _apply_deterministic_reconciliation(
         payload["requires_regulation_retrieval"] = True
         payload["requires_academic_analysis"] = True
         payload["requires_pathway_generation"] = False
+        payload["use_faiss_course_retrieval"] = False
         payload["needs_course_catalog"] = False
         payload["needs_bucket_reasoning"] = True
         academic_tasks = _merge_unique_strings(
@@ -946,6 +996,17 @@ def _apply_deterministic_reconciliation(
 
     if not payload.get("requires_academic_analysis", False):
         academic_tasks = []
+        payload["use_faiss_course_retrieval"] = False
+
+    if not payload.get("use_faiss_course_retrieval", False):
+        payload["use_faiss_course_retrieval"] = bool(
+            flags["fuzzy_course_discovery"]
+            or (
+                flags["course_planning"]
+                and not flags["bucket_or_requirements"]
+                and not flags["cohort_grade_analytics"]
+            )
+        )
 
     payload["sub_intents"] = _augment_sub_intents(
         payload.get("sub_intents", []),
@@ -1091,6 +1152,9 @@ def query_planner_node(state: AdvisorState) -> AdvisorState:
         "requires_pathway_generation": _safe_bool(
             parsed.get("requires_pathway_generation", False)
         ),
+        "use_faiss_course_retrieval": _safe_bool(
+            parsed.get("use_faiss_course_retrieval", False)
+        ),
         "needs_course_catalog": _safe_bool(
             parsed.get("needs_course_catalog", False)
         ),
@@ -1172,6 +1236,9 @@ def query_planner_node(state: AdvisorState) -> AdvisorState:
             ),
             "requires_pathway_generation": _safe_bool(
                 parsed.get("requires_pathway_generation", False)
+            ),
+            "use_faiss_course_retrieval": _safe_bool(
+                parsed.get("use_faiss_course_retrieval", False)
             ),
             "needs_course_catalog": False,
             "needs_bucket_reasoning": False,

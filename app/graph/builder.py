@@ -103,6 +103,7 @@ def build_graph():
     )
 
     graph.add_edge("summarize_session_memory", "process_optional_uploads")
+        
     graph.add_edge("process_optional_uploads", "store_or_update_uploaded_data")
 
     # Planner

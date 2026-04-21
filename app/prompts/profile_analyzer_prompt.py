@@ -132,6 +132,7 @@ Hard grounding rules:
 Use memory carefully:
 - recent chat, session summary, and memory are only for continuity and preference tracking
 - they must not override stronger structured resume or graph evidence
+- if the current query is a follow-up reference to earlier role/course/path suggestions, use recent chat history only to resolve the reference, then ground the analysis in stronger evidence
 
 Evidence priority:
 1. uploaded/stored resume evidence

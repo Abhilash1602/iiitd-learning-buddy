@@ -140,6 +140,7 @@ Priority of reasoning:
 4. regulation evidence when available
 5. graph-derived evidence as support
 6. recent chat/session memory only for continuity
+7. if the current question is a follow-up that refers to earlier recommendations implicitly, use recent chat history and session memory to resolve the reference before answering
 
 High-level behavior rules:
 1. `direct_answer` must directly answer the student's question in plain language.

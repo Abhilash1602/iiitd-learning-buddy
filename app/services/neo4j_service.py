@@ -315,6 +315,131 @@ class Neo4jAdvisorService:
 
         return self._run_query(query, completed_course_codes=normalized_courses)
 
+    def get_program_rule_context(self, program_scope: str) -> dict[str, Any]:
+        normalized_program_scope = str(program_scope or "UNKNOWN").strip().upper()
+        if not normalized_program_scope or normalized_program_scope == "UNKNOWN":
+            return {}
+
+        program_keys = {
+            normalized_program_scope,
+            {
+                "CSE_AI": "MTECH_CSE_AI",
+                "CSE_GEN": "MTECH_CSE_GEN",
+                "MTECH_RESEARCH_CSE": "MTECH_RESEARCH_CSE",
+            }.get(normalized_program_scope, normalized_program_scope),
+        }
+
+        program_query = """
+        MATCH (p)
+        WHERE 'Program' IN labels(p)
+          AND any(key IN $program_keys WHERE key IN [
+            coalesce(properties(p)['program_scope'], ''),
+            coalesce(properties(p)['scope'], ''),
+            coalesce(properties(p)['program_code'], ''),
+            coalesce(properties(p)['code'], '')
+        ])
+        OPTIONAL MATCH (p)-[track_rel]->(t)
+        WHERE type(track_rel) = 'ALLOWS_TRACK' AND 'TrackOption' IN labels(t)
+        OPTIONAL MATCH (p)-[bucket_rel]->(b)
+        WHERE type(bucket_rel) = 'REQUIRES_BUCKET' AND 'RequirementBucket' IN labels(b)
+        OPTIONAL MATCH (pol)-[policy_rel]->(p)
+        WHERE type(policy_rel) = 'APPLIES_TO_PROGRAM' AND 'Policy' IN labels(pol)
+        RETURN
+            coalesce(properties(p)['program_scope'], properties(p)['scope'], properties(p)['code']) AS program_scope,
+            coalesce(properties(p)['program_code'], properties(p)['code']) AS program_code,
+            coalesce(properties(p)['program_name'], properties(p)['name']) AS program_name,
+            collect(DISTINCT {
+                track_option: coalesce(properties(t)['track_option'], properties(t)['code']),
+                track_name: coalesce(properties(t)['track_name'], properties(t)['name']),
+                notes: properties(t)['notes']
+            }) AS tracks,
+            collect(DISTINCT {
+                bucket_code: coalesce(properties(b)['bucket_code'], properties(b)['code']),
+                bucket_name: coalesce(properties(b)['bucket_name'], properties(b)['name']),
+                bucket_type: properties(b)['bucket_type'],
+                minimum_credits: properties(b)['minimum_credits'],
+                notes: properties(b)['notes']
+            }) AS buckets,
+            collect(DISTINCT {
+                policy_code: coalesce(properties(pol)['policy_code'], properties(pol)['code']),
+                policy_name: coalesce(properties(pol)['policy_name'], properties(pol)['name']),
+                policy_scope: properties(pol)['policy_scope'],
+                notes: properties(pol)['notes']
+            }) AS policies
+        LIMIT 1
+        """
+
+        bucket_course_query = """
+        MATCH (p)-[bucket_rel]->(b)<-[satisfies_rel]-(c)
+        WHERE 'Program' IN labels(p)
+          AND 'RequirementBucket' IN labels(b)
+          AND 'Course' IN labels(c)
+          AND type(bucket_rel) = 'REQUIRES_BUCKET'
+          AND type(satisfies_rel) = 'SATISFIES_BUCKET'
+          AND any(key IN $program_keys WHERE key IN [
+            coalesce(properties(p)['program_scope'], ''),
+            coalesce(properties(p)['scope'], ''),
+            coalesce(properties(p)['program_code'], ''),
+            coalesce(properties(p)['code'], '')
+        ])
+        RETURN
+            coalesce(properties(b)['bucket_code'], properties(b)['code']) AS bucket_code,
+            coalesce(properties(b)['bucket_name'], properties(b)['name']) AS bucket_name,
+            coalesce(properties(c)['course_code'], properties(c)['code']) AS course_code,
+            coalesce(properties(c)['name'], properties(c)['course_name']) AS course_name,
+            properties(c)['term'] AS term
+        ORDER BY bucket_code ASC, course_code ASC
+        """
+
+        program_rows = self._run_query(program_query, program_keys=sorted(program_keys))
+        if not program_rows:
+            return {}
+
+        row = program_rows[0]
+        bucket_course_rows = self._run_query(
+            bucket_course_query,
+            program_keys=sorted(program_keys),
+        )
+
+        return {
+            "program_scope": row.get("program_scope", normalized_program_scope),
+            "program_code": row.get("program_code"),
+            "program_name": row.get("program_name"),
+            "tracks": [
+                track
+                for track in row.get("tracks", [])
+                if isinstance(track, dict)
+                and (
+                    track.get("track_option")
+                    or track.get("track_name")
+                )
+            ],
+            "buckets": [
+                bucket
+                for bucket in row.get("buckets", [])
+                if isinstance(bucket, dict)
+                and (
+                    bucket.get("bucket_code")
+                    or bucket.get("bucket_name")
+                )
+            ],
+            "policies": [
+                policy
+                for policy in row.get("policies", [])
+                if isinstance(policy, dict)
+                and (
+                    policy.get("policy_code")
+                    or policy.get("policy_name")
+                )
+            ],
+            "bucket_course_rows": [
+                bucket_row
+                for bucket_row in bucket_course_rows
+                if isinstance(bucket_row, dict)
+                and bucket_row.get("course_code")
+            ],
+        }
+
     def get_pathway_planner_context(
         self,
         program_scope: str,

@@ -197,6 +197,55 @@ def _merge_transcript_structured_data(
     return merged_rows
 
 
+def _build_conversation_continuity(
+    recent_chat_history: List[Dict[str, Any]],
+    limit: int = 4,
+) -> List[Dict[str, str]]:
+    continuity: List[Dict[str, str]] = []
+
+    for turn in recent_chat_history[-limit:]:
+        if not isinstance(turn, dict):
+            continue
+
+        user_message = str(turn.get("user_message", "") or "").strip()
+        assistant_message = str(turn.get("assistant_message", "") or "").strip()
+        intent = str(turn.get("intent", "") or "").strip()
+
+        if not user_message and not assistant_message:
+            continue
+
+        continuity.append(
+            {
+                "user": user_message,
+                "assistant": assistant_message,
+                "intent": intent,
+            }
+        )
+
+    return continuity
+
+
+def _build_conversation_reference_text(
+    recent_chat_history: List[Dict[str, Any]],
+    limit: int = 4,
+) -> str:
+    lines: List[str] = []
+
+    for index, turn in enumerate(recent_chat_history[-limit:], start=1):
+        if not isinstance(turn, dict):
+            continue
+
+        user_message = str(turn.get("user_message", "") or "").strip()
+        assistant_message = str(turn.get("assistant_message", "") or "").strip()
+
+        if user_message:
+            lines.append(f"Turn {index} user: {user_message}")
+        if assistant_message:
+            lines.append(f"Turn {index} assistant: {assistant_message}")
+
+    return "\n".join(lines)
+
+
 def _collapse_source_value(
     source_documents: List[Dict[str, Any]],
     key: str,
@@ -689,6 +738,18 @@ def load_relevant_context_based_on_intent_node(state: AdvisorState) -> AdvisorSt
             "course_grade_reviews",
             [],
         ),
+        "academic_rule_context": loaded_institutional_context.get(
+            "academic_rule_context",
+            {},
+        ),
+        "graph_program_rule_context": loaded_institutional_context.get(
+            "graph_program_rule_context",
+            {},
+        ),
+        "semantic_course_matches": loaded_institutional_context.get(
+            "semantic_course_matches",
+            [],
+        ),
         "placement_records_subset": loaded_institutional_context.get(
             "placement_records_subset",
             [],
@@ -887,6 +948,24 @@ def normalize_and_prepare_context_node(state: AdvisorState) -> AdvisorState:
         )
     institutional_context["superset_company_subset"] = normalized_companies
 
+    semantic_course_matches = institutional_context.get("semantic_course_matches", [])
+    normalized_semantic_matches = []
+    for row in semantic_course_matches:
+        if not isinstance(row, dict):
+            continue
+        normalized_semantic_matches.append(
+            {
+                **row,
+                "course_code": normalize_course_code(
+                    row.get("course_code", row.get("Course Code", ""))
+                ),
+                "course_name": str(
+                    row.get("course_name", row.get("Course Name", ""))
+                ).strip(),
+            }
+        )
+    institutional_context["semantic_course_matches"] = normalized_semantic_matches
+
     final_response_context = {
         **state.get("final_response_context", {}),
         "prepared_user_context": user_context,
@@ -948,7 +1027,9 @@ def retrieve_regulation_context_node(state: AdvisorState) -> AdvisorState:
     retrieved_chunks = retrieval_result.get("retrieved_chunks", [])
     retrieved_context_text = retrieval_result.get("retrieved_context", "")
     applied_filters = retrieval_result.get("applied_filters", {})
-    retrieval_warning = _ensure_string(retrieval_result.get("retrieval_warning", ""))
+    retrieval_warning = str(
+        retrieval_result.get("retrieval_warning", "") or ""
+    ).strip()
 
     retrieval_evidence = []
     for chunk in retrieved_chunks:
@@ -1024,16 +1105,27 @@ def load_session_memory_node(state: AdvisorState) -> AdvisorState:
                 "session_memory_reason": "missing_session_id",
             },
         }
-
     full_history = load_session_history(session_id)
     recent_chat_history = full_history[-8:]
     session_summary = load_session_summary(session_id)
+    latest_turn_context = load_session_artifact(
+        session_id=session_id,
+        artifact_type="conversation_state",
+        artifact_key="latest_turn_context",
+    )
+    conversation_continuity = _build_conversation_continuity(recent_chat_history)
+    conversation_reference_text = _build_conversation_reference_text(
+        recent_chat_history
+    )
 
     message_count = len(full_history)
     needs_memory_summarization = len(full_history) >= 12
     memory_context = {
         "recent_chat_history": recent_chat_history,
         "session_summary": session_summary,
+        "latest_turn_context": latest_turn_context,
+        "conversation_continuity": conversation_continuity,
+        "conversation_reference_text": conversation_reference_text,
         "stable_user_memory": {
             "student_roll_number": state.get("student_roll_number", ""),
             "career_preference": state.get("career_preference", ""),
@@ -1054,6 +1146,9 @@ def load_session_memory_node(state: AdvisorState) -> AdvisorState:
             "session_memory_loaded": True,
             "loaded_recent_chat_turns": len(recent_chat_history),
             "session_message_count": message_count,
+            "session_summary_loaded": bool(session_summary),
+            "latest_turn_context_loaded": bool(latest_turn_context),
+            "conversation_continuity_turns": len(conversation_continuity),
         },
     }
 
@@ -1114,6 +1209,15 @@ def summarize_session_memory_node(state: AdvisorState) -> AdvisorState:
 
     if not parsed_summary:
         parsed_summary = existing_summary
+
+    print("\n" + "=" * 80)
+    print(f"[MEMORY SUMMARY DEBUG] session_id={session_id}")
+    print(f"[MEMORY SUMMARY DEBUG] older_chat_turns={len(older_chat_history)}")
+    print("[MEMORY SUMMARY DEBUG] raw_llm_output:")
+    print(llm_output)
+    print("[MEMORY SUMMARY DEBUG] parsed_summary:")
+    print(json.dumps(parsed_summary, indent=2, ensure_ascii=False))
+    print("=" * 80 + "\n")
 
     save_session_summary(
         session_id=session_id,

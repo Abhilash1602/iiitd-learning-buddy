@@ -10,6 +10,7 @@ from app.prompts.academic_analyzer_prompt import build_academic_analyzer_prompt
 from app.prompts.final_analyzer_prompt import build_final_advisor_prompt
 from app.prompts.pathway_planner_prompt import build_pathway_planner_prompt
 from app.prompts.profile_analyzer_prompt import build_profile_career_analyzer_prompt
+from app.services.academic_rule_registry import enrich_academic_analysis_with_rule_context
 from app.services.llm_service import call_llm
 from app.services.neo4j_service import neo4j_service
 
@@ -2803,6 +2804,215 @@ def _format_course_label(item: Any) -> str:
     return ""
 
 
+def _is_recent_course_recall_query(user_query: str) -> bool:
+    query = _ensure_string(user_query).lower()
+    if not query:
+        return False
+
+    recall_phrases = [
+        "list the above",
+        "list the above courses",
+        "list the above recommended",
+        "list the courses again",
+        "list the previous courses",
+        "courses mentioned above",
+        "courses mentioned",
+        "recommended course again",
+        "recommended courses again",
+        "without building the graph",
+        "without the graph",
+        "do not build the graph",
+        "dont build the graph",
+    ]
+
+    return any(phrase in query for phrase in recall_phrases)
+
+
+def _extract_recent_recommended_courses_from_history(
+    recent_chat_history: List[Dict[str, Any]],
+    max_count: int = 6,
+) -> List[Dict[str, str]]:
+    extracted_courses: List[Dict[str, str]] = []
+    seen_codes: set[str] = set()
+    code_name_patterns = [
+        re.compile(r"\b([A-Z]{2,5}\s*-?\s*\d{3}[A-Z]?)\s*:\s*([^,\n;.]+)"),
+        re.compile(r"\b([A-Z]{2,5}\s*-?\s*\d{3}[A-Z]?)\s*\(([^)]+)\)"),
+    ]
+
+    for turn in reversed(_ensure_list(recent_chat_history)):
+        assistant_message = _ensure_string(_ensure_dict(turn).get("assistant_message"))
+        if not assistant_message:
+            continue
+
+        for pattern in code_name_patterns:
+            for match in pattern.findall(assistant_message):
+                course_code = re.sub(r"[\s\-]+", "", _ensure_string(match[0])).upper()
+                course_name = _ensure_string(match[1]).strip(" -")
+                if not course_code or course_code in seen_codes:
+                    continue
+
+                seen_codes.add(course_code)
+                extracted_courses.append(
+                    {
+                        "course_code": course_code,
+                        "course_name": course_name,
+                    }
+                )
+
+                if len(extracted_courses) >= max_count:
+                    return extracted_courses
+
+        if extracted_courses:
+            return extracted_courses
+
+    return extracted_courses
+
+
+def _extract_recent_recommended_courses_from_memory_context(
+    memory_context: Dict[str, Any],
+    query_context: Dict[str, Any],
+    max_count: int = 6,
+) -> List[Dict[str, str]]:
+    latest_turn_context = _ensure_dict(memory_context.get("latest_turn_context", {}))
+    if not latest_turn_context:
+        return []
+
+    extracted_courses: List[Dict[str, str]] = []
+    seen_codes: set[str] = set()
+
+    academic_analysis = _ensure_dict(latest_turn_context.get("academic_analysis", {}))
+    for item in _ensure_list(academic_analysis.get("eligible_next_courses", [])):
+        item_dict = _ensure_dict(item)
+        course_code = _ensure_string(item_dict.get("course_code")).upper()
+        course_name = _ensure_string(item_dict.get("course_name"))
+        if not course_code or course_code in seen_codes:
+            continue
+        seen_codes.add(course_code)
+        extracted_courses.append(
+            {
+                "course_code": course_code,
+                "course_name": course_name,
+            }
+        )
+        if len(extracted_courses) >= max_count:
+            return extracted_courses
+
+    pathway_graph = _ensure_dict(latest_turn_context.get("pathway_graph", {}))
+    if not pathway_graph:
+        return extracted_courses
+
+    requested_term = _ensure_string(query_context.get("requested_term")).lower()
+    pathway_labels = _extract_pathway_graph_course_labels(
+        pathway_graph=pathway_graph,
+        requested_term=requested_term,
+        max_count=max_count,
+    ) or _extract_pathway_graph_course_labels(
+        pathway_graph=pathway_graph,
+        max_count=max_count,
+    )
+
+    for label in pathway_labels:
+        match = re.match(
+            r"^\s*([A-Z]{2,5}\s*-?\s*\d{3}[A-Z]?)\s*[:(]\s*(.+?)\s*\)?\s*$",
+            _ensure_string(label),
+        )
+        if not match:
+            continue
+
+        course_code = re.sub(r"[\s\-]+", "", match.group(1)).upper()
+        course_name = _ensure_string(match.group(2)).strip(" -")
+        if not course_code or course_code in seen_codes:
+            continue
+
+        seen_codes.add(course_code)
+        extracted_courses.append(
+            {
+                "course_code": course_code,
+                "course_name": course_name,
+            }
+        )
+        if len(extracted_courses) >= max_count:
+            break
+
+    return extracted_courses
+
+
+def _build_recent_course_recall_analysis(
+    user_query: str,
+    query_context: Dict[str, Any],
+    recent_chat_history: List[Dict[str, Any]],
+    memory_context: Dict[str, Any],
+) -> Dict[str, Any]:
+    if not _is_recent_course_recall_query(user_query):
+        return {}
+
+    recent_courses = _extract_recent_recommended_courses_from_memory_context(
+        memory_context=memory_context,
+        query_context=query_context,
+        max_count=6,
+    ) or _extract_recent_recommended_courses_from_history(
+        recent_chat_history=recent_chat_history,
+        max_count=6,
+    )
+
+    if not recent_courses:
+        return {}
+
+    requested_term = _ensure_string(query_context.get("requested_term")).lower()
+    course_labels = [
+        f"{item['course_code']} ({item['course_name']})"
+        if item.get("course_name")
+        else item["course_code"]
+        for item in recent_courses
+    ]
+
+    if requested_term and requested_term != "unknown":
+        academic_summary = (
+            f"From our recent discussion, the previously recommended "
+            f"{requested_term} courses were {_join_phrases(course_labels[:4])}."
+        )
+    else:
+        academic_summary = (
+            "From our recent discussion, the previously recommended courses were "
+            + _join_phrases(course_labels[:4])
+            + "."
+        )
+
+    eligible_next_courses = [
+        {
+            "course_code": item["course_code"],
+            "course_name": item["course_name"],
+            "term": requested_term if requested_term != "unknown" else "",
+            "selection_reason": (
+                "Recovered from the recent chat context so the same recommendation "
+                "can be listed again without regenerating the graph."
+            ),
+            "risk_note": "",
+        }
+        for item in recent_courses
+    ]
+
+    return {
+        "completed_courses": [],
+        "missing_or_remaining_requirements": [],
+        "prerequisite_status": [],
+        "eligible_next_courses": eligible_next_courses,
+        "academic_risk_flags": [],
+        "course_load_assessment": (
+            "This answer is recalling the recent course recommendation from the same session."
+        ),
+        "academic_strengths": [],
+        "academic_gaps": [],
+        "regulation_constraints_used": [],
+        "academic_summary": academic_summary,
+        "assumptions": [
+            "The phrase 'above courses' refers to the most recent course recommendation in this session."
+        ],
+    }
+
+
+
+
 GRADE_POINT_MAP = {
     "A+": 10.0,
     "A": 10.0,
@@ -4167,6 +4377,23 @@ def academic_analyzer_node(state: AdvisorState) -> AdvisorState:
     user_query = _ensure_string(state.get("message", ""))
     career_preference = state.get("career_preference", "Placement") or "Placement"
 
+    recent_course_recall_analysis = _build_recent_course_recall_analysis(
+        user_query=user_query,
+        query_context=query_context,
+        recent_chat_history=recent_chat_history,
+        memory_context=memory_context,
+    )
+    if recent_course_recall_analysis:
+        return {
+            **state,
+            "academic_analysis": recent_course_recall_analysis,
+            "reasoning": {
+                **state.get("reasoning", {}),
+                "academic_analyzer_completed": True,
+                "academic_analyzer_strategy": "deterministic_recent_course_recall",
+            },
+        }
+
     if "analyze_course_outcomes" in _ensure_list(query_context.get("academic_tasks", [])):
         academic_analysis = _build_deterministic_course_outcome_analysis(
             user_query=user_query,
@@ -4218,6 +4445,11 @@ def academic_analyzer_node(state: AdvisorState) -> AdvisorState:
         institutional_context=institutional_context,
         retrieved_context=enriched_retrieved_context,
         academic_analysis=academic_analysis,
+    )
+    academic_analysis = enrich_academic_analysis_with_rule_context(
+        query_context=query_context,
+        academic_analysis=academic_analysis,
+        institutional_context=institutional_context,
     )
 
     return {

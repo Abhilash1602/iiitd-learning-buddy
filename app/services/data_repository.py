@@ -5,6 +5,8 @@ from typing import Any
 
 import pandas as pd
 
+from app.services.academic_rule_registry import get_academic_rule_context
+from app.services.course_faiss_retriever import course_faiss_retriever
 from app.services.data_normalizer import (
     extract_course_codes,
     extract_numeric_ctc,
@@ -191,6 +193,49 @@ def _get_course_codes_from_records(records: list[dict[str, Any]]) -> list[str]:
         codes.append(code)
 
     return codes
+
+
+def _merge_course_search_candidates(
+    course_catalog_subset: list[dict[str, Any]],
+    graph_course_context: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    merged: list[dict[str, Any]] = []
+    seen_codes: set[str] = set()
+
+    for row in [*course_catalog_subset, *graph_course_context]:
+        if not isinstance(row, dict):
+            continue
+
+        course_code = normalize_course_code(row.get("course_code", ""))
+        course_name = _normalize_text(row.get("course_name", ""))
+        dedupe_key = course_code or course_name.lower()
+        if not dedupe_key or dedupe_key in seen_codes:
+            continue
+
+        seen_codes.add(dedupe_key)
+        merged.append(
+            {
+                "course_code": course_code,
+                "course_name": course_name,
+                "course_acronym": _normalize_text(row.get("course_acronym", "")),
+                "credits": safe_int(row.get("credits")),
+                "term": _normalize_text(row.get("term", "")),
+                "prerequisites_text": _normalize_text(
+                    row.get("prerequisites_text", "")
+                ),
+                "preferable_prerequisites_text": _normalize_text(
+                    row.get("preferable_prerequisites_text", "")
+                ),
+                "professors": (
+                    row.get("professors", [])
+                    if isinstance(row.get("professors", []), list)
+                    else []
+                ),
+                "source": _normalize_text(row.get("source", "")),
+            }
+        )
+
+    return merged
 
 
 def _get_transcript_course_records(user_context: dict[str, Any]) -> list[dict[str, Any]]:
@@ -596,9 +641,37 @@ def load_academic_context(
             )
 
     graph_course_context: list[dict[str, Any]] = []
+    graph_program_rule_context: dict[str, Any] = {}
     if _query_requires_academic_context(query_context):
         graph_course_context = neo4j_service.get_course_recommendation_context(
             completed_course_codes=all_known_completed_course_codes
+        )
+        graph_program_rule_context = neo4j_service.get_program_rule_context(
+            _normalize_text(query_context.get("program_scope", "UNKNOWN")) or "UNKNOWN"
+        )
+
+    academic_rule_context = get_academic_rule_context(
+        query_context=query_context,
+        user_context=user_context,
+        course_catalog_subset=course_catalog_subset,
+        neo4j_rule_context=graph_program_rule_context,
+    )
+
+    semantic_course_matches: list[dict[str, Any]] = []
+    if query_context.get("use_faiss_course_retrieval", False):
+        semantic_course_matches = course_faiss_retriever.search_courses(
+            query=_normalize_text(
+                query_context.get("normalized_query")
+                or query_context.get("user_query", "")
+            ),
+            course_rows=_merge_course_search_candidates(
+                course_catalog_subset=course_catalog_subset,
+                graph_course_context=graph_course_context,
+            ),
+            academic_rule_context=academic_rule_context,
+            top_k=8,
+            program_scope=_normalize_text(query_context.get("program_scope", "")),
+            requested_term=requested_term,
         )
 
     return {
@@ -606,6 +679,9 @@ def load_academic_context(
         "course_catalog_subset": course_catalog_subset,
         "course_grade_reviews": course_grade_reviews,
         "graph_course_context": graph_course_context,
+        "graph_program_rule_context": graph_program_rule_context,
+        "academic_rule_context": academic_rule_context,
+        "semantic_course_matches": semantic_course_matches,
     }
 
 
@@ -849,6 +925,11 @@ def load_institutional_context(
         "student_resume_record": profile_context.get("student_resume_record", {}),
         "course_catalog_subset": academic_context.get("course_catalog_subset", []),
         "course_grade_reviews": academic_context.get("course_grade_reviews", []),
+        "academic_rule_context": academic_context.get("academic_rule_context", {}),
+        "graph_program_rule_context": academic_context.get(
+            "graph_program_rule_context", {}
+        ),
+        "semantic_course_matches": academic_context.get("semantic_course_matches", []),
         "placement_records_subset": career_context.get("placement_records_subset", []),
         "superset_company_subset": career_context.get("superset_company_subset", []),
         "project_opportunities_subset": project_context.get(

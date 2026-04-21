@@ -26,6 +26,13 @@ def build_academic_analyzer_prompt(
         "student_grade_records": institutional_context.get("student_grade_records", []),
         "course_catalog_subset": institutional_context.get("course_catalog_subset", []),
         "course_grade_reviews": institutional_context.get("course_grade_reviews", []),
+        "academic_rule_context": institutional_context.get("academic_rule_context", {}),
+        "graph_program_rule_context": institutional_context.get(
+            "graph_program_rule_context", {}
+        ),
+        "semantic_course_matches": institutional_context.get(
+            "semantic_course_matches", []
+        ),
         "retrieved_regulation_evidence": retrieved_context.get("retrieval_evidence", []),
         "retrieved_regulation_summary": retrieved_context.get("regulation_summary", ""),
         "graph_course_context": retrieved_context.get("graph_course_context", []),
@@ -119,6 +126,7 @@ Important rules:
 8. If the student history is missing, answer using program-level reasoning and say what is missing.
 9. Use course statistics and graph course context when useful, but do not treat them as official regulations.
 10. Return only valid JSON.
+11. If the current query is clearly a follow-up reference to earlier recommendations, use recent chat history and memory context to resolve the referenced courses/path/options before analyzing.
 
 Output requirements:
 - `completed_courses`:

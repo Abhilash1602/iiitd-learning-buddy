@@ -99,6 +99,7 @@ Important interpretation rules:
 1. Uploaded resume, transcript, and regulations are supporting context, not always the direct topic of the question.
 2. Use uploaded/context memory only when it materially improves the answer.
 3. Use recent chat history and session summary only for continuity, not as a replacement for the current question.
+3a. If the current question is a follow-up such as "again", "those", "them", "previous", "same", or "what about winter", use the recent chat history and memory context to resolve what the user is referring to.
 4. Do not invent facts about the student's academic record, career profile, eligibility, program, or regulations.
 5. If unsure, prefer:
    - `"UNKNOWN"` for program scope

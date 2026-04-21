@@ -8,6 +8,7 @@ langchain-openai
 langchain-text-splitters
 chromadb
 sentence-transformers
+faiss-cpu
 torch-geometric
 streamlit
 streamlit-agraph

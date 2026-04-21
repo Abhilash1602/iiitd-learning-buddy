@@ -179,6 +179,7 @@ class QueryContextModel(BaseModel):
     requires_academic_analysis: bool = False
     requires_career_analysis: bool = False
     requires_pathway_generation: bool = False
+    use_faiss_course_retrieval: bool = False
 
     needs_course_catalog: bool = False
     needs_bucket_reasoning: bool = False

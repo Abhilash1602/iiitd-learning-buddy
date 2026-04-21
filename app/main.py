@@ -1,13 +1,17 @@
 # Frontend
 
+import json
+import re
 import uuid
 
 import requests
 import streamlit as st
 
 try:
+    import streamlit_agraph as streamlit_agraph_module
     from streamlit_agraph import Config, Edge, Node, agraph
 except Exception:
+    streamlit_agraph_module = None
     Config = None
     Edge = None
     Node = None
@@ -38,8 +42,13 @@ st.caption(
     "Chat-based academic planning assistant with interactive pathway maps for IIIT-Delhi M.Tech students"
 )
 
+query_session_id = str(st.query_params.get("session_id", "") or "").strip()
+
 if "session_id" not in st.session_state:
-    st.session_state.session_id = str(uuid.uuid4())
+    st.session_state.session_id = query_session_id or str(uuid.uuid4())
+
+if query_session_id != st.session_state.session_id:
+    st.query_params["session_id"] = st.session_state.session_id
 
 if "messages" not in st.session_state:
     st.session_state.messages = [
@@ -66,6 +75,76 @@ def render_uploaded_file_details(label: str, uploaded_files: list) -> None:
             st.write(f"- {uploaded_file.name} ({uploaded_file.size / 1024:.2f} KB)")
     else:
         st.write(f"{label} Uploaded: No")
+
+
+def _split_inline_recommendation_items(items_text: str) -> list[str]:
+    normalized = str(items_text or "").strip().rstrip(".")
+    if not normalized:
+        return []
+
+    normalized = re.sub(r"\s*,\s*and\s+", ", ", normalized, flags=re.IGNORECASE)
+    normalized = re.sub(r"\s+and\s+", ", ", normalized, flags=re.IGNORECASE)
+    parts = [part.strip(" -") for part in normalized.split(",")]
+
+    deduped: list[str] = []
+    for part in parts:
+        if part and part not in deduped:
+            deduped.append(part)
+    return deduped
+
+
+def _format_assistant_message_content(content: str) -> str:
+    raw_content = str(content or "").strip()
+    if not raw_content:
+        return ""
+
+    paragraphs = [
+        paragraph.strip()
+        for paragraph in re.split(r"\n\s*\n", raw_content)
+        if paragraph.strip()
+    ]
+    formatted_paragraphs: list[str] = []
+
+    for paragraph in paragraphs:
+        lowered = paragraph.lower()
+
+        course_match = re.match(
+            r"^(.*?\b(?:courses|subjects)\b.*?\bare)\s+(.+?)\.?$",
+            paragraph,
+            flags=re.IGNORECASE,
+        )
+        if course_match:
+            items = _split_inline_recommendation_items(course_match.group(2))
+            if len(items) >= 2:
+                if "monsoon" in lowered:
+                    heading = "Recommended Monsoon subjects:"
+                elif "winter" in lowered:
+                    heading = "Recommended Winter subjects:"
+                else:
+                    heading = "Recommended subjects:"
+
+                formatted_paragraphs.append(
+                    heading + "\n" + "\n".join(f"- {item}" for item in items)
+                )
+                continue
+
+        if lowered.startswith("priority next steps:"):
+            steps_text = paragraph.split(":", 1)[1].strip() if ":" in paragraph else ""
+            step_items = [
+                step.strip(" -.")
+                for step in steps_text.split(";")
+                if step.strip(" -.")
+            ]
+            if len(step_items) >= 2:
+                formatted_paragraphs.append(
+                    "Priority next steps:\n"
+                    + "\n".join(f"- {step}" for step in step_items)
+                )
+                continue
+
+        formatted_paragraphs.append(paragraph)
+
+    return "\n\n".join(formatted_paragraphs)
 
 
 def _shorten_pathway_node_label(node: dict) -> str:
@@ -150,7 +229,34 @@ def _render_selected_pathway_node_details(selected_node: dict) -> None:
             st.write("Placement Relevance: " + ", ".join(str(item) for item in supported_companies[:4]))
 
 
-def render_pathway_graph(pathway_graph: dict | None) -> None:
+def _estimate_pathway_canvas_size(node_count: int) -> tuple[int, int]:
+    safe_node_count = max(1, int(node_count))
+    width = 1240
+    height = min(1280, max(760, 260 + safe_node_count * 95))
+    return width, height
+
+
+def _agraph_with_unique_key(
+    graph_nodes: list,
+    graph_edges: list,
+    config: Config,
+    graph_key: str,
+):
+    component = getattr(streamlit_agraph_module, "_agraph", None)
+    if component is None:
+        return agraph(graph_nodes, graph_edges, config)
+
+    data_json = json.dumps(
+        {
+            "nodes": [node.to_dict() for node in graph_nodes],
+            "edges": [edge.to_dict() for edge in graph_edges],
+        }
+    )
+    config_json = json.dumps(config.__dict__)
+    return component(data=data_json, config=config_json, key=graph_key)
+
+
+def render_pathway_graph(pathway_graph: dict | None, graph_key: str) -> None:
     if not isinstance(pathway_graph, dict):
         return
 
@@ -206,7 +312,8 @@ def render_pathway_graph(pathway_graph: dict | None) -> None:
                     size=30 if group == "milestone" else 26,
                     color=PATHWAY_COLOR_MAP.get(group, "#6b7280"),
                     title="\n".join(title_parts),
-                    font={"size": 13},
+                    font={"size": 11, "vadjust": 18},
+                    physics=False,
                 )
             )
             node_lookup[node_id] = node
@@ -236,22 +343,46 @@ def render_pathway_graph(pathway_graph: dict | None) -> None:
                 st.json(pathway_graph)
             return
 
+        graph_width, graph_height = _estimate_pathway_canvas_size(len(graph_nodes))
         config = Config(
-            width="100%",
-            height=720,
+            width=graph_width,
+            height=graph_height,
             directed=True,
             physics=False,
             hierarchical=True,
-            zoom=True,
-            pan=True,
-            nodeSpacing=220,
-            levelSeparation=180,
+            nodeSpacing=260,
+            levelSeparation=220,
+            treeSpacing=280,
+            direction="UD",
+            sortMethod="directed",
+            shakeTowards="roots",
+            fit=True,
+            stabilization=True,
+            interaction={
+                "dragNodes": False,
+                "dragView": False,
+                "zoomView": False,
+                "hover": True,
+                "selectConnectedEdges": False,
+            },
+            nodes={
+                "font": {"size": 11},
+                "margin": 10,
+                "shadow": False,
+            },
+            edges={
+                "smooth": False,
+                "color": {"inherit": False, "color": "#9aa4b2"},
+                "width": 1.2,
+            },
         )
+        config.layout["randomSeed"] = 42
 
-        selected_node_id = agraph(
-            nodes=graph_nodes,
-            edges=graph_edges,
+        selected_node_id = _agraph_with_unique_key(
+            graph_nodes=graph_nodes,
+            graph_edges=graph_edges,
             config=config,
+            graph_key=graph_key,
         )
 
         if selected_node_id and selected_node_id in node_lookup:
@@ -322,10 +453,18 @@ with st.sidebar:
             f"You can upload at most {MAX_REGULATION_FILES} regulation PDFs."
         )
 
-for message in st.session_state.messages:
+for index, message in enumerate(st.session_state.messages):
     with st.chat_message(message["role"]):
-        st.markdown(message["content"])
-        render_pathway_graph(message.get("pathway_graph"))
+        rendered_content = (
+            _format_assistant_message_content(message["content"])
+            if message["role"] == "assistant"
+            else message["content"]
+        )
+        st.markdown(rendered_content)
+        render_pathway_graph(
+            message.get("pathway_graph"),
+            graph_key=f"pathway_graph_{index}",
+        )
 
 with st.expander("Current Profile Inputs", expanded=False):
     st.write("Specialization: AI Specialization")
@@ -470,8 +609,11 @@ if user_input:
                     expanded=False,
                 )
 
-            st.markdown(bot_response)
-            render_pathway_graph(pathway_graph)
+            st.markdown(_format_assistant_message_content(bot_response))
+            render_pathway_graph(
+                pathway_graph,
+                graph_key=f"pathway_graph_live_{len(st.session_state.messages)}",
+            )
 
     except requests.exceptions.RequestException as e:
         bot_response = f"Backend connection error: {e}"
@@ -479,4 +621,4 @@ if user_input:
             {"role": "assistant", "content": bot_response}
         )
         with st.chat_message("assistant"):
-            st.markdown(bot_response)
+            st.markdown(_format_assistant_message_content(bot_response))

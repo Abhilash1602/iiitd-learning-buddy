@@ -5,7 +5,7 @@ from pydantic import BaseModel
 
 from app.graph.builder import build_graph
 from app.graph.schemas.pathway_graph import PathwayGraphPayload
-from app.memory.session_store import append_session_turn
+from app.memory.session_store import append_session_turn, save_session_artifact
 
 router = APIRouter()
 
@@ -82,8 +82,31 @@ async def chat_query(
                 ],
             },
         )
-    except Exception:
-        pass
+    except Exception as exc:
+        print(f"[SESSION STORE ERROR] failed to append session turn: {exc}")
+
+    try:
+        save_session_artifact(
+            session_id=session_id,
+            artifact_type="conversation_state",
+            artifact_key="latest_turn_context",
+            artifact_data={
+                "user_query": message,
+                "assistant_message": assistant_message,
+                "intent": query_context.get("intent", ""),
+                "query_context": query_context,
+                "academic_analysis": final_state.get("academic_analysis", {}) or {},
+                "profile_career_analysis": (
+                    final_state.get("profile_career_analysis", {}) or {}
+                ),
+                "pathway_graph": final_state.get("pathway_graph", {}) or {},
+                "final_response_context": (
+                    final_state.get("final_response_context", {}) or {}
+                ),
+            },
+        )
+    except Exception as exc:
+        print(f"[SESSION STORE ERROR] failed to save latest_turn_context: {exc}")
 
     return ChatResponse(
         answer=assistant_message,
