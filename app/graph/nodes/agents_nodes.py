@@ -10,6 +10,7 @@ from app.prompts.academic_analyzer_prompt import build_academic_analyzer_prompt
 from app.prompts.final_analyzer_prompt import build_final_advisor_prompt
 from app.prompts.pathway_planner_prompt import build_pathway_planner_prompt
 from app.prompts.profile_analyzer_prompt import build_profile_career_analyzer_prompt
+from app.prompts.tool_answers import build_tool_academic_answer, drop_completed_courses
 from app.prompts.tool_facts import build_tool_facts_section, tool_company_rows, tool_project_rows
 from app.services.academic_rule_registry import enrich_academic_analysis_with_rule_context
 from app.services.json_utils import extract_json
@@ -4316,20 +4317,35 @@ def _build_deterministic_final_synthesis(
     academic_analysis: Dict[str, Any],
     profile_career_analysis: Dict[str, Any],
     pathway_graph: Dict[str, Any],
+    tool_results: Dict[str, Any] | None = None,
 ) -> Dict[str, Any]:
     query_lower = _ensure_string(user_query).lower()
     intent = _ensure_string(query_context.get("intent", "general_query"))
+
+    tool_answer = build_tool_academic_answer(tool_results)
 
     if (
         bool(query_context.get("requires_pathway_generation", False))
         and _ensure_dict(pathway_graph)
     ):
-        return _build_deterministic_pathway_synthesis(
+        pathway_payload = _build_deterministic_pathway_synthesis(
             user_query=user_query,
             query_context=query_context,
             pathway_graph=pathway_graph,
             academic_analysis=academic_analysis,
         )
+        if not tool_answer:
+            return pathway_payload
+        # Keep the pathway graph, but explain it with transcript-aware audit facts.
+        return {
+            **tool_answer,
+            "pathway_analysis": pathway_payload["pathway_analysis"],
+            "final_response_context": {
+                **tool_answer["final_response_context"],
+                "recommended_pathways": _ensure_dict(pathway_payload.get("final_response_context"))
+                .get("recommended_pathways", []),
+            },
+        }
 
     if (
         intent == "career_query"
@@ -4344,6 +4360,9 @@ def _build_deterministic_final_synthesis(
             user_context=user_context,
             profile_career_analysis=profile_career_analysis,
         )
+
+    if tool_answer:
+        return tool_answer
 
     if academic_analysis.get("academic_summary") or academic_analysis.get(
         "eligible_next_courses"
@@ -4451,6 +4470,9 @@ def academic_analyzer_node(state: AdvisorState) -> AdvisorState:
         query_context=query_context,
         academic_analysis=academic_analysis,
         institutional_context=institutional_context,
+    )
+    academic_analysis = drop_completed_courses(
+        academic_analysis, _ensure_list(user_context.get("transcript_structured", []))
     )
 
     return {
@@ -4700,14 +4722,10 @@ def final_advisor_synthesizer_node(state: AdvisorState) -> AdvisorState:
     force_deterministic_pathway_answer = bool(
         query_context.get("requires_pathway_generation", False) and pathway_graph
     )
-    force_deterministic_academic_answer = bool(
-        _ensure_string(query_context.get("intent")) == "academic_query"
-        and (
-            _ensure_dict(academic_analysis.get("course_outcome_analytics", {}))
-            or _ensure_list(academic_analysis.get("eligible_next_courses", []))
-            or _ensure_list(academic_analysis.get("regulation_constraints_used", []))
-        )
-    )
+    # Academic answers are no longer forced to a template: the LLM now sees the
+    # authoritative tool facts and the verifier checks its course codes.
+    force_deterministic_academic_answer = False
+    forced_deterministic = force_deterministic_career_answer or force_deterministic_pathway_answer
 
     prompt = build_final_advisor_prompt(
         user_query=user_query,
@@ -4729,7 +4747,7 @@ def final_advisor_synthesizer_node(state: AdvisorState) -> AdvisorState:
             f"{verification_feedback}\nWrite the answer again and fix these problems."
         )
 
-    llm_output = call_llm(
+    llm_output = "" if forced_deterministic else call_llm(
         prompt,
         system_prompt="You are a precise final academic and career advising synthesizer. Return only valid JSON.",
         role="synthesizer",
@@ -4863,6 +4881,7 @@ def final_advisor_synthesizer_node(state: AdvisorState) -> AdvisorState:
             academic_analysis=academic_analysis,
             profile_career_analysis=profile_career_analysis,
             pathway_graph=pathway_graph,
+            tool_results=_ensure_dict(state.get("tool_results", {})),
         )
 
         pathway_analysis = deterministic_payload["pathway_analysis"]

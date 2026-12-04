@@ -1,0 +1,8 @@
+SYNTHETIC CANDIDATE (fictional profile for evaluation)
+Education: M.Tech CSE (AI), CGPA 8.6. B.Tech CSE, CGPA 8.1. Class XII: 88%. Class X: 91%.
+Skills: Python, PyTorch, TensorFlow, scikit-learn, NLP, transformers, SQL, Git, Docker
+Projects:
+- Retrieval-augmented question answering over course documents (Python, PyTorch, LangChain)
+- Image classification with CNNs and transfer learning (PyTorch, OpenCV)
+Experience: Summer intern, data science team at a startup: built churn prediction models (pandas, XGBoost).
+Interests: machine learning, natural language processing, LLMs

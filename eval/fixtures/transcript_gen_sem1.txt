@@ -1,0 +1,27 @@
+RESULT OF SEMESTER 1 (August-December 2025)
+Name: Synthetic Student
+Programme:
+M.Tech CSE
+Roll No.: MT00001
+Course Code
+Course
+Credit
+Grade
+Grade Points
+CSE525
+  Introduction to Graduate Algorithms
+4
+A
+40
+CSE542
+  Statistical Machine Learning
+4
+B
+32
+CSE546
+  Applied Cryptography
+4
+A-
+36
+SGPA: 8.67
+CGPA: 8.67

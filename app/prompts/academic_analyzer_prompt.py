@@ -2,6 +2,62 @@ import json
 
 from app.prompts.tool_facts import compact_tool_results
 
+# Small local models have an ~8k-token window: every list below is capped so the
+# prompt fits, and anything the degree audit already summarizes is dropped.
+MAX_GRADE_REVIEWS = 8
+MAX_EVIDENCE_CHUNKS = 4
+MAX_EVIDENCE_CHARS = 700
+
+
+def compact_rule_context(rule_context: dict) -> dict:
+    """Rule registry view without per-course match rows (the audit covers them) or local paths."""
+    rule_context = rule_context or {}
+    return {
+        "program_scope": rule_context.get("program_scope"),
+        "requested_term": rule_context.get("requested_term"),
+        "track_option": rule_context.get("track_option"),
+        "mandatory_courses_for_term": [
+            {k: row.get(k) for k in ("course_code", "course_name", "term", "bucket_code")}
+            for row in rule_context.get("mandatory_courses_for_term", []) or []
+        ][:8],
+        "bucket_requirements": [
+            {
+                "bucket": row.get("bucket_name") or row.get("bucket_code"),
+                "type": row.get("bucket_type"),
+                "minimum_credits": row.get("minimum_credits"),
+                "notes": str(row.get("notes") or "")[:200],
+            }
+            for row in rule_context.get("bucket_requirements", []) or []
+        ],
+        "track_options": rule_context.get("track_options", []),
+        "policies": [
+            {k: row.get(k) for k in ("policy_name", "notes")}
+            for row in rule_context.get("policies", []) or []
+        ][:6],
+    }
+
+
+def compact_grade_reviews(reviews: list, relevant_codes: set[str]) -> list:
+    """Aggregate grade reviews (k-anonymous) for the courses this answer is about."""
+    reviews = [r for r in reviews or [] if isinstance(r, dict)]
+    relevant = [r for r in reviews if str(r.get("course_code", "")).upper() in relevant_codes]
+    return [
+        {k: r.get(k) for k in ("course_code", "average_grade", "remarks")}
+        for r in (relevant or reviews)[:MAX_GRADE_REVIEWS]
+    ]
+
+
+def compact_evidence(evidence: list) -> list:
+    return [
+        {
+            "text": str(item.get("text", ""))[:MAX_EVIDENCE_CHARS],
+            "source": (item.get("metadata") or {}).get("document_label")
+            or (item.get("metadata") or {}).get("source_name", ""),
+        }
+        for item in (evidence or [])[:MAX_EVIDENCE_CHUNKS]
+        if isinstance(item, dict)
+    ]
+
 
 def build_academic_analyzer_prompt(
     user_query: str,
@@ -19,24 +75,47 @@ def build_academic_analyzer_prompt(
     session_summary = session_summary or {}
     memory_context = memory_context or {}
 
+    advisor_tools = compact_tool_results(institutional_context.get("advisor_tools"))
+    transcript = user_context.get("transcript_structured", []) or []
+    relevant_codes = {str(r.get("course_code", "")).upper() for r in transcript if isinstance(r, dict)}
+    relevant_codes |= {str(r.get("code", "")).upper() for r in advisor_tools.get("recommended_courses", [])}
+    relevant_codes |= {str(c.get("course_code", "")).upper()
+                       for c in institutional_context.get("course_catalog_subset", []) or []
+                       if isinstance(c, dict)}
+
     academic_input = {
         "user_query": user_query,
         "career_preference": career_preference,
-        "query_context": query_context,
-        "student_roll_number": user_context.get("student_roll_number", ""),
-        "transcript_structured": user_context.get("transcript_structured", []),
-        "advisor_tools": compact_tool_results(institutional_context.get("advisor_tools")),
-        "student_grade_records": institutional_context.get("student_grade_records", []),
-        "course_catalog_subset": institutional_context.get("course_catalog_subset", []),
-        "course_grade_reviews": institutional_context.get("course_grade_reviews", []),
-        "academic_rule_context": institutional_context.get("academic_rule_context", {}),
+        "query_context": {
+            k: query_context.get(k)
+            for k in ("intent", "sub_intents", "program_scope", "requested_term", "entities",
+                      "requires_pathway_generation", "normalized_query")
+            if query_context.get(k) not in (None, "", [], {})
+        },
+        "transcript_structured": [
+            {k: r.get(k) for k in ("course_code", "course_name", "credits", "grade", "semester")}
+            for r in transcript if isinstance(r, dict)
+        ],
+        "advisor_tools": advisor_tools,
+        "course_catalog_subset": [
+            {k: c.get(k) for k in ("course_code", "course_name", "credits", "term", "prerequisite_course_codes")
+             if c.get(k) not in (None, "")}
+            for c in (institutional_context.get("course_catalog_subset", []) or [])[:15]
+            if isinstance(c, dict)
+        ],
+        "course_grade_reviews": compact_grade_reviews(
+            institutional_context.get("course_grade_reviews", []), relevant_codes
+        ),
+        "academic_rule_context": compact_rule_context(
+            institutional_context.get("academic_rule_context", {})
+        ),
         "graph_program_rule_context": institutional_context.get(
             "graph_program_rule_context", {}
         ),
         "semantic_course_matches": institutional_context.get(
             "semantic_course_matches", []
         ),
-        "retrieved_regulation_evidence": retrieved_context.get("retrieval_evidence", []),
+        "retrieved_regulation_evidence": compact_evidence(retrieved_context.get("retrieval_evidence", [])),
         "retrieved_regulation_summary": retrieved_context.get("regulation_summary", ""),
         "graph_course_context": retrieved_context.get("graph_course_context", []),
         "graph_profile_context": retrieved_context.get("graph_profile_context", {}),

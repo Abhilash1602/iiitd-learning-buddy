@@ -1,0 +1,40 @@
+RESULT OF SEMESTER 1 (August-December 2025)
+Name: Synthetic Student
+Programme:
+M.Tech CSE (Artificial Intelligence)
+Roll No.: MT00000
+Course Code
+Course
+Credit
+Grade
+Grade Points
+CSE525
+  Introduction to Graduate Algorithms
+4
+B
+32
+CSE543
+  Machine Learning
+4
+A
+40
+CSE643
+  Artificial Intelligence
+4
+A-
+36
+SGPA: 8.67
+CGPA: 8.67
+RESULT OF SEMESTER 2 (January-May 2026)
+CSE641
+  Deep Learning
+4
+A
+40
+CSE508
+  Information Retrieval
+4
+B
+32
+SGPA: 9.00
+CGPA: 8.80
