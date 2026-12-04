@@ -2,12 +2,14 @@ import json
 import sqlite3
 from datetime import datetime
 from pathlib import Path
+from datetime import timedelta
 from typing import Any, Dict, List, Optional
 
+from app.core.config import settings
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-MEMORY_DIR = PROJECT_ROOT / "data" / "memory"
-DB_PATH = MEMORY_DIR / "session_memory.db"
+DB_PATH = Path(settings.SESSION_DB_PATH)
+MEMORY_DIR = DB_PATH.parent
+_INITIALIZED_PATHS: set[str] = set()
 
 
 def get_connection() -> sqlite3.Connection:
@@ -18,6 +20,8 @@ def get_connection() -> sqlite3.Connection:
 
 
 def initialize_session_store() -> None:
+    if str(DB_PATH) in _INITIALIZED_PATHS and DB_PATH.exists():
+        return
     with get_connection() as conn:
         conn.execute("""
             CREATE TABLE IF NOT EXISTS sessions (
@@ -64,6 +68,7 @@ def initialize_session_store() -> None:
             )
         """)
         conn.commit()
+    _INITIALIZED_PATHS.add(str(DB_PATH))
 
 
 def ensure_session_exists(session_id: str) -> None:
@@ -335,3 +340,30 @@ def delete_old_chat_turns_keep_latest(session_id: str, keep_latest: int = 8) -> 
         "remaining_count": int(row["remaining_count"]) if row else 0,
         "kept_latest": keep_latest,
     }
+
+
+_SESSION_TABLES = ("chat_turns", "session_summaries", "session_artifacts", "sessions")
+
+
+def delete_session_data(session_id: str) -> Dict[str, Any]:
+    """Delete every stored turn, summary and uploaded artifact of one session."""
+    initialize_session_store()
+    deleted: Dict[str, int] = {}
+    with get_connection() as conn:
+        for table in _SESSION_TABLES:
+            cursor = conn.execute(f"DELETE FROM {table} WHERE session_id = ?", (session_id,))
+            deleted[table] = cursor.rowcount
+        conn.commit()
+    return {"session_id": session_id, "deleted": deleted}
+
+
+def purge_expired_sessions(ttl_days: Optional[int] = None) -> int:
+    """Delete sessions idle for longer than ``ttl_days`` (default SESSION_TTL_DAYS)."""
+    initialize_session_store()
+    days = settings.SESSION_TTL_DAYS if ttl_days is None else ttl_days
+    cutoff = (datetime.now() - timedelta(days=days)).isoformat()
+    with get_connection() as conn:
+        rows = conn.execute("SELECT session_id FROM sessions WHERE last_updated < ?", (cutoff,)).fetchall()
+    for row in rows:
+        delete_session_data(row["session_id"])
+    return len(rows)

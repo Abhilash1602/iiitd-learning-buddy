@@ -404,6 +404,8 @@ def extract_resume_structured_data_from_text(raw_text: str) -> Dict[str, Any]:
     output_text = call_llm(
         build_resume_prompt(raw_text),
         system_prompt="You extract structured fields from resumes and return only valid JSON.",
+        role="planner",
+        json_mode=True,
     )
     return clean_resume_json_response(output_text)
 

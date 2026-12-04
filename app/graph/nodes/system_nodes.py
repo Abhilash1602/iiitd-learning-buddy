@@ -2,7 +2,6 @@ import json
 import re
 from typing import Any, Dict, List, Optional
 
-from app.database.resume_store import upsert_resume_record
 from app.graph.state import AdvisorState
 from app.memory.session_store import (
     delete_old_chat_turns_keep_latest,
@@ -18,17 +17,10 @@ from app.services.data_repository import load_institutional_context
 from app.services.document_chunker import document_chunker
 from app.services.document_extractor import extract_upload_file_data
 from app.services.document_retriever import retrieve_regulation_context
+from app.services.json_utils import extract_json
 from app.services.llm_service import call_llm
 
 
-def extract_json(text: str) -> dict:
-    match = re.search(r"\{.*\}", text, re.DOTALL)
-    if match:
-        try:
-            return json.loads(match.group())
-        except json.JSONDecodeError:
-            return {}
-    return {}
 
 
 def _build_source_payload(filename: str, data: Dict[str, Any]) -> Dict[str, Any]:
@@ -512,11 +504,14 @@ def store_or_update_uploaded_data_node(state: AdvisorState) -> AdvisorState:
     has_current_regulation_uploads = bool(regulation_files)
 
     if has_current_resume_upload and resume_structured_data:
-        resume_store_info = upsert_resume_record(
-            student_roll_number=student_roll_number,
-            filename=getattr(resume_file, "filename", None),
-            extracted_resume=resume_structured_data,
-        )
+        # Uploaded resumes are personal data: keep them in this session's
+        # artifacts only (saved below), never in the shared institutional files.
+        resume_store_info = {
+            "record_key": student_roll_number or "session",
+            "stored": True,
+            "storage": "session_artifact",
+            "filename": getattr(resume_file, "filename", None),
+        }
 
     if has_current_transcript_uploads and transcript_sources:
         transcript_store_infos = []
@@ -1203,6 +1198,8 @@ def summarize_session_memory_node(state: AdvisorState) -> AdvisorState:
     llm_output = call_llm(
         prompt,
         system_prompt="You are a precise memory summarization agent. Return only valid JSON.",
+        role="planner",
+        json_mode=True,
     )
 
     parsed_summary = extract_json(llm_output)

@@ -11,6 +11,7 @@ from app.prompts.final_analyzer_prompt import build_final_advisor_prompt
 from app.prompts.pathway_planner_prompt import build_pathway_planner_prompt
 from app.prompts.profile_analyzer_prompt import build_profile_career_analyzer_prompt
 from app.services.academic_rule_registry import enrich_academic_analysis_with_rule_context
+from app.services.json_utils import extract_json
 from app.services.llm_service import call_llm
 from app.services.neo4j_service import neo4j_service
 
@@ -32,14 +33,6 @@ META_RESPONSE_PATTERNS = [
 ]
 
 
-def extract_json(text: str) -> dict:
-    match = re.search(r"\{.*\}", text, re.DOTALL)
-    if match:
-        try:
-            return json.loads(match.group())
-        except json.JSONDecodeError:
-            return {}
-    return {}
 
 
 def _ensure_dict(value: Any) -> Dict[str, Any]:
@@ -4432,6 +4425,8 @@ def academic_analyzer_node(state: AdvisorState) -> AdvisorState:
     llm_output = call_llm(
         prompt,
         system_prompt="You are a precise academic analysis agent. Return only valid JSON.",
+        role="analyzer",
+        json_mode=True,
     )
 
     parsed = extract_json(llm_output)
@@ -4498,6 +4493,8 @@ def profile_career_analyzer_node(state: AdvisorState) -> AdvisorState:
     llm_output = call_llm(
         prompt,
         system_prompt="You are a precise profile and career analysis agent. Return only valid JSON.",
+        role="analyzer",
+        json_mode=True,
     )
 
     parsed = extract_json(llm_output)
@@ -4590,6 +4587,8 @@ def pathway_planner_node(state: AdvisorState) -> AdvisorState:
         system_prompt=(
             "You are a precise IIIT-Delhi pathway planner. Return only valid JSON."
         ),
+        role="analyzer",
+        json_mode=True,
     )
 
     parsed = extract_json(llm_output)
@@ -4614,6 +4613,8 @@ def pathway_planner_node(state: AdvisorState) -> AdvisorState:
                 "You repair malformed JSON for IIIT-Delhi pathway graphs. "
                 "Return only valid JSON."
             ),
+            role="analyzer",
+            json_mode=True,
         )
         repaired_payload = extract_json(repair_output)
 
@@ -4711,6 +4712,8 @@ def final_advisor_synthesizer_node(state: AdvisorState) -> AdvisorState:
     llm_output = call_llm(
         prompt,
         system_prompt="You are a precise final academic and career advising synthesizer. Return only valid JSON.",
+        role="synthesizer",
+        json_mode=True,
     )
 
     parsed = extract_json(llm_output)
@@ -4804,6 +4807,7 @@ def final_advisor_synthesizer_node(state: AdvisorState) -> AdvisorState:
                     "You are a helpful IIIT-Delhi academic advisor. "
                     "Return only a plain-text answer."
                 ),
+                role="synthesizer",
             )
             fallback_text = _clean_text_response(fallback_raw_output)
 

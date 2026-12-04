@@ -1,27 +1,77 @@
+import logging
+import time
 from typing import Any
 
 from neo4j import GraphDatabase
 
 from app.core.config import settings
 
+logger = logging.getLogger(__name__)
+
+# After a failed connection, wait this long before trying Neo4j again, so a
+# missing database costs one timeout instead of one per query.
+_RETRY_AFTER_SECONDS = 60
+
 
 class Neo4jAdvisorService:
+    """Read-only access to the institutional knowledge graph.
+
+    Degrades gracefully: when Neo4j is disabled or unreachable every query
+    returns an empty result and the advisor answers from the knowledge pack.
+    """
+
     def __init__(self) -> None:
+        self.driver = None
+        self.connected = False
+        self._last_failure = 0.0
+
+    def _connect(self) -> bool:
+        if self.connected and self.driver is not None:
+            return True
+        if not settings.NEO4J_ENABLED:
+            return False
+        if self._last_failure and time.monotonic() - self._last_failure < _RETRY_AFTER_SECONDS:
+            return False
+
         auth: Any = None
         if settings.NEO4J_USER or settings.NEO4J_PASSWORD:
             auth = (settings.NEO4J_USER, settings.NEO4J_PASSWORD)
+        try:
+            driver = GraphDatabase.driver(
+                settings.NEO4J_URI, auth=auth, connection_timeout=5, max_connection_pool_size=10
+            )
+            driver.verify_connectivity()
+        except Exception as exc:
+            self._last_failure = time.monotonic()
+            logger.warning("Neo4j unavailable at %s (%s); continuing without graph context",
+                           settings.NEO4J_URI, type(exc).__name__)
+            return False
+        self.driver = driver
+        self.connected = True
+        return True
 
-        self.driver = GraphDatabase.driver(settings.NEO4J_URI, auth=auth)
+    def is_available(self) -> bool:
+        return self._connect()
 
     def close(self) -> None:
-        self.driver.close()
+        if self.driver is not None:
+            try:
+                self.driver.close()
+            finally:
+                self.driver = None
+                self.connected = False
 
     def _run_query(self, query: str, **params: Any) -> list[dict[str, Any]]:
+        if not self._connect():
+            return []
         try:
             with self.driver.session() as session:
                 return session.run(query, **params).data()
         except Exception as exc:
-            print(f"Neo4j query error: {exc}")
+            logger.warning("Neo4j query error: %s", exc)
+            if "ServiceUnavailable" in type(exc).__name__:
+                self.connected = False
+                self._last_failure = time.monotonic()
             return []
 
     def get_student_graph_profile(self, student_roll_number: str) -> dict[str, Any]:

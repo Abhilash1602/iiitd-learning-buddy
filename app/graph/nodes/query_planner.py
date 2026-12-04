@@ -8,6 +8,7 @@ from app.core.config import VALID_INTENTS
 from app.graph.schemas.academic_planning import QueryContextModel
 from app.graph.state import AdvisorState
 from app.prompts.query_planner_prompt import build_query_planner_prompt
+from app.services.json_utils import extract_json
 from app.services.llm_service import call_llm
 
 
@@ -17,14 +18,6 @@ INTENT_ALIASES = {
 }
 
 
-def extract_json(text: str) -> dict:
-    match = re.search(r"\{.*\}", text, re.DOTALL)
-    if match:
-        try:
-            return json.loads(match.group())
-        except json.JSONDecodeError:
-            return {}
-    return {}
 
 
 def _ensure_list(value: Any) -> List[Any]:
@@ -1101,6 +1094,8 @@ def query_planner_node(state: AdvisorState) -> AdvisorState:
     llm_output = call_llm(
         prompt,
         system_prompt="You are a precise planning and routing agent. Return only valid JSON.",
+        role="planner",
+        json_mode=True,
     )
 
     parsed = extract_json(llm_output)

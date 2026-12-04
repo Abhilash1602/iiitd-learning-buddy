@@ -1,4 +1,7 @@
+import hashlib
+import hmac
 import json
+import os
 import re
 from typing import Any
 
@@ -15,6 +18,25 @@ def normalize_student_roll_number(value: Any) -> str:
     if is_missing(value):
         return ""
     return str(value).strip().upper()
+
+
+def hash_student_id(value: Any, salt: str | None = None) -> str:
+    """Return a stable pseudonymous student id: ``Student_<16 hex>``.
+
+    This is the single hashing scheme for every private-data script. It uses
+    HMAC-SHA256 keyed with ``SECRET_SALT`` from the environment, so ids cannot be
+    reversed by hashing the small space of possible roll numbers without the salt.
+    Pseudonymous ids are still personal data: they must never leave the private
+    pipeline (see scripts/build_knowledge_pack.py).
+    """
+    roll = normalize_student_roll_number(value)
+    if not roll:
+        return ""
+    key = salt if salt is not None else os.getenv("SECRET_SALT", "")
+    if not key:
+        raise ValueError("SECRET_SALT is not set. Add it to .env before hashing student ids.")
+    digest = hmac.new(key.encode("utf-8"), roll.encode("utf-8"), hashlib.sha256).hexdigest()
+    return f"Student_{digest[:16].upper()}"
 
 
 def normalize_course_code(value: Any) -> str:

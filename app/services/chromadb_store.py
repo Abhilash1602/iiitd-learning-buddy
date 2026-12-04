@@ -4,16 +4,17 @@ import os
 import chromadb
 from chromadb.config import Settings
 
+from app.core.config import settings
 from app.services.document_chunker import document_chunker
 
 
 class ChromaRegulationStore:
     def __init__(
         self,
-        persist_path: str = "./chroma_db",
+        persist_path: str | None = None,
         collection_name: str = "regulations",
     ):
-        self.persist_path = persist_path
+        self.persist_path = str(persist_path or settings.CHROMA_DIR)
         self.collection_name = collection_name
 
         self.client = None

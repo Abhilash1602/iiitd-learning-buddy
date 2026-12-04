@@ -1,0 +1,14 @@
+# Optional: local in-process models and the offline data-building pipeline.
+# Not needed by the Docker bundle (it uses Ollama for chat and embeddings).
+-r requirements.txt
+sentence-transformers==5.4.0
+transformers==5.5.3
+torch==2.10.0
+torch-geometric==2.7.0
+openpyxl==3.1.5
+beautifulsoup4==4.14.3
+pdfplumber
+qwen-vl-utils
+faiss-cpu
+xai-sdk==1.11.0
+# GPU build of torch: pip install torch --index-url https://download.pytorch.org/whl/cu128
