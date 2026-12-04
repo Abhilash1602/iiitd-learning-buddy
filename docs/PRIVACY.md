@@ -42,3 +42,13 @@ python -m scripts.build_knowledge_pack --k 5
 ## Pseudonymization (maintainer pipeline only)
 
 Scripts that still need a stable student key use `hash_student_id()`. It is HMAC-SHA256 keyed by `SECRET_SALT` from `.env`. Pseudonymous ids are still personal data and stay in tier C.
+
+## Distribution
+
+- **The Docker build context is an allowlist.** `.dockerignore` excludes everything except
+  the code, the `knowledge_pack/` and the synthetic eval fixtures, so `data/`, `chroma_db/`,
+  `neo4j_data/`, `models/` and `.env` cannot reach an image even by mistake.
+- **The image was checked.** The leak scan over a built image found no student data. Only
+  the fictional fixture ids (`MT00000`, `MT00001`) and the scanner's own patterns matched.
+- **The graph was checked.** After `init`, Neo4j holds only `Course`, `Professor`,
+  `Company`, `Skill` and `Project` nodes; `MATCH (s:Student)` returns 0.

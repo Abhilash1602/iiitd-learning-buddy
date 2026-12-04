@@ -75,7 +75,7 @@ class Settings:
     # ---- Embeddings -----------------------------------------------------
     # sentence_transformers : in-process all-MiniLM-L6-v2 (needs requirements-ml.txt)
     # ollama                : Ollama /api/embed (used by the Docker bundle)
-    EMBEDDING_PROVIDER = _env("EMBEDDING_PROVIDER", "sentence_transformers").lower()
+    EMBEDDING_PROVIDER = _env("EMBEDDING_PROVIDER", "ollama").lower()
     EMBEDDING_MODEL = _env("EMBEDDING_MODEL", "")
 
     # ---- Stores ---------------------------------------------------------

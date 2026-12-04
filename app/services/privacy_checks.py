@@ -10,7 +10,7 @@ import re
 from pathlib import Path
 from typing import Iterable
 
-# IIITD M.Tech roll numbers (MT99999), generic IIITD roll numbers (2021123),
+# IIITD M.Tech roll numbers (MTyy###), generic IIITD roll numbers (2021123),
 # pseudonymous ids produced by hash_student_id / older sanitize scripts, and
 # Windows user paths.
 LEAK_PATTERNS: dict[str, re.Pattern[str]] = {

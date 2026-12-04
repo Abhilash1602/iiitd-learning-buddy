@@ -23,9 +23,9 @@ def test_strip_reasoning():
 
 
 def test_hash_student_id_is_stable_and_salted():
-    a = hash_student_id(" mt99999 ", "salt-1")
-    assert a == hash_student_id("MT99999", "salt-1")
-    assert a != hash_student_id("MT99999", "salt-2")
+    a = hash_student_id(" mt99901 ", "salt-1")
+    assert a == hash_student_id("MT99901", "salt-1")
+    assert a != hash_student_id("MT99901", "salt-2")
     assert a.startswith("Student_") and len(a) == len("Student_") + 16
     assert hash_student_id("", "salt-1") == ""
 
@@ -33,7 +33,7 @@ def test_hash_student_id_is_stable_and_salted():
 def test_hash_requires_salt(monkeypatch):
     monkeypatch.delenv("SECRET_SALT", raising=False)
     with pytest.raises(ValueError):
-        hash_student_id("MT99999")
+        hash_student_id("MT99901")
 
 
 def test_skill_aliases():

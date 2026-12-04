@@ -41,7 +41,7 @@ def test_aggregates_use_bands_not_counts():
 
 
 def test_scanner_catches_identifiers():
-    assert scan_text("roll MT99999 placed")
+    assert scan_text("roll MT99901 placed")
     assert scan_text("id Student_3219C048F016F723")
     assert scan_text(r"C:\Users\someone\file")
     assert scan_text("mail x.y@iiitd.ac.in")
