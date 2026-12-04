@@ -1,37 +1,39 @@
 """
-Unified Neo4j ingestion for the IIITD learning pathway knowledge graph.
+Neo4j ingestion for the IIITD learning pathway knowledge graph.
 
-This script reads sanitized student files and processed academic/company/project files,
-normalizes the exact CSV headers discovered on the local filesystem, and ingests the
-heterogeneous graph into Neo4j using batched UNWIND queries.
+Reads ONLY the shareable knowledge pack (see scripts/build_knowledge_pack.py), so it
+can run inside the Docker bundle. The graph holds institutional entities and
+aggregate signals; there are no Student nodes.
 
-Database connection:
-- URI: bolt://localhost:7687
-- Auth: None
+Nodes: Course, Professor, Project, Company, Skill
+Edges: TEACHES, OFFERS_PROJECT, REQUIRES_SKILL, REQUIRES_COURSE, PREREQUISITE_FOR,
+       CO_TAKEN_WITH {students_band}, VALUES_SKILL {share}
+
+Run:  python -m app.database.ingest_master_graph [--reset]
 """
 
 from __future__ import annotations
 
+import argparse
 import re
-from pathlib import Path
 from typing import Any, Iterable
 
 import pandas as pd
 from neo4j import GraphDatabase
 
-ROOT_DIR = Path(__file__).resolve().parents[2]
-DATA_DIR = ROOT_DIR / "data"
+from app.core.config import settings
+from app.services.knowledge_pack import pack_path
+from app.services.skill_normalizer import extract_skills
 
-RESUMES_CSV_PATH = DATA_DIR / "sanitized" / "master_resumes.csv"
-MASTER_GRADES_CSV_PATH = DATA_DIR / "sanitized" / "master_grades.csv"
-GRADE_LIST_CSV_PATH = DATA_DIR / "sanitized" / "grade_list.csv"
-PLACEMENTS_CSV_PATH = DATA_DIR / "sanitized" / "placements_review.csv"
-COURSE_DIRECTORY_CSV_PATH = DATA_DIR / "processed" / "course_directory.csv"
-GRADES_REVIEW_CSV_PATH = DATA_DIR / "processed" / "grades_review.csv"
-PROJECT_LIST_CSV_PATH = DATA_DIR / "processed" / "project_list.csv"
-COMPANY_DATA_CSV_PATH = DATA_DIR / "processed" / "superset_company_data.csv"
+COURSE_DIRECTORY_CSV_PATH = pack_path("course_directory.csv")
+GRADES_REVIEW_CSV_PATH = pack_path("grades_review.csv")
+PROJECT_LIST_CSV_PATH = pack_path("project_list.csv")
+COMPANY_DATA_CSV_PATH = pack_path("superset_company_data.csv")
+COMPANY_STATS_CSV_PATH = pack_path("company_placement_stats.csv")
+COMPANY_SKILLS_CSV_PATH = pack_path("company_skill_signals.csv")
+COHORT_CSV_PATH = pack_path("course_cohort_stats.csv")
+COENROLL_CSV_PATH = pack_path("course_coenrollment.csv")
 
-NEO4J_URI = "bolt://localhost:7687"
 BATCH_SIZE = 500
 
 GRADE_WEIGHTS = {
@@ -178,90 +180,6 @@ def load_csv(path: Path, required_cols: list[str] | None = None, file_label: str
     return df
 
 
-def load_grade_list_rows(df: pd.DataFrame) -> list[dict[str, Any]]:
-    ensure_required_columns(df, ["Roll No", "SPI", "CPI"], "grade_list.csv")
-    rows: list[dict[str, Any]] = []
-    for _, row in df.iterrows():
-        rollno = normalize_rollno(row.get("Roll No"))
-        if not rollno:
-            continue
-        rows.append(
-            {
-                "rollno": rollno,
-                "spi": to_float(row.get("SPI")),
-                "cpi": to_float(row.get("CPI")),
-                "status": clean_text(row.get("Status")),
-                "gender": clean_text(row.get("M/F")),
-            }
-        )
-    return rows
-
-
-def load_resume_rows(df: pd.DataFrame) -> list[dict[str, Any]]:
-    ensure_required_columns(df, ["Roll_Number"], "master_resumes.csv")
-    rows: list[dict[str, Any]] = []
-    for _, row in df.iterrows():
-        rollno = normalize_rollno(row.get("Roll_Number"))
-        if not rollno:
-            continue
-        rows.append(
-            {
-                "rollno": rollno,
-                "hometown": clean_text(row.get("Hometown")),
-                "tenth_school": clean_text(row.get("10th_School")),
-                "tenth_year": clean_text(row.get("10th_Year")),
-                "tenth_marks": to_float(row.get("10th_Marks")),
-                "twelfth_school": clean_text(row.get("12th_School")),
-                "twelfth_year": clean_text(row.get("12th_Year")),
-                "twelfth_marks": to_float(row.get("12th_Marks")),
-                "competitive_exam_rank": clean_text(row.get("Competitive_Exam_Rank")),
-                "projects_summarized": clean_text(row.get("Projects_Summarized")),
-                "technical_skills": parse_skills(row.get("Technical_Skills")),
-            }
-        )
-    return rows
-
-
-def load_master_grades_rows(df: pd.DataFrame) -> list[dict[str, Any]]:
-    ensure_required_columns(df, ["Roll_Number", "Course_Code", "Grade", "Semester"], "master_grades.csv")
-    rows: list[dict[str, Any]] = []
-    for _, row in df.iterrows():
-        rollno = normalize_rollno(row.get("Roll_Number"))
-        course_code = normalize_course_code(row.get("Course_Code"))
-        if not rollno or not course_code:
-            continue
-        rows.append(
-            {
-                "rollno": rollno,
-                "course_code": course_code,
-                "course_name": clean_text(row.get("Course_Name")),
-                "grade": clean_text(row.get("Grade")),
-                "numeric_weight": parse_numeric_grade_weight(row.get("Grade")),
-                "credits": to_int(row.get("Credits")),
-                "semester": clean_text(row.get("Semester")),
-            }
-        )
-    return rows
-
-
-def load_placement_rows(df: pd.DataFrame) -> list[dict[str, Any]]:
-    ensure_required_columns(df, ["Rolno.", "company_name"], "placements_review.csv")
-    rows: list[dict[str, Any]] = []
-    for _, row in df.iterrows():
-        rollno = normalize_rollno(row.get("Rolno."))
-        company_name = clean_text(row.get("company_name"))
-        if not rollno or not company_name:
-            continue
-        rows.append(
-            {
-                "rollno": rollno,
-                "company_name": company_name,
-                "offer_date": clean_text(row.get("Offer_Date")),
-            }
-        )
-    return rows
-
-
 def load_course_rows(df: pd.DataFrame) -> list[dict[str, Any]]:
     ensure_required_columns(
         df,
@@ -353,6 +271,7 @@ def load_company_rows(df: pd.DataFrame) -> list[dict[str, Any]]:
                 "mtech_requirement_cgpa": to_float(row.get("Mtech Requirement (CGPA)")),
                 "pre_requisite": clean_text(row.get("Pre-requisite (if any)")),
                 "process_completed": clean_text(row.get("Process Completed (Yes /No)")),
+                "skills": extract_skills(f"{row.get('Role', '')}, {row.get('Pre-requisite (if any)', '')}"),
             }
         )
     return rows
@@ -390,7 +309,7 @@ def load_project_rows(df: pd.DataFrame) -> list[dict[str, Any]]:
                 "pre_requisite_cgpa": clean_text(row.get("Pre-requisite CGPA")),
                 "project_outcome": clean_text(row.get("Project Outcome")),
                 "professors": parse_professors(row.get("Professors Name")),
-                "skills": parse_skills(row.get("Technical Skills")),
+                "skills": extract_skills(row.get("Technical Skills")) or parse_skills(row.get("Technical Skills")),
                 "req_course_list": req_course_list,
             }
         )
@@ -413,73 +332,12 @@ def ingest_batches(driver: Any, rows: list[dict[str, Any]], query: str, label: s
     print(f"{label}: completed.")
 
 
-def main() -> None:
-    required_files = [
-        RESUMES_CSV_PATH,
-        MASTER_GRADES_CSV_PATH,
-        GRADE_LIST_CSV_PATH,
-        PLACEMENTS_CSV_PATH,
-        COURSE_DIRECTORY_CSV_PATH,
-        GRADES_REVIEW_CSV_PATH,
-        PROJECT_LIST_CSV_PATH,
-        COMPANY_DATA_CSV_PATH,
-    ]
-    missing = [str(path) for path in required_files if not path.exists()]
-    if missing:
-        raise FileNotFoundError(f"Missing input files: {missing}")
+def _optional_csv(path) -> pd.DataFrame:
+    return pd.read_csv(path, dtype=str).fillna("") if path.exists() else pd.DataFrame()
 
-    print("Loading CSV files...")
-    resumes_df = load_csv(RESUMES_CSV_PATH, ["Roll_Number"], "master_resumes.csv")
-    master_grades_df = load_csv(MASTER_GRADES_CSV_PATH, ["Roll_Number", "Course_Code", "Grade", "Semester"], "master_grades.csv")
-    grade_list_df = load_csv(GRADE_LIST_CSV_PATH, ["Roll No", "SPI", "CPI"], "grade_list.csv")
-    placements_df = load_csv(PLACEMENTS_CSV_PATH, ["Rolno.", "company_name"], "placements_review.csv")
-    course_df = load_csv(COURSE_DIRECTORY_CSV_PATH, ["Course Name", "Course Acronym", "Course Code", "Prerequisites", "Professors", "Credits"], "course_directory.csv")
-    grades_review_df = load_csv(GRADES_REVIEW_CSV_PATH, ["course_codes", "average_grade", "grade_dist"], "grades_review.csv")
-    project_df = load_csv(PROJECT_LIST_CSV_PATH, ["Professors Name", "Project Type", "Project Title", "Problem Statement", "Technical Skills", "Credits"], "project_list.csv")
-    company_df = load_csv(COMPANY_DATA_CSV_PATH, ["Company Name", "Role", "Package Offered (CTC / pm)", "Pre-requisite (if any)"], "superset_company_data.csv")
 
-    resume_rows = load_resume_rows(resumes_df)
-    master_grade_rows = load_master_grades_rows(master_grades_df)
-    grade_list_rows = load_grade_list_rows(grade_list_df)
-    placement_rows = load_placement_rows(placements_df)
-    course_rows = load_course_rows(course_df)
-    grade_stats_rows = load_grade_stats_rows(grades_review_df)
-    project_rows = load_project_rows(project_df)
-    company_rows = load_company_rows(company_df)
-
-    query_students_from_grade_list = """
-    UNWIND $rows AS row
-    MERGE (s:Student {rollno: row.rollno})
-    SET s.spi = coalesce(row.spi, s.spi),
-        s.cpi = coalesce(row.cpi, s.cpi),
-        s.status = coalesce(row.status, s.status),
-        s.gender = coalesce(row.gender, s.gender)
-    """
-
-    query_students_from_resumes = """
-    UNWIND $rows AS row
-    MATCH (s:Student {rollno: row.rollno})
-    SET s.hometown = coalesce(row.hometown, s.hometown),
-        s.tenth_school = coalesce(row.tenth_school, s.tenth_school),
-        s.tenth_year = coalesce(row.tenth_year, s.tenth_year),
-        s.tenth_marks = coalesce(row.tenth_marks, s.tenth_marks),
-        s.twelfth_school = coalesce(row.twelfth_school, s.twelfth_school),
-        s.twelfth_year = coalesce(row.twelfth_year, s.twelfth_year),
-        s.twelfth_marks = coalesce(row.twelfth_marks, s.twelfth_marks),
-        s.competitive_exam_rank = coalesce(row.competitive_exam_rank, s.competitive_exam_rank),
-        s.projects_summarized = coalesce(row.projects_summarized, s.projects_summarized)
-    """
-
-    query_student_skills = """
-    UNWIND $rows AS row
-    MATCH (s:Student {rollno: row.rollno})
-    WITH s, row
-    UNWIND coalesce(row.technical_skills, []) AS skill_name
-    MERGE (sk:Skill {name: skill_name})
-    MERGE (s)-[:HAS_SKILL]->(sk)
-    """
-
-    query_company_nodes = """
+QUERIES = {
+    "company_nodes": """
     UNWIND $rows AS row
     MERGE (c:Company {name: row.company_name})
     SET c.role = coalesce(row.role, c.role),
@@ -493,17 +351,24 @@ def main() -> None:
         c.mtech_requirement_cgpa = coalesce(row.mtech_requirement_cgpa, c.mtech_requirement_cgpa),
         c.pre_requisite = coalesce(row.pre_requisite, c.pre_requisite),
         c.process_completed = coalesce(row.process_completed, c.process_completed)
-    """
-
-    query_placements = """
+    WITH c, row
+    UNWIND coalesce(row.skills, []) AS skill_name
+    MERGE (sk:Skill {name: skill_name})
+    MERGE (c)-[:REQUIRES_SKILL]->(sk)
+    """,
+    "company_stats": """
     UNWIND $rows AS row
-    MATCH (s:Student {rollno: row.rollno})
-    MATCH (c:Company {name: row.company_name})
-    MERGE (s)-[r:PLACED_AT]->(c)
-    SET r.offer_date = coalesce(row.offer_date, r.offer_date)
-    """
-
-    query_course_nodes = """
+    MERGE (c:Company {name: row.company_name})
+    SET c.offers_band = row.offers_band
+    """,
+    "company_skill_signals": """
+    UNWIND $rows AS row
+    MERGE (c:Company {name: row.company_name})
+    MERGE (sk:Skill {name: row.skill})
+    MERGE (c)-[r:VALUES_SKILL]->(sk)
+    SET r.share_of_placed_students = toFloat(row.share_of_placed_students)
+    """,
+    "course_nodes": """
     UNWIND $rows AS row
     MERGE (c:Course {course_code: row.course_code})
     SET c.name = coalesce(row.name, c.name),
@@ -512,26 +377,44 @@ def main() -> None:
         c.preferable_prerequisites = coalesce(row.preferable_prerequisites, c.preferable_prerequisites),
         c.credits = coalesce(row.credits, c.credits),
         c.term = coalesce(row.term, c.term)
-    """
-
-    query_professors_teach_course = """
+    """,
+    "course_prerequisites": """
+    UNWIND $rows AS row
+    MATCH (c:Course {course_code: row.course_code})
+    WITH c, row
+    UNWIND coalesce(row.prerequisite_codes, []) AS pre_code
+    MATCH (pre:Course {course_code: pre_code})
+    MERGE (pre)-[:PREREQUISITE_FOR]->(c)
+    """,
+    "professors_teach": """
     UNWIND $rows AS row
     MATCH (c:Course {course_code: row.course_code})
     WITH c, row
     UNWIND coalesce(row.professors, []) AS professor_name
     MERGE (p:Professor {name: professor_name})
     MERGE (p)-[:TEACHES]->(c)
-    """
-
-    query_grade_stats = """
+    """,
+    "grade_stats": """
     UNWIND $rows AS row
     MATCH (c:Course {course_code: row.course_code})
     SET c.average_grade = coalesce(row.average_grade, c.average_grade),
         c.grade_dist = coalesce(row.grade_dist, c.grade_dist),
         c.remarks = coalesce(row.remarks, c.remarks)
-    """
-
-    query_project_nodes = """
+    """,
+    "cohort_stats": """
+    UNWIND $rows AS row
+    MATCH (c:Course {course_code: row.course_code})
+    SET c.mtech_students_band = row.mtech_students_band,
+        c.typical_semester = row.typical_semester
+    """,
+    "coenrollment": """
+    UNWIND $rows AS row
+    MATCH (a:Course {course_code: row.course_a})
+    MATCH (b:Course {course_code: row.course_b})
+    MERGE (a)-[r:CO_TAKEN_WITH]-(b)
+    SET r.students_band = row.students_band
+    """,
+    "project_nodes": """
     UNWIND $rows AS row
     MERGE (p:Project {title: row.project_title})
     SET p.type = coalesce(row.project_type, p.type),
@@ -541,64 +424,85 @@ def main() -> None:
         p.application_process = coalesce(row.application_process, p.application_process),
         p.pre_requisite_cgpa = coalesce(row.pre_requisite_cgpa, p.pre_requisite_cgpa),
         p.project_outcome = coalesce(row.project_outcome, p.project_outcome)
-    """
-
-    query_project_professors = """
+    """,
+    "project_professors": """
     UNWIND $rows AS row
     MATCH (p:Project {title: row.project_title})
     WITH p, row
     UNWIND coalesce(row.professors, []) AS professor_name
     MERGE (pr:Professor {name: professor_name})
     MERGE (pr)-[:OFFERS_PROJECT]->(p)
-    """
-
-    query_project_skills = """
+    """,
+    "project_skills": """
     UNWIND $rows AS row
     MATCH (p:Project {title: row.project_title})
     WITH p, row
     UNWIND coalesce(row.skills, []) AS skill_name
     MERGE (sk:Skill {name: skill_name})
     MERGE (p)-[:REQUIRES_SKILL]->(sk)
-    """
-
-    query_project_courses = """
+    """,
+    "project_courses": """
     UNWIND $rows AS row
     MATCH (p:Project {title: row.project_title})
     WITH p, row
     UNWIND coalesce(row.req_course_list, []) AS req_course
     MATCH (c:Course {course_code: req_course})
     MERGE (p)-[:REQUIRES_COURSE]->(c)
-    """
+    """,
+}
 
-    query_took = """
-    UNWIND $rows AS row
-    MATCH (s:Student {rollno: row.rollno})
-    MATCH (c:Course {course_code: row.course_code})
-    MERGE (s)-[r:TOOK]->(c)
-    SET r.grade = coalesce(row.grade, r.grade),
-        r.numeric_weight = coalesce(row.numeric_weight, r.numeric_weight),
-        r.semester = coalesce(row.semester, r.semester),
-        r.course_name = coalesce(row.course_name, r.course_name),
-        r.credits = coalesce(row.credits, r.credits)
-    """
 
-    print(f"Connecting to Neo4j at {NEO4J_URI} (no auth)...")
-    driver = GraphDatabase.driver(NEO4J_URI)
+def graph_is_populated(driver: Any) -> bool:
+    with driver.session() as session:
+        record = session.run("MATCH (c:Course) RETURN count(c) AS n").single()
+        return bool(record and record["n"])
 
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Load the knowledge pack into Neo4j.")
+    parser.add_argument("--reset", action="store_true", help="delete all nodes first")
+    parser.add_argument("--if-empty", action="store_true", help="skip when the graph already has courses")
+    args = parser.parse_args()
+
+    missing = [str(p) for p in (COURSE_DIRECTORY_CSV_PATH, PROJECT_LIST_CSV_PATH, COMPANY_DATA_CSV_PATH) if not p.exists()]
+    if missing:
+        raise FileNotFoundError(f"Knowledge pack files missing: {missing}. Run scripts/build_knowledge_pack.py")
+
+    course_rows = load_course_rows(load_csv(COURSE_DIRECTORY_CSV_PATH, ["Course Name", "Course Acronym", "Course Code", "Prerequisites", "Professors", "Credits"], "course_directory.csv"))
+    for row in course_rows:
+        row["prerequisite_codes"] = [normalize_course_code(code) for code in re.findall(r"[A-Z]{2,4}\s?-?\d{3}", str(row.get("prerequisites") or "").upper())]
+    grade_stats_rows = load_grade_stats_rows(_optional_csv(GRADES_REVIEW_CSV_PATH)) if GRADES_REVIEW_CSV_PATH.exists() else []
+    project_rows = load_project_rows(load_csv(PROJECT_LIST_CSV_PATH, ["Professors Name", "Project Type", "Project Title", "Problem Statement", "Technical Skills", "Credits"], "project_list.csv"))
+    company_rows = load_company_rows(load_csv(COMPANY_DATA_CSV_PATH, ["Company Name", "Role", "Package Offered (CTC / pm)", "Pre-requisite (if any)"], "superset_company_data.csv"))
+    company_stats_rows = _optional_csv(COMPANY_STATS_CSV_PATH).to_dict("records")
+    company_skill_rows = _optional_csv(COMPANY_SKILLS_CSV_PATH).to_dict("records")
+    cohort_rows = _optional_csv(COHORT_CSV_PATH).to_dict("records")
+    coenroll_rows = _optional_csv(COENROLL_CSV_PATH).to_dict("records")
+
+    auth = (settings.NEO4J_USER, settings.NEO4J_PASSWORD) if (settings.NEO4J_USER or settings.NEO4J_PASSWORD) else None
+    print(f"Connecting to Neo4j at {settings.NEO4J_URI}...")
+    driver = GraphDatabase.driver(settings.NEO4J_URI, auth=auth)
     try:
-        ingest_batches(driver, grade_list_rows, query_students_from_grade_list, "grade_list.csv -> Student")
-        ingest_batches(driver, resume_rows, query_students_from_resumes, "master_resumes.csv -> Student profile")
-        ingest_batches(driver, resume_rows, query_student_skills, "master_resumes.csv -> Student skills")
-        ingest_batches(driver, company_rows, query_company_nodes, "superset_company_data.csv -> Company")
-        ingest_batches(driver, placement_rows, query_placements, "placements_review.csv -> PLACED_AT")
-        ingest_batches(driver, course_rows, query_course_nodes, "course_directory.csv -> Course")
-        ingest_batches(driver, course_rows, query_professors_teach_course, "course_directory.csv -> Professor TEACHES")
-        ingest_batches(driver, grade_stats_rows, query_grade_stats, "grades_review.csv -> Course stats")
-        ingest_batches(driver, project_rows, query_project_nodes, "project_list.csv -> Project")
-        ingest_batches(driver, project_rows, query_project_professors, "project_list.csv -> Professor OFFERS_PROJECT")
-        ingest_batches(driver, project_rows, query_project_skills, "project_list.csv -> Project skills")
-        ingest_batches(driver, project_rows, query_project_courses, "project_list.csv -> Project REQUIRES_COURSE")
-        ingest_batches(driver, master_grade_rows, query_took, "master_grades.csv -> TOOK")
+        driver.verify_connectivity()
+        if args.if_empty and graph_is_populated(driver):
+            print("Graph already populated; skipping (use --reset to rebuild).")
+            return
+        if args.reset:
+            with driver.session() as session:
+                session.run("MATCH (n) DETACH DELETE n").consume()
+            print("Graph cleared.")
+
+        steps = [
+            ("company_nodes", company_rows), ("company_stats", company_stats_rows),
+            ("company_skill_signals", company_skill_rows), ("course_nodes", course_rows),
+            ("course_prerequisites", course_rows), ("professors_teach", course_rows),
+            ("grade_stats", grade_stats_rows), ("cohort_stats", cohort_rows),
+            ("coenrollment", coenroll_rows), ("project_nodes", project_rows),
+            ("project_professors", project_rows), ("project_skills", project_rows),
+            ("project_courses", project_rows),
+        ]
+        for name, rows in steps:
+            ingest_batches(driver, rows, QUERIES[name], name)
         print("Knowledge graph ingestion completed successfully.")
     finally:
         driver.close()

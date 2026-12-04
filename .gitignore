@@ -26,4 +26,4 @@ models/*.pth
 *.pt
 
 # Knowledge pack build output is reviewed before commit; scratch builds are ignored
-knowledge_pack/_build/
+knowledge_pack_build_tmp/

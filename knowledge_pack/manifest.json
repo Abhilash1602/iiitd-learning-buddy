@@ -1,0 +1,104 @@
+{
+  "pack_version": "1.0",
+  "built_at": "2026-12-04T09:03:48+00:00",
+  "k_anonymity": 5,
+  "privacy": "No student-level rows. Tier B groups smaller than k are suppressed.",
+  "files": [
+    {
+      "file": "course_directory.csv",
+      "tier": "A",
+      "description": "Course catalogue: codes, credits, terms, prerequisites, instructors.",
+      "sha256": "0c25d353d4d185dc29d1962b923423feb15f0a410aaf9b153dc041d3ca61b622"
+    },
+    {
+      "file": "CSE_course regulation.csv",
+      "tier": "A",
+      "description": "Course list from the M.Tech regulations.",
+      "sha256": "ff55fba36c86fe168b9fb4b373776d939c426e0a018effcbedbd03f7cfc8ab5d"
+    },
+    {
+      "file": "CSE_course_regulation_structured.csv",
+      "tier": "A",
+      "description": "Requirement buckets per program scope.",
+      "sha256": "9383ebbc317e91694dc894077050dbe8dc342b035bff9c8605523bb22f8c92e9"
+    },
+    {
+      "file": "project_list.csv",
+      "tier": "A",
+      "description": "Faculty project postings (capstone/thesis/IP).",
+      "sha256": "1790082719e31e24b8d490e8d160b5fc3641fed6bd9baa193be94e37b53d8a13"
+    },
+    {
+      "file": "superset_company_data.csv",
+      "tier": "A",
+      "description": "Company postings: role, location, CTC, eligibility.",
+      "sha256": "e85e38d99406a6f336e3503893cf02600f8c0209f4fe7fa7a0c7793a5bab9f27"
+    },
+    {
+      "file": "regulation_chunk_corpus.json",
+      "tier": "A",
+      "description": "Pre-chunked regulation text for retrieval.",
+      "sha256": "2f3ae4e2387a1d994a8628ea5c9d34b0ca76c6001bda27f1d1a9698c01626cbc"
+    },
+    {
+      "file": "regulations/2024-May-M.Tech.(CS & AI)-Regulation.pdf",
+      "tier": "A",
+      "description": "Published regulation document.",
+      "sha256": "a99a80f22205fc369bb2712763e3fdee8fec143dbdf772e1224b1d251ad7378a"
+    },
+    {
+      "file": "regulations/2025-November-M.Tech.( CSE)-Regulations_updated.pdf",
+      "tier": "A",
+      "description": "Published regulation document.",
+      "sha256": "104f843b363cdad713558478684d473ff2d3ef523727f7f9dfe9ade25cd7e522"
+    },
+    {
+      "file": "regulations/TA Performance, Attendance & Policy_UG & PG.pdf",
+      "tier": "A",
+      "description": "Published regulation document.",
+      "sha256": "ae01232008206d428ac3868bb6bbb2248f15400993ec4d92c8d0cfc37b3a8a38"
+    },
+    {
+      "file": "regulations/Travel_Financial Assistance for M.Tech (Research) CSE.pdf",
+      "tier": "A",
+      "description": "Published regulation document.",
+      "sha256": "cd172c3a75149d8c9dbe647c8be9356c27d7d8feaa9b1ecb4833f41817086eed"
+    },
+    {
+      "file": "grades_review.csv",
+      "tier": "A",
+      "description": "Course grade distributions; classes under 5 suppressed.",
+      "sha256": "8dd6c4ed3405fd9fa96ee45a66b2b7b0bbc0a29eb2018df56ee1ba6682ba2956"
+    },
+    {
+      "file": "course_cohort_stats.csv",
+      "tier": "B",
+      "description": "How many M.Tech students took each course (banded) and when; courses under 5 omitted.",
+      "sha256": "4d8088c08b845fc984d3d45f24b6a4fda4a69391a5a3c41619551d51c849d95c"
+    },
+    {
+      "file": "course_coenrollment.csv",
+      "tier": "B",
+      "description": "Course pairs taken together by at least 5 students.",
+      "sha256": "43240ebb8dabf3279856f4193fa56aee881251ad8e705b9909f0acb77d5ea133"
+    },
+    {
+      "file": "company_placement_stats.csv",
+      "tier": "B",
+      "description": "Offers per company, banded; exact counts never shipped, bands under 5 shown as <5.",
+      "sha256": "1b511c9178c9842b4fdc0cec34fed44160489b79192d507efc88a88a537848bf"
+    },
+    {
+      "file": "placed_skill_profile.csv",
+      "tier": "B",
+      "description": "Share of placed students listing each skill (skills held by >= 5).",
+      "sha256": "ccc0062c7a145b1e863e60ac50674e24a0ff55ebd49c5375e08314ad01e43f9c"
+    },
+    {
+      "file": "company_skill_signals.csv",
+      "tier": "B",
+      "description": "Skill shares per company, companies and skills with >= 5 students only.",
+      "sha256": "989e6f9dda023a22373fe06c8bc96d38c63fd9615f65a58027ba31f2aebb5c77"
+    }
+  ]
+}

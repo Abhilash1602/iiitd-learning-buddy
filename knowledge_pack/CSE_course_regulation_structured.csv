@@ -1,0 +1,34 @@
+program_scope,bucket_code,course_code,course_name,course_acronym,term,bucket_type,requirement_label,is_mandatory,allowed_for_thesis,allowed_for_capstone,counts_for_cse_gen_bucket,counts_for_ai_bucket,source_regulation,notes,offered_by,registry_source
+CSE_AI,AI_CORE,CSE643,Artificial Intelligence,AI,Monsoon,mandatory_core,MANDATORY - Core AI,True,True,True,False,True,2024-May-M.Tech.(CS & AI)-Regulation.pdf,CSE,CSE,raw_csv
+CSE_AI,AI_CORE_ALGO,CSE319/CSE519,Modern Algorithm Design,MAD,Monsoon,mandatory_option,MANDATORY - Algorithms Option 2,True,True,True,True,True,2024-May-M.Tech.(CS & AI)-Regulation.pdf,CSE,CSE,raw_csv
+CSE_AI,AI_CORE_ALGO,CSE525,Introduction to Graduate Algorithms,GA,Monsoon,mandatory_option,MANDATORY - Algorithms Option 1,True,True,True,True,True,2024-May-M.Tech.(CS & AI)-Regulation.pdf,CSE,CSE,raw_csv
+CSE_AI,AI_CORE_ELECTIVE,CSE515/ECE551,Bayesian Machine Learning,BML,Monsoon,core_elective,CORE ELECTIVE,False,True,True,False,True,2024-May-M.Tech.(CS & AI)-Regulation.pdf,ECE/CSE,ECE/CSE,raw_csv
+CSE_AI,AI_CORE_ELECTIVE,CSE531,Multi-Agent Systems,MAS,Monsoon,core_elective,Core Elective,False,True,True,False,True,2024-May-M.Tech.(CS & AI)-Regulation.pdf,CSE,CSE,raw_csv
+CSE_AI,AI_CORE_ELECTIVE,CSE588,Robot Intelligence,RI,Monsoon,core_elective,CORE ELECTIVE,False,True,True,False,True,2024-May-M.Tech.(CS & AI)-Regulation.pdf,CSE,CSE,raw_csv
+CSE_AI,AI_CORE_ELECTIVE,CSE589,Large Deep Learning Systems,LDLS,Monsoon,core_elective,CORE ELECTIVE,False,True,True,False,True,2024-May-M.Tech.(CS & AI)-Regulation.pdf,CSE,CSE,raw_csv
+CSE_AI,AI_CORE_ELECTIVE,CSE665,Large Language Models,LLM,Monsoon,core_elective,CORE ELECTIVE,False,True,True,False,True,2024-May-M.Tech.(CS & AI)-Regulation.pdf,CSE,CSE,raw_csv
+CSE_AI,AI_CORE_ELECTIVE,CSE665A,Distributed and Federated Machine Learning,DFML,Monsoon,core_elective,CORE ELECTIVE,False,True,True,False,True,2024-May-M.Tech.(CS & AI)-Regulation.pdf,CSE,CSE,raw_csv
+CSE_AI,AI_CORE_ELECTIVE,ECE564/CSE564,Reinforcement Learning,RL,Monsoon,core_elective,Core Elective,False,True,True,False,True,2024-May-M.Tech.(CS & AI)-Regulation.pdf,CSE/ECE,CSE/ECE,raw_csv
+CSE_AI,AI_CORE_ELECTIVE,CSE342/CSE542/ECE356/ECE556,Statistical Machine Learning,SML,Winter,core_elective,Core Elective,False,True,True,False,True,2024-May-M.Tech.(CS & AI)-Regulation.pdf,CSE/ECE,CSE/ECE,raw_csv
+CSE_AI,AI_CORE_ELECTIVE,CSE516/ECE559,Theories of Deep Learning,TDL,Winter,core_elective,Core Elective,False,True,True,False,True,2024-May-M.Tech.(CS & AI)-Regulation.pdf,CSE/ECE,CSE/ECE,raw_csv
+CSE_AI,AI_CORE_ELECTIVE,CSE561,Probabilistic Graphical Models,PGM,Winter,core_elective,Core Elective,False,True,True,False,True,2024-May-M.Tech.(CS & AI)-Regulation.pdf,CSE,CSE,raw_csv
+CSE_AI,AI_CORE_ELECTIVE,CSE642,Advanced Machine Learning,AML,Winter,core_elective,Core Elective,False,True,True,False,True,2024-May-M.Tech.(CS & AI)-Regulation.pdf,CSE,CSE,raw_csv
+CSE_AI,AI_CORE_ELECTIVE,ECE553/CSE641,Deep Learning,DL,Winter,core_elective,CORE ELECTIVE,False,True,True,False,True,2024-May-M.Tech.(CS & AI)-Regulation.pdf,CSE/ECE,CSE/ECE,raw_csv
+CSE_AI,AI_CORE_ML,ECE363/ECE563/CSE343/543,Machine Learning,ML,Monsoon,mandatory_option,MANDATORY - Machine Learning Option 1,True,True,True,True,True,2024-May-M.Tech.(CS & AI)-Regulation.pdf,CSE/ECE,CSE/ECE,raw_csv
+CSE_AI,AI_CORE_ML,CSE342/CSE542/ECE356/ECE556,Statistical Machine Learning,SML,Winter,mandatory_option,MANDATORY - Machine Learning Option 2,True,True,True,True,True,2024-May-M.Tech.(CS & AI)-Regulation.pdf,CSE/ECE,CSE/ECE,raw_csv
+CSE_AI,AI_CORE_ML,ECE363/ECE563/CSE343/543,Machine Learning,ML,Winter,mandatory_option,MANDATORY - Machine Learning Option 1,True,True,True,True,True,2024-May-M.Tech.(CS & AI)-Regulation.pdf,CSE/ECE,CSE/ECE,raw_csv
+CSE_AI,AI_REGULAR_ELECTIVE,CSE506,Data Mining,DMG,Monsoon,regular_elective,Regular AI Elective,False,True,True,False,True,2024-May-M.Tech.(CS & AI)-Regulation.pdf,CSE,CSE,raw_csv
+CSE_AI,AI_REGULAR_ELECTIVE,CSE562,Advanced Computer Vision,ACV,Monsoon,regular_elective,Regular AI Elective,False,True,True,False,True,2024-May-M.Tech.(CS & AI)-Regulation.pdf,CSE,CSE,raw_csv
+CSE_AI,AI_REGULAR_ELECTIVE,CSE633/ECE670,Robotics,IRob,Monsoon,regular_elective,Regular AI Elective,False,True,True,False,True,2024-May-M.Tech.(CS & AI)-Regulation.pdf,CSE/ECE,CSE/ECE,raw_csv
+CSE_AI,AI_REGULAR_ELECTIVE,ECE501,Probability and Random Process,PRP,Monsoon,regular_elective,Regular AI Elective,False,True,True,False,True,2024-May-M.Tech.(CS & AI)-Regulation.pdf,ECE,ECE,raw_csv
+CSE_AI,AI_REGULAR_ELECTIVE,ECE677/CSE677,Advances in Deep Learning,ADL,Monsoon,regular_elective,Regular AI Elective,False,True,True,False,True,2024-May-M.Tech.(CS & AI)-Regulation.pdf,ECE/CSE,ECE/CSE,raw_csv
+CSE_AI,AI_REGULAR_ELECTIVE,CSE344/CSE544/ECE344/ECE544,Computer Vision,CV,Winter,regular_elective,Regular AI Elective,False,True,True,False,True,2024-May-M.Tech.(CS & AI)-Regulation.pdf,CSE/ECE,CSE/ECE,raw_csv
+CSE_AI,AI_REGULAR_ELECTIVE,CSE441/CSE541,Advanced Biometrics,BIOM,Winter,regular_elective,Regular AI Elective,False,True,True,False,True,2024-May-M.Tech.(CS & AI)-Regulation.pdf,CSE,CSE,raw_csv
+CSE_AI,AI_REGULAR_ELECTIVE,CSE508,Information Retrieval,IR,Winter,regular_elective,Regular AI Elective,False,True,True,False,True,2024-May-M.Tech.(CS & AI)-Regulation.pdf,CSE,CSE,raw_csv
+CSE_AI,AI_REGULAR_ELECTIVE,CSE597/MTH374/MTH574,Linear Optimization,LO,Winter,regular_elective,Regular AI Elective,False,True,True,False,True,2024-May-M.Tech.(CS & AI)-Regulation.pdf,CSE/MTH,CSE/MTH,raw_csv
+CSE_AI,AI_REGULAR_ELECTIVE,ECE557,Speech Recognition and Understanding,SRU,Winter,regular_elective,Regular AI Elective,False,True,True,False,True,2024-May-M.Tech.(CS & AI)-Regulation.pdf,ECE,ECE,raw_csv
+CSE_AI,OPEN_ELECTIVE,CSE558,Data Science,DSc,Monsoon,open_elective,GENERAL ELECTIVE,False,True,True,False,False,2024-May-M.Tech.(CS & AI)-Regulation.pdf,CSE,CSE,raw_csv
+CSE_AI,OPEN_ELECTIVE,CSE556,Natural Language Processing,NLP,Winter,open_elective,CORE/GENERAL ELECTIVE,False,True,True,False,False,2024-May-M.Tech.(CS & AI)-Regulation.pdf,CSE,CSE,raw_csv
+CSE_GEN,CSE_CORE_ALGO,CSE525,Introduction to Graduate Algorithms,GA,Monsoon,mandatory_core,mandatory_cse_general_core,True,True,True,True,False,2025-November-M.Tech.( CSE)-Regulations_updated.pdf,General CSE regulation core algorithms bucket.,,regulation_seed
+CSE_GEN,CSE_CORE_ML,ECE363/ECE563/CSE343/543,Machine Learning,ML,,mandatory_core,mandatory_cse_general_core,True,True,True,True,False,2025-November-M.Tech.( CSE)-Regulations_updated.pdf,General CSE regulation machine learning bucket.,,regulation_seed
+CSE_GEN,CSE_CORE_SYSTEMS,CSE638,Graduate Systems (GS),,Winter,mandatory_core,mandatory_cse_general_core,True,True,True,True,False,2025-November-M.Tech.( CSE)-Regulations_updated.pdf,General CSE regulation systems bucket.,,regulation_seed

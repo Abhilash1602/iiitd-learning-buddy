@@ -7,8 +7,10 @@ from typing import Any, Dict, List
 import pandas as pd
 
 
+from app.services.knowledge_pack import data_dir
+
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DATA_PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
+DATA_PROCESSED_DIR = data_dir()
 RAW_RULES_CSV_PATH = DATA_PROCESSED_DIR / "CSE_course regulation.csv"
 STRUCTURED_RULES_CSV_PATH = DATA_PROCESSED_DIR / "CSE_course_regulation_structured.csv"
 COURSE_DIRECTORY_CSV_PATH = DATA_PROCESSED_DIR / "course_directory.csv"
