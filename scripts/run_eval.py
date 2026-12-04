@@ -107,7 +107,8 @@ def score(question: dict[str, Any], final_state: dict[str, Any], catalog: set[st
     answer_hits = groups_found(facts, answer)
     evidence_hits = groups_found(facts, evidence)
     cited_codes = {f"{p}{n}" for p, n in COURSE_CODE_RE.findall(answer)}
-    unknown_codes = sorted(cited_codes - catalog - {"MT00000", "MT00001"})
+    asked_codes = {f"{p}{n}" for p, n in COURSE_CODE_RE.findall(question.get("question", "").upper())}
+    unknown_codes = sorted(cited_codes - catalog - asked_codes - {"MT00000", "MT00001"})
     forbidden_hits = [f for f in question.get("forbidden", []) if f.lower() in answer.lower()]
     forbidden_hits += [p for p in question.get("forbidden_patterns", []) if re.search(p, answer)]
     recommended = {r["code"] for r in compact_tool_results(final_state.get("tool_results"))

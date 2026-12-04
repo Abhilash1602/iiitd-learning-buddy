@@ -116,3 +116,8 @@ def test_track_named_in_question_overrides_selection():
     # UI sends scope codes; "cse_ai" must not be treated as General
     assert _infer_program_scope_from_state_or_query("UNKNOWN", "CSE_AI", "what next?", False) == "CSE_AI"
     assert _infer_program_scope_from_state_or_query("UNKNOWN", "CSE_GEN", "what next?", False) == "CSE_GEN"
+
+
+def test_verifier_ignores_codes_the_student_asked_about():
+    state = {"message": "Is CSE999 a real course?", "final_answer": "CSE999 does not exist.", "user_context": {}}
+    assert verify_answer_node(state)["verification"]["passed"]

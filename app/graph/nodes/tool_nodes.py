@@ -190,8 +190,10 @@ def verify_answer_node(state: AdvisorState) -> dict[str, Any]:
     known_codes = set(advisor_tools.course_catalog())
     transcript = (state.get("user_context") or {}).get("transcript_structured") or []
     known_codes |= {str(r.get("course_code", "")).upper() for r in transcript if isinstance(r, dict)}
+    # A code the student typed is not invented by the model (e.g. "is CSE999 real?").
+    asked_about = {f"{p}{n}" for p, n in _COURSE_IN_TEXT_RE.findall(str(state.get("message") or "").upper())}
     mentioned = {f"{p}{n}" for p, n in _COURSE_IN_TEXT_RE.findall(answer)}
-    unknown_codes = sorted(code for code in mentioned if code not in known_codes)
+    unknown_codes = sorted(code for code in mentioned if code not in known_codes and code not in asked_about)
 
     issues = []
     if unknown_codes:

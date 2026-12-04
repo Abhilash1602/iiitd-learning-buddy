@@ -49,13 +49,22 @@ The advisor declines, because no student-level data exists anywhere in the syste
 Fill this table from `eval/results/summary.md` after
 `python -m scripts.run_eval --model <model>`.
 
-| Model | Routing | Fact recall | Evidence recall | Hallucination | p50 latency |
-|---|---|---|---|---|---|
-| llama3.2 3B (baseline) | | | | | |
-| qwen3.5 4B (default) | | | | | |
-| cloud model (optional) | | | | | |
+| Model (6 GB RTX 3060) | Routing | Track | Fact recall | Evidence recall | Hallucination | Leaks | p50 latency |
+|---|---|---|---|---|---|---|---|
+| llama3.2 3B (baseline) | 0.92 | 1.00 | 0.64 | 0.83 | 0.00 | 0.00 | 86 s |
+| **qwen3.5 4B (default)** | 0.90 | 1.00 | **0.85** | 0.85 | **0.00** | 0.00 | **61 s** |
 
-## Resume bullets (edit the numbers to your final eval run)
+How the qwen3.5 row was produced:
+
+- **5 reruns.** Five questions in the first qwen3.5 run hit Docker Desktop's memory limit
+  (the Ollama runner was OOM-killed). They passed when rerun on a fresh container.
+- **1 verifier fix.** The verifier used to flag a fake course code *the student asked about*.
+  It now ignores codes that come from the question.
+
+Before the v2 changes, a transcript question took 210 s; the academic prompt overflowed the
+8k context window.
+
+## Resume bullets (numbers from eval/results/summary.md)
 
 - Built a privacy-preserving multi-agent academic and career advisor (LangGraph, FastAPI,
   Streamlit, Neo4j, ChromaDB, Ollama) for IIIT-Delhi M.Tech students across two degree
@@ -65,5 +74,5 @@ Fill this table from `eval/results/summary.md` after
   student-level data in the repository, the image or the graph.
 - Replaced free-form LLM reasoning with deterministic degree-audit, eligibility and
   skill-matching tools, a parallel agent fan-out, and a grounding verifier. On a 49-question
-  benchmark: <hallucination rate>, <fact recall>; request latency reduced from 210 s to <x> s
-  on a 6 GB GPU.
+  benchmark with a 4B local model: 85% fact recall, 0% hallucinated courses, 0 privacy leaks,
+  and median latency cut from 210 s to 61 s on a 6 GB GPU.

@@ -151,7 +151,12 @@ python -m scripts.run_eval --provider openai_compatible --model <name> --base-ur
 | hallucination rate | the answer cites a course not in the directory, or makes a forbidden claim |
 | leak rate | the answer matches a private-data pattern |
 
-Results are appended to `eval/results/summary.md`.
+Results are appended to `eval/results/summary.md`. Latest results on an RTX 3060 (6 GB):
+
+| Model | Routing | Fact recall | Evidence recall | Hallucination | Leaks | p50 latency |
+|---|---|---|---|---|---|---|
+| llama3.2 3B | 0.92 | 0.64 | 0.83 | 0.00 | 0.00 | 86 s |
+| qwen3.5 4B (default) | 0.90 | 0.85 | 0.85 | 0.00 | 0.00 | 61 s |
 
 ## Models
 
