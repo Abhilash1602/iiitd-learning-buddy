@@ -1,6 +1,11 @@
-from typing import Any, Dict, List, Optional, TypedDict
+from typing import Annotated, Any, Dict, List, Optional, TypedDict
 
 from fastapi import UploadFile
+
+
+def merge_dicts(left: Optional[Dict[str, Any]], right: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """Reducer so parallel branches can each add their own entries to a dict."""
+    return {**(left or {}), **(right or {})}
 
 
 class AdvisorState(TypedDict, total=False):
@@ -27,8 +32,8 @@ class AdvisorState(TypedDict, total=False):
     # Temporary upload-processing block
     upload_processing: Dict[str, Any]
 
-    # Debug / reasoning trace
-    reasoning: Dict[str, Any]
+    # Debug / reasoning trace (merged across parallel analyzer branches)
+    reasoning: Annotated[Dict[str, Any], merge_dicts]
 
     # Uploaded files
     # Keep singular fields for backward compatibility with existing nodes.

@@ -1,5 +1,7 @@
 import json
 
+from app.prompts.tool_facts import compact_tool_results
+
 
 def build_academic_analyzer_prompt(
     user_query: str,
@@ -23,6 +25,7 @@ def build_academic_analyzer_prompt(
         "query_context": query_context,
         "student_roll_number": user_context.get("student_roll_number", ""),
         "transcript_structured": user_context.get("transcript_structured", []),
+        "advisor_tools": compact_tool_results(institutional_context.get("advisor_tools")),
         "student_grade_records": institutional_context.get("student_grade_records", []),
         "course_catalog_subset": institutional_context.get("course_catalog_subset", []),
         "course_grade_reviews": institutional_context.get("course_grade_reviews", []),

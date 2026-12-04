@@ -10,6 +10,7 @@ from app.prompts.academic_analyzer_prompt import build_academic_analyzer_prompt
 from app.prompts.final_analyzer_prompt import build_final_advisor_prompt
 from app.prompts.pathway_planner_prompt import build_pathway_planner_prompt
 from app.prompts.profile_analyzer_prompt import build_profile_career_analyzer_prompt
+from app.prompts.tool_facts import build_tool_facts_section, tool_company_rows, tool_project_rows
 from app.services.academic_rule_registry import enrich_academic_analysis_with_rule_context
 from app.services.json_utils import extract_json
 from app.services.llm_service import call_llm
@@ -4403,12 +4404,16 @@ def academic_analyzer_node(state: AdvisorState) -> AdvisorState:
             },
         }
 
+    tool_results = _ensure_dict(state.get("tool_results", {}))
     enriched_retrieved_context = {
         **retrieved_context,
         "graph_course_context": retrieved_context.get("graph_course_context", []),
         "graph_profile_context": retrieved_context.get("graph_profile_context", {}),
-        "graph_company_matches": retrieved_context.get("graph_company_matches", []),
-        "graph_project_matches": retrieved_context.get("graph_project_matches", []),
+        # Deterministic tool matches stand in when the graph has none (e.g. Neo4j off).
+        "graph_company_matches": retrieved_context.get("graph_company_matches", [])
+        or tool_company_rows(tool_results),
+        "graph_project_matches": retrieved_context.get("graph_project_matches", [])
+        or tool_project_rows(tool_results),
     }
 
     prompt = build_academic_analyzer_prompt(
@@ -4472,10 +4477,13 @@ def profile_career_analyzer_node(state: AdvisorState) -> AdvisorState:
     user_query = _ensure_string(state.get("message", ""))
     career_preference = state.get("career_preference", "Placement") or "Placement"
 
+    tool_results = _ensure_dict(state.get("tool_results", {}))
     enriched_institutional_context = {
         **institutional_context,
-        "graph_company_matches": retrieved_context.get("graph_company_matches", []),
-        "graph_project_matches": retrieved_context.get("graph_project_matches", []),
+        "graph_company_matches": retrieved_context.get("graph_company_matches", [])
+        or tool_company_rows(tool_results),
+        "graph_project_matches": retrieved_context.get("graph_project_matches", [])
+        or tool_project_rows(tool_results),
         "graph_profile_context": retrieved_context.get("graph_profile_context", {}),
     }
 
@@ -4667,12 +4675,16 @@ def final_advisor_synthesizer_node(state: AdvisorState) -> AdvisorState:
     user_query = _ensure_string(state.get("message", ""))
     career_preference = state.get("career_preference", "Placement") or "Placement"
 
+    tool_results = _ensure_dict(state.get("tool_results", {}))
     enriched_retrieved_context = {
         **retrieved_context,
         "graph_course_context": retrieved_context.get("graph_course_context", []),
         "graph_profile_context": retrieved_context.get("graph_profile_context", {}),
-        "graph_company_matches": retrieved_context.get("graph_company_matches", []),
-        "graph_project_matches": retrieved_context.get("graph_project_matches", []),
+        # Deterministic tool matches stand in when the graph has none (e.g. Neo4j off).
+        "graph_company_matches": retrieved_context.get("graph_company_matches", [])
+        or tool_company_rows(tool_results),
+        "graph_project_matches": retrieved_context.get("graph_project_matches", [])
+        or tool_project_rows(tool_results),
     }
 
     supported_company_names = _extract_supported_company_names(
@@ -4709,6 +4721,13 @@ def final_advisor_synthesizer_node(state: AdvisorState) -> AdvisorState:
         session_summary=session_summary,
         memory_context=memory_context,
     )
+    prompt += build_tool_facts_section(_ensure_dict(state.get("tool_results", {})))
+    verification_feedback = _ensure_string(_ensure_dict(state.get("verification", {})).get("feedback", ""))
+    if verification_feedback:
+        prompt += (
+            "\n\nYOUR PREVIOUS ANSWER FAILED VERIFICATION: "
+            f"{verification_feedback}\nWrite the answer again and fix these problems."
+        )
 
     llm_output = call_llm(
         prompt,
