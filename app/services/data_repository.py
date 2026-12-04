@@ -22,6 +22,7 @@ from app.services.data_normalizer import (
 from app.services import knowledge_pack
 from app.services.neo4j_service import neo4j_service
 from app.services.skill_normalizer import extract_skills
+from app.services.data_normalizer import has_word
 
 
 def _read_csv(filename: str) -> pd.DataFrame:
@@ -332,7 +333,7 @@ def _get_query_signal_skills(query_context: dict[str, Any]) -> list[str]:
 
     hints: list[str] = []
 
-    if "ai" in query_text or "artificial intelligence" in query_text:
+    if has_word(query_text, "ai") or "artificial intelligence" in query_text:
         hints.extend(["artificial intelligence", "machine learning"])
 
     if "machine learning" in query_text or re.search(r"\bml\b", query_text):
@@ -450,7 +451,7 @@ def _filter_projects_for_query(
     keywords: list[str] = []
     if "nlp" in query_text:
         keywords.extend(["nlp", "natural language processing", "text"])
-    if "ai" in query_text or "machine learning" in query_text or re.search(r"\bml\b", query_text):
+    if "machine learning" in query_text or re.search(r"\b(ai|ml)\b", query_text):
         keywords.extend(["ai", "machine learning", "ml", "deep learning"])
     if "research" in query_text:
         keywords.extend(["research"])

@@ -189,7 +189,7 @@ def build_course_cohort_stats(out: Path, k: int) -> list[dict]:
     for codes in by_student:
         pair_counts.update(combinations(codes, 2))
     pairs = [{"course_a": a, "course_b": b, "students_band": _band(n, k)}
-             for (a, b), n in pair_counts.most_common() if n >= k]
+             for (a, b), n in sorted(pair_counts.items(), key=lambda kv: (-kv[1], kv[0])) if n >= k]
     pd.DataFrame(pairs).to_csv(out / "course_coenrollment.csv", index=False)
 
     print(f"  cohort stats: {len(stats)} courses with >= {k} M.Tech students, {len(pairs)} co-enrolled pairs")
@@ -241,7 +241,7 @@ def build_placement_aggregates(out: Path, k: int, private_terms: list[str]) -> l
     profile_rows = []
     if len(placed_with_resume) >= k:
         profile_rows = [{"skill": skill, "share_of_placed_students": round(n / len(placed_with_resume), 1)}
-                        for skill, n in skill_counts.most_common() if n >= k]
+                        for skill, n in sorted(skill_counts.items(), key=lambda kv: (-kv[1], kv[0])) if n >= k]
     pd.DataFrame(profile_rows).to_csv(out / "placed_skill_profile.csv", index=False)
 
     # Skill prevalence per company, only for companies with >= k placed resumes.
@@ -250,11 +250,11 @@ def build_placement_aggregates(out: Path, k: int, private_terms: list[str]) -> l
     for _, row in placements.iterrows():
         if row.roll in skills_by_roll:
             rolls_by_company[row.company].add(row.roll)
-    for company, rolls in rolls_by_company.items():
+    for company, rolls in sorted(rolls_by_company.items()):
         if len(rolls) < k:
             continue
         counts = Counter(s for r in rolls for s in skills_by_roll[r])
-        for skill, n in counts.most_common():
+        for skill, n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])):
             if n >= k:
                 company_skill_rows.append({"company_name": company, "skill": skill,
                                            "share_of_placed_students": round(n / len(rolls), 1)})
@@ -281,7 +281,7 @@ def _public_names() -> set[str]:
         df = _read_csv(name)
         if column in df.columns:
             for cell in df[column]:
-                names.update(part.strip().lower() for part in re.split(r"[,;&/]|and", cell) if part.strip())
+                names.update(part.strip().lower() for part in re.split(r"[,;&/]|\band\b", cell) if part.strip())
                 names.add(cell.strip().lower())
     return names
 

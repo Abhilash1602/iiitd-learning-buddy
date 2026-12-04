@@ -12,6 +12,7 @@ except Exception:  # pragma: no cover - optional dependency
     faiss = None
 
 from app.services.document_chunker import document_chunker
+from app.services.data_normalizer import has_word
 
 
 def _normalize_text(value: Any) -> str:
@@ -231,7 +232,7 @@ class CourseFaissRetriever:
 
         query_lower = _normalize_text(query).lower()
         if (
-            "ai" in query_lower
+            has_word(query_lower, "ai")
             or "machine learning" in query_lower
             or "ml" in query_lower
         ) and any(

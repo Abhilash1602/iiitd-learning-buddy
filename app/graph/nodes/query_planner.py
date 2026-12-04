@@ -10,6 +10,7 @@ from app.graph.state import AdvisorState
 from app.prompts.query_planner_prompt import build_query_planner_prompt
 from app.services.json_utils import extract_json
 from app.services.llm_service import call_llm
+from app.services.data_normalizer import has_word
 
 
 INTENT_ALIASES = {
@@ -474,7 +475,7 @@ def _query_flags(user_query: str) -> Dict[str, bool]:
         "internship": "internship" in query,
         "ta_policy": (
             (
-                "ta" in query
+                has_word(query, "ta")
                 and any(
                     word in query
                     for word in ["policy", "attendance", "stipend", "warning"]
@@ -571,7 +572,7 @@ def _infer_program_scope_from_state_or_query(
         return "CSE_AI"
 
     specialization_lower = (specialization or "").strip().lower()
-    if "ai" in specialization_lower:
+    if has_word(specialization_lower, "ai"):
         return "CSE_AI"
     if "general" in specialization_lower:
         return "CSE_GEN"
@@ -803,7 +804,7 @@ def _apply_deterministic_reconciliation(
 
         if (
             "general" in query_lower
-            and ("ai specialization" in query_lower or "ai" in query_lower)
+            and ("ai specialization" in query_lower or has_word(query_lower, "ai"))
         ) or " vs " in query_lower:
             payload["comparison_mode"] = "gen_vs_ai"
 

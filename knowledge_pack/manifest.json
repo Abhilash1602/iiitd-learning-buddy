@@ -1,6 +1,6 @@
 {
   "pack_version": "1.0",
-  "built_at": "2026-12-04T09:03:48+00:00",
+  "built_at": "2026-12-04T09:14:47+00:00",
   "k_anonymity": 5,
   "privacy": "No student-level rows. Tier B groups smaller than k are suppressed.",
   "files": [
@@ -80,7 +80,7 @@
       "file": "course_coenrollment.csv",
       "tier": "B",
       "description": "Course pairs taken together by at least 5 students.",
-      "sha256": "43240ebb8dabf3279856f4193fa56aee881251ad8e705b9909f0acb77d5ea133"
+      "sha256": "a4bf8f3c7229dc41066bcff86cf91e6546304e84b90e15b900e4eec05d5a27aa"
     },
     {
       "file": "company_placement_stats.csv",
@@ -92,13 +92,13 @@
       "file": "placed_skill_profile.csv",
       "tier": "B",
       "description": "Share of placed students listing each skill (skills held by >= 5).",
-      "sha256": "ccc0062c7a145b1e863e60ac50674e24a0ff55ebd49c5375e08314ad01e43f9c"
+      "sha256": "812fcb76ebcfa7d4bedf5fd6351f138a474757617394f29706e1d1145de75718"
     },
     {
       "file": "company_skill_signals.csv",
       "tier": "B",
       "description": "Skill shares per company, companies and skills with >= 5 students only.",
-      "sha256": "989e6f9dda023a22373fe06c8bc96d38c63fd9615f65a58027ba31f2aebb5c77"
+      "sha256": "49b543973ac6366c0d0e7a68fe9fb6938788011cd6a4ebea97a7541e26beca22"
     }
   ]
 }

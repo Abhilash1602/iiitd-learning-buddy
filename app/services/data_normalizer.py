@@ -204,3 +204,8 @@ def extract_numeric_ctc(value: Any) -> float | None:
         return number * 100.0
 
     return number
+
+
+def has_word(text: Any, word: str) -> bool:
+    """Whole-word, case-insensitive match ("ai" matches "AI track", not "explain")."""
+    return re.search(rf"(?<![a-z0-9]){re.escape(word.lower())}(?![a-z0-9])", str(text or "").lower()) is not None

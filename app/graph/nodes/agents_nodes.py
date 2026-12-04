@@ -14,6 +14,7 @@ from app.services.academic_rule_registry import enrich_academic_analysis_with_ru
 from app.services.json_utils import extract_json
 from app.services.llm_service import call_llm
 from app.services.neo4j_service import neo4j_service
+from app.services.data_normalizer import has_word
 
 
 META_RESPONSE_PATTERNS = [
@@ -992,7 +993,7 @@ def _query_requests_track_comparison(
     if _ensure_string(query_context.get("comparison_mode")) == "gen_vs_ai":
         return True
     return (
-        ("general" in query_lower and ("ai specialization" in query_lower or "ai" in query_lower))
+        ("general" in query_lower and ("ai specialization" in query_lower or has_word(query_lower, "ai")))
         or " vs " in query_lower
     )
 
@@ -2063,7 +2064,7 @@ def _infer_query_interests(query_context: Dict[str, Any], user_query: str) -> Li
     query = _ensure_string(user_query).lower()
     interests: List[str] = []
 
-    if "ai" in query or "artificial intelligence" in query:
+    if has_word(query, "ai") or "artificial intelligence" in query:
         interests.append("Artificial Intelligence")
     if "ml" in query or "machine learning" in query:
         interests.append("Machine Learning")
@@ -2089,12 +2090,12 @@ def _infer_primary_direction(
     intent = _ensure_string(query_context.get("intent", ""))
 
     if "placement" in query or "company" in query or intent == "career_query":
-        if "ai" in query or query_context.get("program_scope") == "CSE_AI":
+        if has_word(query, "ai") or query_context.get("program_scope") == "CSE_AI":
             return "AI placements"
         return "Placement track"
 
     if intent == "pathway_query":
-        if "research" in query and ("ai" in query or "nlp" in query):
+        if "research" in query and (has_word(query, "ai") or "nlp" in query):
             return "AI research-oriented path"
         return "Academic and career pathway planning"
 
@@ -3933,7 +3934,7 @@ def _extract_role_targets(
         return targets[:3]
 
     query = _ensure_string(user_query).lower()
-    if "ai" in query or "artificial intelligence" in query:
+    if has_word(query, "ai") or "artificial intelligence" in query:
         return [
             "AI engineer roles",
             "machine learning engineer roles",
@@ -3989,7 +3990,7 @@ def _extract_action_items(
         return actions[:3]
 
     query = _ensure_string(user_query).lower()
-    if "ai" in query or "artificial intelligence" in query:
+    if has_word(query, "ai") or "artificial intelligence" in query:
         return [
             "Build 1 to 2 strong AI projects with measurable results and clear writeups.",
             "Prepare for coding interviews along with ML fundamentals and model-evaluation basics.",
