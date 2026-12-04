@@ -11,6 +11,7 @@ from app.prompts.final_analyzer_prompt import build_final_advisor_prompt
 from app.prompts.pathway_planner_prompt import build_pathway_planner_prompt
 from app.prompts.profile_analyzer_prompt import build_profile_career_analyzer_prompt
 from app.prompts.tool_answers import build_tool_academic_answer, drop_completed_courses
+from app.prompts.tool_answers import completed_codes as completed_codes_with_aliases
 from app.prompts.tool_facts import build_tool_facts_section, tool_company_rows, tool_project_rows
 from app.services.academic_rule_registry import enrich_academic_analysis_with_rule_context
 from app.services.json_utils import extract_json
@@ -381,7 +382,10 @@ def _extract_known_completed_course_codes(
         if course_code:
             completed_codes.add(course_code)
 
-    return completed_codes
+    # Cross-listed aliases (CSE543 == ECE563 ...) count as completed too.
+    return completed_codes | completed_codes_with_aliases(
+        [{"course_code": code} for code in completed_codes]
+    )
 
 
 def _collect_pathway_company_signal_text(
@@ -589,6 +593,8 @@ def _select_relevant_pathway_courses(
         course_code = _ensure_string(course_dict.get("course_code")).upper()
         if not course_code or course_code in seen_course_codes:
             continue
+        if course_code in completed_course_codes:
+            continue  # never plan a course the student has already passed
 
         score = _score_pathway_course(
             course=course_dict,

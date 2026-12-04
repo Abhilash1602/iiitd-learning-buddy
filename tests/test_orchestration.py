@@ -105,3 +105,14 @@ def test_graph_runs_analyzers_in_parallel_and_merges(monkeypatch):
     assert "tool_results" in final
     assert calls.count("final_advisor_synthesizer_node") == 1
     assert "pathway_planner_node" not in calls
+
+
+def test_track_named_in_question_overrides_selection():
+    from app.graph.nodes.query_planner import _infer_program_scope_from_state_or_query
+
+    state = {"specialization": "CSE_GEN", "message": "What are the AI specialization requirements?"}
+    assert resolve_program_scope(state) == "CSE_AI"
+    assert resolve_program_scope({"specialization": "CSE_AI", "message": "what next?"}) == "CSE_AI"
+    # UI sends scope codes; "cse_ai" must not be treated as General
+    assert _infer_program_scope_from_state_or_query("UNKNOWN", "CSE_AI", "what next?", False) == "CSE_AI"
+    assert _infer_program_scope_from_state_or_query("UNKNOWN", "CSE_GEN", "what next?", False) == "CSE_GEN"

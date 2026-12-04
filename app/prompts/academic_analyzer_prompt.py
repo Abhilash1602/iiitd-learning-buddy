@@ -177,8 +177,8 @@ Analyze the student's academic situation using the prepared context and produce 
 
 You may use:
 - uploaded transcript data
-- Neo4j student-grade history
-- Neo4j course catalog and course statistics
+- the deterministic degree audit and course recommendations in `advisor_tools` (authoritative)
+- the course catalog and aggregate (k-anonymous) grade statistics
 - regulation retrieval evidence
 - recent chat and session summary only for continuity
 
@@ -194,7 +194,8 @@ Core reasoning responsibilities:
    - thesis vs capstone direction
    - internship eligibility
    - TA-related constraints
-   - AI specialization bucket planning
+   - core/elective bucket planning for the student's own track (`query_context.program_scope`:
+     CSE_GEN = M.Tech CSE General, CSE_AI = AI specialization); never apply the other track's rules
    - higher-CGPA / lower-risk course choice using available grade evidence
 
 Important rules:

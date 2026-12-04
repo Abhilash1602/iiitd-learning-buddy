@@ -571,13 +571,11 @@ def _infer_program_scope_from_state_or_query(
     if mentions_ai and not mentions_general:
         return "CSE_AI"
 
-    specialization_lower = (specialization or "").strip().lower()
-    if has_word(specialization_lower, "ai"):
-        return "CSE_AI"
-    if "general" in specialization_lower:
-        return "CSE_GEN"
-    if "cse" in specialization_lower and current_scope == "UNKNOWN":
-        return "CSE_GEN"
+    from app.graph.nodes.tool_nodes import scope_from_specialization
+
+    selected_scope = scope_from_specialization(specialization)
+    if selected_scope:
+        return selected_scope
 
     if current_scope == "MTECH_RESEARCH_CSE":
         if not any(

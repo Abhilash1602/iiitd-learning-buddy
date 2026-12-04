@@ -22,7 +22,7 @@ PROGRAM_DEFINITIONS: List[Dict[str, Any]] = [
         "program_code": "MTECH_CSE_GEN",
         "program_name": "M.Tech CSE General",
         "fallback_program_scope": None,
-        "track_options": ["thesis", "capstone", "scholarly_paper"],
+        "track_options": ["thesis", "scholarly_paper", "coursework"],
     },
     {
         "program_scope": "CSE_AI",

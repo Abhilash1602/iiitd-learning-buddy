@@ -5,6 +5,7 @@ from typing import Any
 from neo4j import GraphDatabase
 
 from app.core.config import settings
+from app.services.data_normalizer import has_word
 
 logger = logging.getLogger(__name__)
 
@@ -551,6 +552,9 @@ class Neo4jAdvisorService:
 
         course_rows = self._run_query(course_query)
         project_rows = self._run_query(project_query)
+        if not course_rows:  # Neo4j off or empty: same shape from the knowledge pack
+            course_rows, fallback_projects = _pack_pathway_rows(normalized_program_scope)
+            project_rows = project_rows or fallback_projects
 
         def normalize_term(term_value: Any) -> str | None:
             normalized = str(term_value or "").strip().lower()
@@ -584,7 +588,7 @@ class Neo4jAdvisorService:
             )
             if "thesis" in combined:
                 return "thesis"
-            if "capstone" in combined or "ip" in combined:
+            if "capstone" in combined or has_word(combined, "ip"):
                 return "capstone"
             return "project"
 
@@ -624,8 +628,19 @@ class Neo4jAdvisorService:
                 }
             )
 
+        # Courses that count toward this track's requirement buckets come first,
+        # so the 28-course window is about the student's own programme.
+        from app.services.advisor_tools import bucket_membership
+
+        track_codes: set[str] = set()
+        if normalized_program_scope in {"CSE_GEN", "CSE_AI"}:
+            for codes in bucket_membership(normalized_program_scope).values():
+                track_codes.update(codes)
+
         courses.sort(
             key=lambda row: (
+                row.get("course_code", "") not in track_codes,
+                not str(row.get("course_code", "")).startswith(("CSE", "ECE", "DES", "MTH")),
                 term_sort_key(row.get("term")),
                 row.get("course_code", ""),
                 row.get("name", ""),
@@ -661,10 +676,13 @@ class Neo4jAdvisorService:
             "target_mode": normalized_target_mode,
             "milestone_templates": {
                 "program_start": "M.Tech CSE Start",
-                "program_tracks": [
-                    "CSE General",
-                    "AI Specialization",
-                ],
+                "program_tracks": (
+                    ["AI Specialization", "CSE General (fallback)"]
+                    if normalized_program_scope == "CSE_AI"
+                    else ["CSE General"]
+                    if normalized_program_scope == "CSE_GEN"
+                    else ["CSE General", "AI Specialization"]
+                ),
                 "placement_goal": "Placement Goal",
                 "research_goal": "Research Goal",
             },
@@ -712,6 +730,47 @@ class Neo4jAdvisorService:
             context_parts.append(f"- Placement Outcomes: {', '.join(companies)}")
 
         return "\n".join(context_parts)
+
+
+def _pack_pathway_rows(program_scope: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Pathway course/project rows built from the knowledge pack instead of Neo4j."""
+    from app.services import advisor_tools, knowledge_pack
+
+    bucket_of: dict[str, str] = {}
+    if program_scope in {"CSE_GEN", "CSE_AI"}:
+        for bucket, codes in advisor_tools.bucket_membership(program_scope).items():
+            for code in codes:
+                bucket_of.setdefault(code, bucket)
+
+    course_rows = []
+    for code, course in advisor_tools.course_catalog().items():
+        if code != course["course_code"]:
+            continue  # cross-listed alias
+        pg_codes = [c for c in course["all_codes"] if advisor_tools._level(c) >= 500]
+        if not pg_codes:
+            continue  # postgraduate courses only
+        course_rows.append({
+            "course_code": next((c for c in pg_codes if c.startswith("CSE")), pg_codes[0]),
+            "course_name": course["course_name"],
+            "term": "/".join(course["terms"]),
+            "credits": course["credits"],
+            "prerequisite_course_codes": course["prerequisite_codes"],
+            "category_hint": next((bucket_of[c] for c in course["all_codes"] if c in bucket_of), ""),
+        })
+
+    project_rows = []
+    try:
+        for _, row in knowledge_pack.read_csv("project_list.csv").iterrows():
+            title = str(row.get("Project Title", "") or "").strip()
+            if title:
+                project_rows.append({
+                    "title": title,
+                    "project_type": str(row.get("Project Type", "") or "").strip(),
+                    "required_course_codes": advisor_tools.expand_course_codes(row.get("Prequisite Course", "")),
+                })
+    except Exception as error:
+        logger.warning("Project list unavailable for pathway fallback: %s", error)
+    return course_rows, project_rows
 
 
 neo4j_service = Neo4jAdvisorService()

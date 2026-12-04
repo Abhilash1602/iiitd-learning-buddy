@@ -27,15 +27,41 @@ _SPECIALIZATION_ALIASES = {
 }
 
 
-def resolve_program_scope(state: AdvisorState) -> str:
-    """Track to advise for: explicit UI choice > planner > transcript programme > default."""
-    specialization = str(state.get("specialization") or "").strip()
-    if specialization in SPECIALIZATIONS:
-        return specialization
-    lowered = specialization.lower()
+def scope_from_specialization(specialization: str | None) -> str | None:
+    """Map a UI/API specialization value ("CSE_AI", "AI Specialization", "General", ...) to a scope."""
+    value = str(specialization or "").strip()
+    if value.upper() in SPECIALIZATIONS:
+        return value.upper()
+    lowered = value.lower().replace("_", " ")
     for scope, aliases in _SPECIALIZATION_ALIASES.items():
-        if any(lowered == alias or has_word(lowered, alias) for alias in aliases):
+        if any(lowered == alias.replace("_", " ") or has_word(lowered, alias.replace("_", " ")) for alias in aliases):
             return scope
+    return None
+
+
+_QUERY_TRACK_PHRASES = {
+    "CSE_GEN": ("cse general", "m.tech cse general", "mtech cse general", "general track", "general regulation",
+                "general specialization", "general specialisation"),
+    "CSE_AI": ("ai specialization", "ai specialisation", "cse ai", "m.tech cse ai", "mtech cse ai", "ai track",
+               "cs & ai", "cse (ai)"),
+}
+
+
+def scope_mentioned_in_query(text: str | None) -> str | None:
+    """A track the question itself is about ("what are the AI specialization rules?")."""
+    lowered = str(text or "").lower()
+    found = [scope for scope, phrases in _QUERY_TRACK_PHRASES.items() if any(p in lowered for p in phrases)]
+    return found[0] if len(found) == 1 else None
+
+
+def resolve_program_scope(state: AdvisorState) -> str:
+    """Track to advise for: track named in the question > UI choice > planner > transcript > default."""
+    mentioned = scope_mentioned_in_query(state.get("message"))
+    if mentioned:
+        return mentioned
+    explicit = scope_from_specialization(state.get("specialization"))
+    if explicit:
+        return explicit
     planner_scope = str((state.get("query_context") or {}).get("program_scope") or "")
     if planner_scope in SPECIALIZATIONS:
         return planner_scope
