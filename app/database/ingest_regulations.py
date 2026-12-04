@@ -12,6 +12,7 @@ from app.services.document_extractor import (
     extract_pdf_text_with_ocr,
     is_text_bad,
 )
+from app.services.data_normalizer import has_word
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_REGULATION_DIR = PROJECT_ROOT / "data" / "raw" / "regulations"
@@ -109,7 +110,7 @@ def _infer_regulation_metadata(filename: str) -> Dict[str, Any]:
             }
 
     # Fallback heuristic if exact registry match is not found.
-    if "ai" in normalized and "regulation" in normalized:
+    if has_word(normalized, "ai") and "regulation" in normalized:
         return {
             "doc_type": "regulation",
             "label": "Unknown AI Regulation",
@@ -129,7 +130,7 @@ def _infer_regulation_metadata(filename: str) -> Dict[str, Any]:
             "is_preloaded": True,
         }
 
-    if "ta" in normalized and "policy" in normalized:
+    if has_word(normalized, "ta") and "policy" in normalized:
         return {
             "doc_type": "regulation",
             "label": "Unknown TA Policy",

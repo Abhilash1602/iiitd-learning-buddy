@@ -1,0 +1,13 @@
+# Allowlist: only what the image needs. Private data (data/, chroma_db/, neo4j_data/,
+# models/, .env, session databases, eval results) can never enter the build context.
+*
+!Dockerfile
+!requirements.txt
+!app/
+!scripts/
+!knowledge_pack/
+!eval/questions.jsonl
+!eval/fixtures/
+!.streamlit/
+**/__pycache__
+**/*.pyc*

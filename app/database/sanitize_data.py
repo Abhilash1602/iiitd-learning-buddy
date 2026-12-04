@@ -1,24 +1,23 @@
 from pathlib import Path
-import hashlib
-import pandas as pd
 from typing import Optional
 
+import pandas as pd
+from dotenv import load_dotenv
 
-def hash_rollno(rollno: object, salt: str = "iiitd_secure_salt_2026") -> Optional[object]:
-    """Return pseudonymous ID for a roll number using SHA-256.
+from app.services.data_normalizer import hash_student_id
 
-    - If rollno is missing/NaN/empty, returns it unchanged.
-    - Otherwise returns 'Student_<FIRST8HEX>' (uppercase).
+
+def hash_rollno(rollno: object, salt: Optional[str] = None) -> Optional[object]:
+    """Return the shared pseudonymous id for a roll number.
+
+    Missing values are returned unchanged. The salt comes from SECRET_SALT in .env.
     """
     try:
         if pd.isna(rollno) or not str(rollno).strip():
             return rollno
     except Exception:
         return rollno
-
-    raw = f"{str(rollno).strip().upper()}_{salt}"
-    h = hashlib.sha256(raw.encode()).hexdigest()
-    return f"Student_{h[:8].upper()}"
+    return hash_student_id(rollno, salt)
 
 
 def _ensure_parent(path: Path) -> None:
@@ -54,6 +53,7 @@ def sanitize_file(input_path: Path, output_path: Path, hash_cols: list[str], dro
 
 def main() -> None:
     root = Path(__file__).resolve().parents[2]
+    load_dotenv(root / ".env")
     processed = root / "data" / "processed"
     sanitized = root / "data" / "sanitized"
     sanitized.mkdir(parents=True, exist_ok=True)

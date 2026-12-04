@@ -7,10 +7,10 @@ from app.services.chromadb_store import chroma_regulation_store
 from app.services.document_chunker import document_chunker
 
 
+from app.services.knowledge_pack import pack_path
+
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-REGULATION_CORPUS_PATH = (
-    PROJECT_ROOT / "data" / "processed" / "regulation_chunk_corpus.json"
-)
+REGULATION_CORPUS_PATH = pack_path("regulation_chunk_corpus.json")
 
 
 def _normalize_string_list(values: Optional[List[Any]]) -> List[str]:

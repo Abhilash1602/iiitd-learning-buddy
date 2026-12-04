@@ -1,6 +1,11 @@
-from typing import Any, Dict, List, Optional, TypedDict
+from typing import Annotated, Any, Dict, List, Optional, TypedDict
 
 from fastapi import UploadFile
+
+
+def merge_dicts(left: Optional[Dict[str, Any]], right: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """Reducer so parallel branches can each add their own entries to a dict."""
+    return {**(left or {}), **(right or {})}
 
 
 class AdvisorState(TypedDict, total=False):
@@ -27,8 +32,8 @@ class AdvisorState(TypedDict, total=False):
     # Temporary upload-processing block
     upload_processing: Dict[str, Any]
 
-    # Debug / reasoning trace
-    reasoning: Dict[str, Any]
+    # Debug / reasoning trace (merged across parallel analyzer branches)
+    reasoning: Annotated[Dict[str, Any], merge_dicts]
 
     # Uploaded files
     # Keep singular fields for backward compatibility with existing nodes.
@@ -48,6 +53,9 @@ class AdvisorState(TypedDict, total=False):
     # Structured data extracted from uploads
     resume_structured_data: Dict[str, Any]
     transcript_structured_data: List[Dict[str, Any]]
+
+    # Transcript metadata (programme/track, CGPA) detected by the parser
+    transcript_meta: Dict[str, Any]
 
     # Per-file extracted source payloads
     transcript_sources: List[Dict[str, Any]]
@@ -74,6 +82,16 @@ class AdvisorState(TypedDict, total=False):
     pathway_analysis: Dict[str, Any]
     pathway_graph: Dict[str, Any]
     final_response_context: Dict[str, Any]
+
+    # Deterministic advisor tools (eligibility, buckets, recommendations, matches)
+    tool_results: Dict[str, Any]
+
+    # Grounding verification of the final answer
+    verification: Dict[str, Any]
+    citations: List[Dict[str, Any]]
+
+    # Planner shortcut copy of query_context["intent"]
+    intent: str
 
     # Final response
     final_answer: str

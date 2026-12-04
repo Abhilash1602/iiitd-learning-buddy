@@ -4,17 +4,21 @@ import os
 import chromadb
 from chromadb.config import Settings
 
+from app.core.config import settings
 from app.services.document_chunker import document_chunker
+from app.services.embeddings import embedding_signature
 
 
 class ChromaRegulationStore:
     def __init__(
         self,
-        persist_path: str = "./chroma_db",
+        persist_path: str | None = None,
         collection_name: str = "regulations",
     ):
-        self.persist_path = persist_path
-        self.collection_name = collection_name
+        self.persist_path = str(persist_path or settings.CHROMA_DIR)
+        # One collection per embedding model: vectors of different models never mix.
+        signature = embedding_signature()
+        self.collection_name = f"{collection_name}__{signature}" if signature else collection_name
 
         self.client = None
         self.collection = None

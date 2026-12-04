@@ -17,7 +17,6 @@ Placement ingestion:
 
 from __future__ import annotations
 
-import hashlib
 import os
 import re
 from pathlib import Path
@@ -26,6 +25,8 @@ from typing import Iterable, List
 import pandas as pd
 from dotenv import load_dotenv
 from neo4j import GraphDatabase
+
+from app.services.data_normalizer import hash_student_id
 
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
@@ -51,9 +52,8 @@ def is_missing(value: object) -> bool:
 
 
 def hash_roll_number(roll_number: str, secret_salt: str) -> str:
-    """Hash roll number + secret salt with SHA-256 (consistent Student identity)."""
-    payload = f"{roll_number.strip().upper()}{secret_salt}"
-    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+    """Delegate to the shared hashing scheme in app.services.data_normalizer."""
+    return hash_student_id(roll_number, secret_salt)
 
 
 def split_csv_values(value: object, delimiter: str = ",") -> List[str]:

@@ -1,0 +1,34 @@
+Course Name,Course Code,Course Acronym,Semester,Requirement Type,Offered By
+Artificial Intelligence (Sec A),CSE643,AI,Monsoon,MANDATORY - Core AI,CSE
+Artificial Intelligence (Sec B),CSE643,AI,Monsoon,MANDATORY - Core AI,CSE
+Machine Learning,CSE543/ECE563,ML,Monsoon,MANDATORY - Machine Learning Option 1,CSE/ECE
+Machine Learning,CSE543/ECE563,ML,Winter,MANDATORY - Machine Learning Option 1,CSE/ECE
+Statistical Machine Learning,CSE342/ECE356/CSE542/ECE556,SML,Winter,MANDATORY - Machine Learning Option 2,CSE/ECE
+Introduction to Graduate Algorithms,CSE525,GA,Monsoon,MANDATORY - Algorithms Option 1,CSE
+Modern Algorithm Design,CSE319/CSE519,MAD,Monsoon,MANDATORY - Algorithms Option 2,CSE
+Deep Learning,CSE641/ECE553,DL,Winter,CORE ELECTIVE,CSE/ECE
+Natural Language Processing,CSE556,NLP,Winter,CORE/GENERAL ELECTIVE,CSE
+Robot Intelligence,CSE588,RI,Monsoon,CORE ELECTIVE,CSE
+Large Deep Learning Systems,CSE589,LDLS,Monsoon,CORE ELECTIVE,CSE
+Data Science,CSE558,DSc,Monsoon,GENERAL ELECTIVE,CSE
+Large Language Models,CSE665,LLM,Monsoon,CORE ELECTIVE,CSE
+Distributed and Federated Machine Learning,CSE665A,DFML,Monsoon,CORE ELECTIVE,CSE
+Robotics,CSE633/ECE670,IRob,Monsoon,Regular AI Elective,CSE/ECE
+Bayesian Machine Learning,ECE551/CSE515,BML,Monsoon,CORE ELECTIVE,ECE/CSE
+Advances in Deep Learning,ECE677/CSE677,ADL,Monsoon,Regular AI Elective,ECE/CSE
+Advances in Machine Learning,CSE642,AML,Winter,Core Elective,CSE
+Multi-Agent Systems,CSE531,MAS,Monsoon/Winter,Core Elective,CSE
+Probabilistic Graphical Models,CSE561,PGM,Winter,Core Elective,CSE
+Reinforcement Learning,CSE564,RL,Monsoon,Core Elective,CSE/ECE
+Statistical Machine Learning,CSE542,SML,Winter,Core Elective,CSE/ECE
+Theories of Deep Learning ,CSE516,TDL,Winter,Core Elective,CSE/ECE
+Advanced Computer Vision,CSE562,ACV,Monsoon,Regular AI Elective,CSE
+Advanced Biometrics,CSE541,BIOM,Winter,Regular AI Elective,CSE
+Comptuer Vision,CSE544,CV,Winter,Regular AI Elective,CSE/ECE
+Data Mining,CSE506,DMG,Monsoon,Regular AI Elective,CSE
+Information Retrieval,CSE508,IR,Winter,Regular AI Elective,CSE
+Linear Optimization,CSE597,LO,Winter,Regular AI Elective,CSE/MTH
+Speech Recognition and Understanding,ECE557,SRU,Winter,Regular AI Elective,ECE
+Probability and Random Processes,ECE501,PRP,Monsoon,Regular AI Elective,ECE
+Object Oriented Programming and Design,CSE600/ECE600/ECE600A,OOPD,Monsoon,MANDATORY-Genaral MTech,CSE/ECE
+Research Methods,ENG599s,RM,Winter,MANDATORY-Genaral MTech,CSE/ENG

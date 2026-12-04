@@ -1,5 +1,7 @@
 import json
 
+from app.prompts.tool_facts import compact_tool_results
+
 
 def build_profile_career_analyzer_prompt(
     user_query: str,
@@ -38,6 +40,7 @@ def build_profile_career_analyzer_prompt(
             "transcript_available": bool(user_context.get("transcript_structured")),
             "resume_structured": user_context.get("resume_structured", {}),
         },
+        "advisor_tools": compact_tool_results(institutional_context.get("advisor_tools")),
         "institutional_context_summary": {
             "student_resume_record": institutional_context.get(
                 "student_resume_record", {}

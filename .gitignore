@@ -1,12 +1,33 @@
+# Python / environments
 venv/
+.venv/
 __pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets
 .env
+.env.*
+!.env.example
 
-neo4j_data/
-
+# ---- Private IIITD data: never commit (see docs/PRIVACY.md) ----
 data/raw/*
 !data/raw/.gitkeep
-
 data/processed/*
 !data/processed/.gitkeep
+data/sanitized/
+data/memory/
+data/uploads/
 
+# Generated stores built from data (rebuilt by the init service)
+chroma_db/
+neo4j_data/
+models/*.pth
+*.pt
+
+# Knowledge pack build output is reviewed before commit; scratch builds are ignored
+knowledge_pack_build_tmp/
+
+# Eval runs (per-question answers); summary.md is kept
+eval/results/*
+!eval/results/summary.md

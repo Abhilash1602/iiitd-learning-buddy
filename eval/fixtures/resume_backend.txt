@@ -1,0 +1,8 @@
+SYNTHETIC CANDIDATE (fictional profile for evaluation)
+Education: M.Tech CSE, CGPA 7.4. B.E. Computer Engineering, CGPA 7.8. Class XII: 76%. Class X: 82%.
+Skills: Java, Spring Boot, C++, data structures, algorithms, SQL, PostgreSQL, Linux, REST APIs, Kubernetes
+Projects:
+- Distributed key-value store with Raft replication (Go)
+- REST API for a food delivery app (Java, Spring Boot, PostgreSQL)
+Experience: Software engineer for two years at a services company (Java backend development).
+Interests: distributed systems, cloud computing, backend engineering

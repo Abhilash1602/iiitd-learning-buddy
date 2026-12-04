@@ -1,11 +1,103 @@
-services:
-  neo4j:
-    image: neo4j:community
-    ports:
-      - "7474:7474"
-      - "7687:7687"
-    environment:
-      - NEO4J_AUTH=none
-    volumes:
-      - ./neo4j_data:/data
+# IIITD M.Tech Pathway Advisor
+#
+#   cp .env.example .env              # then set NEO4J_PASSWORD (and a cloud key if you want one)
+#   docker compose --profile gpu up   # NVIDIA GPU (needs the NVIDIA Container Toolkit / WSL2 on Windows)
+#   docker compose --profile cpu up   # no GPU: slower, same features
+#
+# Open http://localhost:8501. The first start pulls the models (a few GB); watch `docker compose logs -f init`.
 
+x-advisor: &advisor
+  build: .
+  image: iiitd-pathway-advisor:latest
+  env_file:
+    - path: .env
+      required: false
+  environment: &advisor-env
+    OLLAMA_BASE_URL: http://ollama:11434
+    EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-ollama}
+    EMBEDDING_MODEL: ${EMBEDDING_MODEL:-embeddinggemma}
+    NEO4J_ENABLED: ${NEO4J_ENABLED:-true}
+    NEO4J_URI: bolt://neo4j:7687
+    NEO4J_USER: neo4j
+    NEO4J_PASSWORD: ${NEO4J_PASSWORD:-change-me-please}
+    KNOWLEDGE_PACK_DIR: /app/knowledge_pack
+    CHROMA_DIR: /data/chroma
+    SESSION_DB_PATH: /data/sessions/session_memory.db
+  volumes:
+    - advisor_data:/data
+
+services:
+  ollama-gpu:
+    image: ollama/ollama:latest
+    profiles: ["gpu"]
+    networks:
+      default:
+        aliases: [ollama]
+    volumes:
+      - ollama_models:/root/.ollama
+    environment:
+      OLLAMA_KEEP_ALIVE: 30m
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: unless-stopped
+
+  ollama-cpu:
+    image: ollama/ollama:latest
+    profiles: ["cpu"]
+    networks:
+      default:
+        aliases: [ollama]
+    volumes:
+      - ollama_models:/root/.ollama
+    environment:
+      OLLAMA_KEEP_ALIVE: 30m
+    restart: unless-stopped
+
+  neo4j:
+    image: neo4j:5-community
+    environment:
+      NEO4J_AUTH: neo4j/${NEO4J_PASSWORD:-change-me-please}
+      NEO4J_server_memory_heap_max__size: 512m
+    volumes:
+      - neo4j_data:/data
+    ports:
+      - "127.0.0.1:7474:7474"   # browser UI, local machine only
+    restart: unless-stopped
+
+  init:
+    <<: *advisor
+    command: ["python", "-m", "scripts.init_services"]
+    depends_on: [neo4j]
+    restart: "no"
+
+  backend:
+    <<: *advisor
+    depends_on: [neo4j]
+    ports:
+      - "127.0.0.1:8000:8000"
+    restart: unless-stopped
+
+  ui:
+    <<: *advisor
+    command: ["streamlit", "run", "app/main.py", "--server.port", "8501", "--server.address", "0.0.0.0"]
+    environment:
+      <<: *advisor-env
+      BACKEND_URL: http://backend:8000
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "8501:8501"
+    healthcheck:
+      disable: true
+    restart: unless-stopped
+
+volumes:
+  advisor_data:
+  neo4j_data:
+  ollama_models:

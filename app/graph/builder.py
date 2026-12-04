@@ -1,30 +1,62 @@
+"""LangGraph wiring for the advisor.
+
+START
+ -> ingest_user_request -> load_session_memory -> [summarize_session_memory]
+ -> process_optional_uploads -> store_or_update_uploaded_data
+ -> query_planner -> load_relevant_context_based_on_intent -> normalize_and_prepare_context
+ -> run_advisor_tools                      (deterministic audit / recommendations / matching)
+ -> [retrieve_regulation_context]          (if the plan needs regulation evidence)
+ -> analysis_fanout ==> academic_analyzer  || profile_career_analyzer   (run in parallel)
+ -> analysis_join -> [pathway_planner] -> final_advisor_synthesizer
+ -> verify_answer -> (retry synthesizer once if it cited unknown courses) -> END
+"""
+
+from functools import wraps
+from typing import Any, Callable
+
 from langgraph.graph import END, START, StateGraph
-
-from app.graph.state import AdvisorState
-
-from app.graph.nodes.system_nodes import (
-    ingest_user_request_node,
-    load_session_memory_node,
-    summarize_session_memory_node,
-    process_optional_uploads_node,
-    store_or_update_uploaded_data_node,
-    load_relevant_context_based_on_intent_node,
-    normalize_and_prepare_context_node,
-    retrieve_regulation_context_node,
-)
-
-from app.graph.nodes.query_planner import query_planner_node
 
 from app.graph.nodes.agents_nodes import (
     academic_analyzer_node,
-    profile_career_analyzer_node,
-    pathway_planner_node,
     final_advisor_synthesizer_node,
+    pathway_planner_node,
+    profile_career_analyzer_node,
 )
+from app.graph.nodes.query_planner import query_planner_node
+from app.graph.nodes.system_nodes import (
+    ingest_user_request_node,
+    load_relevant_context_based_on_intent_node,
+    load_session_memory_node,
+    normalize_and_prepare_context_node,
+    process_optional_uploads_node,
+    retrieve_regulation_context_node,
+    store_or_update_uploaded_data_node,
+    summarize_session_memory_node,
+)
+from app.graph.nodes.tool_nodes import run_advisor_tools_node, should_retry_synthesis, verify_answer_node
+from app.graph.state import AdvisorState
 
 
-def passthrough_node(state: AdvisorState) -> AdvisorState:
-    return state
+def passthrough_node(state: AdvisorState) -> dict:
+    return {}
+
+
+def delta_only(node: Callable[[AdvisorState], dict]) -> Callable[[AdvisorState], dict]:
+    """Return only the keys a node changed.
+
+    Legacy nodes return ``{**state, ...}``. Parallel branches may not both write
+    the same key, so the wrapper drops every value that is unchanged (same object).
+    """
+
+    @wraps(node)
+    def wrapper(state: AdvisorState) -> dict:
+        result = node(state) or {}
+        return {key: value for key, value in result.items() if state.get(key, _MISSING) is not value}
+
+    return wrapper
+
+
+_MISSING: Any = object()
 
 
 def should_summarize_session_memory(state: AdvisorState) -> str:
@@ -34,34 +66,29 @@ def should_summarize_session_memory(state: AdvisorState) -> str:
 
 
 def should_retrieve_regulations(state: AdvisorState) -> str:
-    query_context = state.get("query_context", {})
-    if query_context.get("requires_regulation_retrieval", False):
+    if (state.get("query_context") or {}).get("requires_regulation_retrieval", False):
         return "retrieve_regulation_context"
-    return "academic_gate"
+    return "analysis_fanout"
 
 
-def should_run_academic_analyzer(state: AdvisorState) -> str:
-    query_context = state.get("query_context", {})
+def select_analyzers(state: AdvisorState) -> list[str]:
+    """Fan out to the analyzers the plan needs; they run in the same step."""
+    query_context = state.get("query_context") or {}
+    branches = []
     if query_context.get("requires_academic_analysis", False):
-        return "academic_analyzer"
-    return "career_gate"
-
-
-def should_run_profile_career_analyzer(state: AdvisorState) -> str:
-    query_context = state.get("query_context", {})
+        branches.append("academic_analyzer")
     if query_context.get("requires_career_analysis", False):
-        return "profile_career_analyzer"
-    return "pathway_gate"
+        branches.append("profile_career_analyzer")
+    return branches or ["analysis_join"]
 
 
 def should_run_pathway_planner(state: AdvisorState) -> str:
-    query_context = state.get("query_context", {})
-    if query_context.get("requires_pathway_generation", False):
+    if (state.get("query_context") or {}).get("requires_pathway_generation", False):
         return "pathway_planner"
     return "final_advisor_synthesizer"
 
 
-def build_graph():
+def build_graph(checkpointer: Any = None):
     graph = StateGraph(AdvisorState)
 
     # System nodes
@@ -71,28 +98,24 @@ def build_graph():
     graph.add_node("process_optional_uploads", process_optional_uploads_node)
     graph.add_node("store_or_update_uploaded_data", store_or_update_uploaded_data_node)
     graph.add_node("query_planner", query_planner_node)
-    graph.add_node(
-        "load_relevant_context_based_on_intent",
-        load_relevant_context_based_on_intent_node,
-    )
+    graph.add_node("load_relevant_context_based_on_intent", load_relevant_context_based_on_intent_node)
     graph.add_node("normalize_and_prepare_context", normalize_and_prepare_context_node)
+    graph.add_node("run_advisor_tools", run_advisor_tools_node)
     graph.add_node("retrieve_regulation_context", retrieve_regulation_context_node)
 
-    # Gate / passthrough nodes
-    graph.add_node("academic_gate", passthrough_node)
-    graph.add_node("career_gate", passthrough_node)
-    graph.add_node("pathway_gate", passthrough_node)
+    # Fan-out / join
+    graph.add_node("analysis_fanout", passthrough_node)
+    graph.add_node("analysis_join", passthrough_node)
 
-    # Agent nodes
-    graph.add_node("academic_analyzer", academic_analyzer_node)
-    graph.add_node("profile_career_analyzer", profile_career_analyzer_node)
+    # Agent nodes (analyzers run in parallel, so they must return deltas only)
+    graph.add_node("academic_analyzer", delta_only(academic_analyzer_node))
+    graph.add_node("profile_career_analyzer", delta_only(profile_career_analyzer_node))
     graph.add_node("pathway_planner", pathway_planner_node)
     graph.add_node("final_advisor_synthesizer", final_advisor_synthesizer_node)
+    graph.add_node("verify_answer", verify_answer_node)
 
-    # Graph edges
     graph.add_edge(START, "ingest_user_request")
     graph.add_edge("ingest_user_request", "load_session_memory")
-
     graph.add_conditional_edges(
         "load_session_memory",
         should_summarize_session_memory,
@@ -101,67 +124,45 @@ def build_graph():
             "process_optional_uploads": "process_optional_uploads",
         },
     )
-
     graph.add_edge("summarize_session_memory", "process_optional_uploads")
-        
     graph.add_edge("process_optional_uploads", "store_or_update_uploaded_data")
-
-    # Planner
     graph.add_edge("store_or_update_uploaded_data", "query_planner")
-
-    # Load relevant stored context based on the planner output
     graph.add_edge("query_planner", "load_relevant_context_based_on_intent")
-    graph.add_edge(
-        "load_relevant_context_based_on_intent",
-        "normalize_and_prepare_context",
-    )
+    graph.add_edge("load_relevant_context_based_on_intent", "normalize_and_prepare_context")
+    graph.add_edge("normalize_and_prepare_context", "run_advisor_tools")
 
-    # Conditional: regulation retrieval
     graph.add_conditional_edges(
-        "normalize_and_prepare_context",
+        "run_advisor_tools",
         should_retrieve_regulations,
         {
             "retrieve_regulation_context": "retrieve_regulation_context",
-            "academic_gate": "academic_gate",
+            "analysis_fanout": "analysis_fanout",
         },
     )
+    graph.add_edge("retrieve_regulation_context", "analysis_fanout")
 
-    graph.add_edge("retrieve_regulation_context", "academic_gate")
-
-    # Conditional: academic analyzer
     graph.add_conditional_edges(
-        "academic_gate",
-        should_run_academic_analyzer,
-        {
-            "academic_analyzer": "academic_analyzer",
-            "career_gate": "career_gate",
-        },
+        "analysis_fanout",
+        select_analyzers,
+        ["academic_analyzer", "profile_career_analyzer", "analysis_join"],
     )
-
-    graph.add_edge("academic_analyzer", "career_gate")
-
-    # Conditional: profile/career analyzer
-    graph.add_conditional_edges(
-        "career_gate",
-        should_run_profile_career_analyzer,
-        {
-            "profile_career_analyzer": "profile_career_analyzer",
-            "pathway_gate": "pathway_gate",
-        },
-    )
-
-    graph.add_edge("profile_career_analyzer", "pathway_gate")
+    graph.add_edge("academic_analyzer", "analysis_join")
+    graph.add_edge("profile_career_analyzer", "analysis_join")
 
     graph.add_conditional_edges(
-        "pathway_gate",
+        "analysis_join",
         should_run_pathway_planner,
         {
             "pathway_planner": "pathway_planner",
             "final_advisor_synthesizer": "final_advisor_synthesizer",
         },
     )
-
     graph.add_edge("pathway_planner", "final_advisor_synthesizer")
-    graph.add_edge("final_advisor_synthesizer", END)
+    graph.add_edge("final_advisor_synthesizer", "verify_answer")
+    graph.add_conditional_edges(
+        "verify_answer",
+        should_retry_synthesis,
+        {"final_advisor_synthesizer": "final_advisor_synthesizer", "end": END},
+    )
 
-    return graph.compile()
+    return graph.compile(checkpointer=checkpointer)

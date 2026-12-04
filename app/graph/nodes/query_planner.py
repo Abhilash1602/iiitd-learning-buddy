@@ -8,7 +8,9 @@ from app.core.config import VALID_INTENTS
 from app.graph.schemas.academic_planning import QueryContextModel
 from app.graph.state import AdvisorState
 from app.prompts.query_planner_prompt import build_query_planner_prompt
+from app.services.json_utils import extract_json
 from app.services.llm_service import call_llm
+from app.services.data_normalizer import has_word
 
 
 INTENT_ALIASES = {
@@ -17,14 +19,6 @@ INTENT_ALIASES = {
 }
 
 
-def extract_json(text: str) -> dict:
-    match = re.search(r"\{.*\}", text, re.DOTALL)
-    if match:
-        try:
-            return json.loads(match.group())
-        except json.JSONDecodeError:
-            return {}
-    return {}
 
 
 def _ensure_list(value: Any) -> List[Any]:
@@ -481,7 +475,7 @@ def _query_flags(user_query: str) -> Dict[str, bool]:
         "internship": "internship" in query,
         "ta_policy": (
             (
-                "ta" in query
+                has_word(query, "ta")
                 and any(
                     word in query
                     for word in ["policy", "attendance", "stipend", "warning"]
@@ -577,13 +571,11 @@ def _infer_program_scope_from_state_or_query(
     if mentions_ai and not mentions_general:
         return "CSE_AI"
 
-    specialization_lower = (specialization or "").strip().lower()
-    if "ai" in specialization_lower:
-        return "CSE_AI"
-    if "general" in specialization_lower:
-        return "CSE_GEN"
-    if "cse" in specialization_lower and current_scope == "UNKNOWN":
-        return "CSE_GEN"
+    from app.graph.nodes.tool_nodes import scope_from_specialization
+
+    selected_scope = scope_from_specialization(specialization)
+    if selected_scope:
+        return selected_scope
 
     if current_scope == "MTECH_RESEARCH_CSE":
         if not any(
@@ -810,7 +802,7 @@ def _apply_deterministic_reconciliation(
 
         if (
             "general" in query_lower
-            and ("ai specialization" in query_lower or "ai" in query_lower)
+            and ("ai specialization" in query_lower or has_word(query_lower, "ai"))
         ) or " vs " in query_lower:
             payload["comparison_mode"] = "gen_vs_ai"
 
@@ -1101,6 +1093,8 @@ def query_planner_node(state: AdvisorState) -> AdvisorState:
     llm_output = call_llm(
         prompt,
         system_prompt="You are a precise planning and routing agent. Return only valid JSON.",
+        role="planner",
+        json_mode=True,
     )
 
     parsed = extract_json(llm_output)

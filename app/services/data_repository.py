@@ -19,31 +19,19 @@ from app.services.data_normalizer import (
     safe_float,
     safe_int,
 )
+from app.services import knowledge_pack
 from app.services.neo4j_service import neo4j_service
-
-
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DATA_PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
+from app.services.skill_normalizer import extract_skills
+from app.services.data_normalizer import has_word
 
 
 def _read_csv(filename: str) -> pd.DataFrame:
-    path = DATA_PROCESSED_DIR / filename
-    if not path.exists():
-        return pd.DataFrame()
-    return pd.read_csv(path).fillna("")
+    return knowledge_pack.read_csv(filename)
 
 
 def _read_json(filename: str) -> dict[str, Any]:
-    path = DATA_PROCESSED_DIR / filename
-    if not path.exists():
-        return {}
-
-    try:
-        with path.open("r", encoding="utf-8") as file:
-            data = json.load(file)
-            return data if isinstance(data, dict) else {}
-    except Exception:
-        return {}
+    data = knowledge_pack.read_json(filename)
+    return data if isinstance(data, dict) else {}
 
 
 def _normalize_text(value: Any) -> str:
@@ -96,10 +84,7 @@ def _query_requires_project_context(query_context: dict[str, Any]) -> bool:
     return bool(
         query_context.get("requires_pathway_generation", False)
         or intent in {"pathway_query", "mixed_query", "career_query"}
-        or "project" in query_text
-        or "research" in query_text
-        or "nlp" in query_text
-        or "ai" in query_text
+        or re.search(r"\b(projects?|research|nlp|ai|thesis|capstone|ip)\b", query_text) is not None
     )
 
 
@@ -348,7 +333,7 @@ def _get_query_signal_skills(query_context: dict[str, Any]) -> list[str]:
 
     hints: list[str] = []
 
-    if "ai" in query_text or "artificial intelligence" in query_text:
+    if has_word(query_text, "ai") or "artificial intelligence" in query_text:
         hints.extend(["artificial intelligence", "machine learning"])
 
     if "machine learning" in query_text or re.search(r"\bml\b", query_text):
@@ -466,7 +451,7 @@ def _filter_projects_for_query(
     keywords: list[str] = []
     if "nlp" in query_text:
         keywords.extend(["nlp", "natural language processing", "text"])
-    if "ai" in query_text or "machine learning" in query_text or re.search(r"\bml\b", query_text):
+    if "machine learning" in query_text or re.search(r"\b(ai|ml)\b", query_text):
         keywords.extend(["ai", "machine learning", "ml", "deep learning"])
     if "research" in query_text:
         keywords.extend(["research"])
@@ -497,41 +482,30 @@ def load_profile_context(
     query_context: dict[str, Any],
     user_context: dict[str, Any],
 ) -> dict[str, Any]:
-    student_roll_number = _get_student_roll_number(user_context)
-    master_resumes = _read_json("master_resumes.json")
+    """Profile comes only from what the student uploaded in this session.
 
+    Institutional student records are never looked up (they are not shipped).
+    """
+    raw = user_context.get("resume_structured", {})
     student_resume_record: dict[str, Any] = {}
-    if student_roll_number and student_roll_number in master_resumes:
-        raw = master_resumes.get(student_roll_number, {})
-        if isinstance(raw, dict):
-            student_resume_record = {
-                "student_roll_number": student_roll_number,
-                "hometown": _normalize_text(raw.get("hometown", "")),
-                "gate_rank": _normalize_text(raw.get("gate_rank", "")),
-                "tenth": raw.get("10th", {}) if isinstance(raw.get("10th", {}), dict) else {},
-                "twelfth": raw.get("12th", {}) if isinstance(raw.get("12th", {}), dict) else {},
-                "work_experience": raw.get("work_experience", [])
-                if isinstance(raw.get("work_experience", []), list)
-                else [],
-                "projects": raw.get("projects", [])
-                if isinstance(raw.get("projects", []), list)
-                else [],
-                "skills": raw.get("skills", [])
-                if isinstance(raw.get("skills", []), list)
-                else [],
-                "source": "processed_master_resumes_json",
-            }
-
-    graph_profile = {}
-    if student_roll_number and _query_requires_profile_graph_context(
-        query_context=query_context,
-        user_context=user_context,
-    ):
-        graph_profile = neo4j_service.get_student_graph_profile(student_roll_number)
+    if isinstance(raw, dict) and raw:
+        skills = raw.get("skills", []) if isinstance(raw.get("skills", []), list) else []
+        student_resume_record = {
+            "student_roll_number": _get_student_roll_number(user_context),
+            "work_experience": raw.get("work_experience", [])
+            if isinstance(raw.get("work_experience", []), list)
+            else [],
+            "projects": raw.get("projects", []) if isinstance(raw.get("projects", []), list) else [],
+            "skills": skills,
+            "canonical_skills": extract_skills(
+                [*map(str, skills), json.dumps(raw.get("work_experience", [])), json.dumps(raw.get("projects", []))]
+            ),
+            "source": "uploaded_resume",
+        }
 
     return {
         "student_resume_record": student_resume_record,
-        "graph_profile_context": graph_profile,
+        "graph_profile_context": {},
     }
 
 
@@ -543,40 +517,12 @@ def load_academic_context(
     student_roll_number = _get_student_roll_number(user_context)
     graph_profile = graph_profile or {}
 
-    master_grades_df = _read_csv("master_grades.csv")
     course_directory_df = _read_csv("course_directory.csv")
     grades_review_df = _read_csv("grades_review.csv")
+    cohort_df = _read_csv("course_cohort_stats.csv")
 
     student_grade_records = _get_transcript_course_records(user_context)
 
-    if not master_grades_df.empty and student_roll_number:
-        filtered = master_grades_df[
-            master_grades_df["Roll_Number"].astype(str).str.upper().str.strip()
-            == student_roll_number
-        ]
-
-        for _, row in filtered.iterrows():
-            course_code = normalize_course_code(row.get("Course_Code", ""))
-            if not course_code:
-                continue
-
-            student_grade_records.append(
-                {
-                    "student_roll_number": student_roll_number,
-                    "course_code": course_code,
-                    "course_name": _normalize_text(row.get("Course_Name", "")),
-                    "grade": _normalize_text(row.get("Grade", "")).upper(),
-                    "credits": safe_int(row.get("Credits")),
-                    "semester": _normalize_text(row.get("Semester", "")),
-                    "mapped_term": _normalize_text(row.get("Semester", "")),
-                    "numeric_grade_weight": None,
-                    "source": "processed_master_grades",
-                }
-            )
-
-    student_grade_records.extend(
-        _get_graph_profile_course_records(graph_profile, student_roll_number)
-    )
     student_grade_records = _dedupe_course_records(student_grade_records)
 
     all_known_completed_course_codes = _get_course_codes_from_records(student_grade_records)
@@ -674,9 +620,23 @@ def load_academic_context(
             requested_term=requested_term,
         )
 
+    course_cohort_stats: list[dict[str, Any]] = []
+    if not cohort_df.empty:
+        catalog_codes = {row["course_code"] for row in course_catalog_subset}
+        for _, row in cohort_df.iterrows():
+            code = normalize_course_code(row.get("course_code", ""))
+            if code and (not catalog_codes or code in catalog_codes or code in all_known_completed_course_codes):
+                course_cohort_stats.append({
+                    "course_code": code,
+                    "mtech_students_band": _normalize_text(row.get("mtech_students_band", "")),
+                    "typical_semester": _normalize_text(row.get("typical_semester", "")),
+                    "source": "knowledge_pack_cohort_stats",
+                })
+
     return {
         "student_grade_records": student_grade_records,
         "course_catalog_subset": course_catalog_subset,
+        "course_cohort_stats": course_cohort_stats,
         "course_grade_reviews": course_grade_reviews,
         "graph_course_context": graph_course_context,
         "graph_program_rule_context": graph_program_rule_context,
@@ -708,30 +668,27 @@ def load_career_context(
         graph_profile=graph_profile,
     )
 
-    placements_df = _read_csv("placements_review.csv")
     company_df = _read_csv("superset_company_data.csv")
+    company_stats_df = _read_csv("company_placement_stats.csv")
+    company_skill_df = _read_csv("company_skill_signals.csv")
 
-    placement_records_subset: list[dict[str, Any]] = []
-    if not placements_df.empty and student_roll_number:
-        filtered = placements_df[
-            placements_df["Rolno."].astype(str).str.upper().str.strip()
-            == student_roll_number
-        ]
-
-        for _, row in filtered.iterrows():
-            company_name = normalize_company_name(row.get("company_name", ""))
-            if not company_name:
-                continue
-
-            placement_records_subset.append(
-                {
-                    "student_roll_number": normalize_student_roll_number(
-                        row.get("Rolno.", "")
-                    ),
-                    "company_name": company_name,
-                    "offer_date": _normalize_text(row.get("Offer_Date", "")),
-                    "source": "processed_placements_review",
-                }
+    # Aggregated placement outcomes (no student-level rows exist in the pack).
+    company_placement_stats = [
+        {
+            "company_name": normalize_company_name(row.get("company_name", "")),
+            "offers_band": _normalize_text(row.get("offers_band", "")),
+            "source": "knowledge_pack_placement_stats",
+        }
+        for _, row in company_stats_df.iterrows()
+        if normalize_company_name(row.get("company_name", ""))
+    ]
+    company_skill_signals: dict[str, list[dict[str, Any]]] = {}
+    for _, row in company_skill_df.iterrows():
+        company = normalize_company_name(row.get("company_name", ""))
+        if company:
+            company_skill_signals.setdefault(company, []).append(
+                {"skill": _normalize_text(row.get("skill", "")),
+                 "share_of_placed_students": safe_float(row.get("share_of_placed_students"))}
             )
 
     superset_company_subset: list[dict[str, Any]] = []
@@ -783,7 +740,9 @@ def load_career_context(
         )
 
     return {
-        "placement_records_subset": placement_records_subset,
+        "placement_records_subset": [],
+        "company_placement_stats": company_placement_stats,
+        "company_skill_signals": company_skill_signals,
         "superset_company_subset": superset_company_subset,
         "graph_company_matches": graph_company_matches,
         "profile_evidence_skills": evidence_backed_profile_skills,
@@ -906,19 +865,24 @@ def load_institutional_context(
         user_context,
         graph_profile=profile_context.get("graph_profile_context", {}),
     )
-    career_context = load_career_context(
-        query_context,
-        user_context,
-        student_resume_record=profile_context.get("student_resume_record", {}),
-        graph_profile=profile_context.get("graph_profile_context", {}),
-    )
-    project_context = load_project_context(
-        query_context,
-        user_context,
-        student_resume_record=profile_context.get("student_resume_record", {}),
-        graph_profile=profile_context.get("graph_profile_context", {}),
-        academic_context=academic_context,
-    )
+    # Query-aware loading: career and project data only when the plan needs them.
+    career_context: dict[str, Any] = {}
+    if _query_requires_career_context(query_context):
+        career_context = load_career_context(
+            query_context,
+            user_context,
+            student_resume_record=profile_context.get("student_resume_record", {}),
+            graph_profile=profile_context.get("graph_profile_context", {}),
+        )
+    project_context: dict[str, Any] = {}
+    if _query_requires_project_context(query_context) or _query_requires_career_context(query_context):
+        project_context = load_project_context(
+            query_context,
+            user_context,
+            student_resume_record=profile_context.get("student_resume_record", {}),
+            graph_profile=profile_context.get("graph_profile_context", {}),
+            academic_context=academic_context,
+        )
 
     return {
         "student_grade_records": academic_context.get("student_grade_records", []),
@@ -931,6 +895,9 @@ def load_institutional_context(
         ),
         "semantic_course_matches": academic_context.get("semantic_course_matches", []),
         "placement_records_subset": career_context.get("placement_records_subset", []),
+        "company_placement_stats": career_context.get("company_placement_stats", []),
+        "company_skill_signals": career_context.get("company_skill_signals", {}),
+        "course_cohort_stats": academic_context.get("course_cohort_stats", []),
         "superset_company_subset": career_context.get("superset_company_subset", []),
         "project_opportunities_subset": project_context.get(
             "project_opportunities_subset", []

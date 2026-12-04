@@ -2,7 +2,6 @@ import json
 import re
 from typing import Any, Dict, List, Optional
 
-from app.database.resume_store import upsert_resume_record
 from app.graph.state import AdvisorState
 from app.memory.session_store import (
     delete_old_chat_turns_keep_latest,
@@ -18,17 +17,11 @@ from app.services.data_repository import load_institutional_context
 from app.services.document_chunker import document_chunker
 from app.services.document_extractor import extract_upload_file_data
 from app.services.document_retriever import retrieve_regulation_context
+from app.services.json_utils import extract_json
 from app.services.llm_service import call_llm
+from app.services.data_normalizer import has_word
 
 
-def extract_json(text: str) -> dict:
-    match = re.search(r"\{.*\}", text, re.DOTALL)
-    if match:
-        try:
-            return json.loads(match.group())
-        except json.JSONDecodeError:
-            return {}
-    return {}
 
 
 def _build_source_payload(filename: str, data: Dict[str, Any]) -> Dict[str, Any]:
@@ -45,7 +38,19 @@ def _build_source_payload(filename: str, data: Dict[str, Any]) -> Dict[str, Any]
         "structured_data": structured_data,
         "document_type": data.get("document_type", "unknown") or "unknown",
         "extraction_method": data.get("extraction_method", "none") or "none",
+        "transcript_meta": data.get("transcript_meta", {}) or {},
     }
+
+
+def _transcript_meta_from_sources(sources: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Merge per-file transcript metadata (programme/track, latest CGPA)."""
+    merged: Dict[str, Any] = {}
+    for document in sources:
+        meta = document.get("transcript_meta", {}) if isinstance(document, dict) else {}
+        for key in ("programme", "program_scope", "cgpa"):
+            if meta.get(key):
+                merged[key] = meta[key]
+    return merged
 
 
 def _normalize_filename(value: str) -> str:
@@ -77,7 +82,7 @@ def _infer_regulation_metadata_from_filename(filename: str) -> Dict[str, Any]:
         return inferred
 
     if (
-        ("ta" in normalized and "policy" in normalized)
+        (has_word(normalized, "ta") and "policy" in normalized)
         or ("attendance" in normalized and "policy" in normalized)
         or "ta performance" in normalized
     ):
@@ -102,7 +107,7 @@ def _infer_regulation_metadata_from_filename(filename: str) -> Dict[str, Any]:
         "cs & ai" in normalized
         or "cse ai" in normalized
         or "ai specialization" in normalized
-        or ("ai" in normalized and "regulation" in normalized)
+        or (has_word(normalized, "ai") and "regulation" in normalized)
     ):
         inferred.update(
             {
@@ -402,6 +407,7 @@ async def process_optional_uploads_node(state: AdvisorState) -> AdvisorState:
         "resume_structured_data": resume_data.get("structured_data", {}),
         "transcript_structured_data": transcript_structured_data,
         "transcript_sources": transcript_sources,
+        "transcript_meta": _transcript_meta_from_sources(transcript_sources),
         "regulation_sources": regulation_sources,
         "upload_processing": {
             **state.get("upload_processing", {}),
@@ -512,11 +518,14 @@ def store_or_update_uploaded_data_node(state: AdvisorState) -> AdvisorState:
     has_current_regulation_uploads = bool(regulation_files)
 
     if has_current_resume_upload and resume_structured_data:
-        resume_store_info = upsert_resume_record(
-            student_roll_number=student_roll_number,
-            filename=getattr(resume_file, "filename", None),
-            extracted_resume=resume_structured_data,
-        )
+        # Uploaded resumes are personal data: keep them in this session's
+        # artifacts only (saved below), never in the shared institutional files.
+        resume_store_info = {
+            "record_key": student_roll_number or "session",
+            "stored": True,
+            "storage": "session_artifact",
+            "filename": getattr(resume_file, "filename", None),
+        }
 
     if has_current_transcript_uploads and transcript_sources:
         transcript_store_infos = []
@@ -704,6 +713,7 @@ def load_relevant_context_based_on_intent_node(state: AdvisorState) -> AdvisorSt
         ),
         "resume_structured": state.get("resume_structured_data", {}),
         "transcript_structured": state.get("transcript_structured_data", []),
+        "transcript_meta": state.get("transcript_meta", {}),
     }
 
     loaded_institutional_context = load_institutional_context(
@@ -879,7 +889,6 @@ def normalize_and_prepare_context_node(state: AdvisorState) -> AdvisorState:
 
         user_context["resume_structured"] = {
             **resume_structured,
-            "hometown": str(resume_structured.get("hometown", "")).strip(),
             "work_experience": normalized_work_experience,
             "projects": normalized_projects,
         }
@@ -1203,6 +1212,8 @@ def summarize_session_memory_node(state: AdvisorState) -> AdvisorState:
     llm_output = call_llm(
         prompt,
         system_prompt="You are a precise memory summarization agent. Return only valid JSON.",
+        role="planner",
+        json_mode=True,
     )
 
     parsed_summary = extract_json(llm_output)

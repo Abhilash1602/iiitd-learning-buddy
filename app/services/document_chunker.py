@@ -2,22 +2,12 @@ import re
 from typing import List, Dict, Any
 
 import numpy as np
-import torch
-from sentence_transformers import SentenceTransformer
+
+from app.services import embeddings
 
 
 class SemanticChunker:
-    def __init__(self, model_name: str = "sentence-transformers/all-MiniLM-L6-v2"):
-        self.model_name = model_name
-        self.device = self._get_device()
-        self.model = None
-
-    def _get_device(self) -> str:
-        if torch.cuda.is_available():
-            return "cuda"
-        if hasattr(torch.backends, "mps") and torch.backends.mps.is_available():
-            return "mps"
-        return "cpu"
+    """Regulation-aware chunker; embeddings come from app.services.embeddings."""
 
     def _normalize_text(self, text: str) -> str:
         text = re.sub(r"\r", "\n", text)
@@ -233,25 +223,12 @@ class SemanticChunker:
             return 0.0
         return float(np.dot(a, b) / denom)
 
-    def _ensure_model(self) -> SentenceTransformer:
-        if self.model is None:
-            try:
-                self.model = SentenceTransformer(
-                    self.model_name,
-                    device=self.device,
-                    local_files_only=True,
-                )
-            except Exception:
-                self.model = SentenceTransformer(self.model_name, device=self.device)
-        return self.model
+    @property
+    def model_name(self) -> str:
+        return embeddings.model_name()
 
     def encode_texts(self, texts: List[str]) -> np.ndarray:
-        model = self._ensure_model()
-        return model.encode(
-            texts,
-            convert_to_numpy=True,
-            show_progress_bar=False,
-        )
+        return embeddings.encode_texts(texts)
 
     def chunk_regulation_text(
         self,

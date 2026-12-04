@@ -1,6 +1,7 @@
-# Frontend
+"""Streamlit UI for the IIIT-Delhi M.Tech pathway advisor (talks to the FastAPI backend)."""
 
 import json
+import os
 import re
 import uuid
 
@@ -10,16 +11,36 @@ import streamlit as st
 try:
     import streamlit_agraph as streamlit_agraph_module
     from streamlit_agraph import Config, Edge, Node, agraph
-except Exception:
+except ImportError:
     streamlit_agraph_module = None
     Config = None
     Edge = None
     Node = None
     agraph = None
 
-BACKEND_URL = "http://127.0.0.1:8000"
+BACKEND_URL = os.getenv("BACKEND_URL", "http://127.0.0.1:8000").rstrip("/")
+REQUEST_TIMEOUT_S = int(os.getenv("UI_REQUEST_TIMEOUT_S", "600"))
 MAX_TRANSCRIPT_FILES = 5
 MAX_REGULATION_FILES = 3
+CAREER_GOALS = ["Placement", "Research", "Balanced"]
+FALLBACK_TRACKS = [
+    {"scope": "CSE_GEN", "name": "M.Tech CSE (General)"},
+    {"scope": "CSE_AI", "name": "M.Tech CSE (AI Specialization)"},
+]
+EXAMPLE_QUESTIONS = {
+    "CSE_GEN": [
+        "What are the core course requirements for M.Tech CSE General?",
+        "Plan my next semester based on my transcript.",
+        "Should I choose the thesis, scholarly paper or coursework-only option?",
+        "Which companies that hire from IIITD match my resume?",
+    ],
+    "CSE_AI": [
+        "What do I need to graduate with the AI specialization?",
+        "Plan my next semester based on my transcript.",
+        "Thesis or capstone: which suits an industry job better?",
+        "Compare my progress under General and AI.",
+    ],
+}
 PATHWAY_COLOR_MAP = {
     "milestone": "#1f2937",
     "program_track": "#2563eb",
@@ -32,40 +53,46 @@ PATHWAY_COLOR_MAP = {
     "research_goal": "#9333ea",
 }
 
-st.set_page_config(
-    page_title="IIIT-Delhi AI Pathway Advisor",
-    layout="wide",
-)
+st.set_page_config(page_title="IIITD M.Tech Pathway Advisor", page_icon="🎓", layout="wide")
 
-st.title("IIIT-Delhi AI Specialization Pathway Advisor")
-st.caption(
-    "Chat-based academic planning assistant with interactive pathway maps for IIIT-Delhi M.Tech students"
-)
 
-query_session_id = str(st.query_params.get("session_id", "") or "").strip()
+@st.cache_data(ttl=60, show_spinner=False)
+def fetch_backend_info() -> dict:
+    info = {"meta": {}, "health": {}, "error": ""}
+    try:
+        info["meta"] = requests.get(f"{BACKEND_URL}/meta", timeout=5).json()
+        info["health"] = requests.get(f"{BACKEND_URL}/health", timeout=10).json()
+    except requests.exceptions.RequestException as error:
+        info["error"] = str(error)
+    return info
 
-if "session_id" not in st.session_state:
-    st.session_state.session_id = query_session_id or str(uuid.uuid4())
 
-if query_session_id != st.session_state.session_id:
+def new_session() -> None:
+    st.session_state.session_id = str(uuid.uuid4())
+    st.session_state.messages = []
+    st.session_state.sent_files = set()
+    st.session_state.history_loaded = True
     st.query_params["session_id"] = st.session_state.session_id
 
-if "messages" not in st.session_state:
-    st.session_state.messages = [
-        {
-            "role": "assistant",
-            "content": (
-                "Hi! I am your AI Specialization Pathway Advisor.\n\n"
-                "I can help you with course planning, thesis vs capstone decisions, "
-                "placement-oriented preparation, research pathways and profile-based guidance.\n\n"
-                "For pathway questions, I can also render an interactive visual roadmap inline.\n\n"
-                "Upload your resume/transcript and chat with me to get started."
-            ),
-        }
-    ]
 
-if "career_preference" not in st.session_state:
-    st.session_state.career_preference = "Placement"
+def load_history(session_id: str) -> list[dict]:
+    """Rebuild the conversation from the backend's session store."""
+    try:
+        response = requests.get(f"{BACKEND_URL}/chat/session/{session_id}/history", timeout=10)
+        response.raise_for_status()
+    except requests.exceptions.RequestException:
+        return []
+    messages = []
+    for turn in response.json().get("turns", []):
+        metadata = turn.get("metadata") or {}
+        messages.append({"role": "user", "content": turn.get("user_message", "")})
+        messages.append({
+            "role": "assistant",
+            "content": turn.get("assistant_message", ""),
+            "advisor_facts": metadata.get("advisor_facts") or {},
+            "citations": metadata.get("citations") or [],
+        })
+    return messages
 
 
 def render_uploaded_file_details(label: str, uploaded_files: list) -> None:
@@ -394,231 +421,309 @@ def render_pathway_graph(pathway_graph: dict | None, graph_key: str) -> None:
             st.json(pathway_graph)
 
 
+# --------------------------------------------------------------------------- #
+# Result panels
+# --------------------------------------------------------------------------- #
+def _ratio(text: str) -> tuple[float, float]:
+    match = re.match(r"\s*([\d.]+)\s*/\s*([\d.]+)", str(text or ""))
+    return (float(match.group(1)), float(match.group(2))) if match else (0.0, 0.0)
+
+
+def render_degree_progress(audit: dict) -> None:
+    earned, required = _ratio(audit.get("coursework_credits"))
+    st.markdown(f"**{audit.get('completion_option', 'Degree')}** · coursework {earned:g}/{required:g} credits")
+    if required:
+        st.progress(min(earned / required, 1.0))
+    for bucket in audit.get("buckets", []):
+        got, need = _ratio(bucket.get("credits"))
+        icon = "✅" if bucket.get("satisfied") else "⬜"
+        detail = ", ".join(bucket.get("counted") or []) or ", ".join(bucket.get("options") or [])
+        label = "done with" if bucket.get("satisfied") else "options"
+        st.markdown(f"{icon} {bucket.get('bucket')} — {got:g}/{need:g} credits"
+                    + (f" <span style='color:#6b7280'>({label}: {detail})</span>" if detail else ""),
+                    unsafe_allow_html=True)
+    for warning in audit.get("warnings", []):
+        st.warning(warning)
+    if audit.get("source"):
+        st.caption(f"Rules: {audit['source']}")
+
+
+def render_company_cards(matches: list[dict]) -> None:
+    columns = st.columns(min(3, len(matches)) or 1)
+    for index, match in enumerate(matches[:6]):
+        with columns[index % len(columns)], st.container(border=True):
+            st.markdown(f"**{match.get('company')}**")
+            st.caption(match.get("role") or "")
+            st.progress(min(float(match.get("score") or 0), 1.0), text=f"fit {float(match.get('score') or 0):.2f}")
+            if match.get("matched_skills"):
+                st.markdown("✔ " + ", ".join(match["matched_skills"]))
+            if match.get("missing_skills"):
+                st.markdown("✚ to learn: " + ", ".join(match["missing_skills"]))
+            if match.get("blockers"):
+                st.error("; ".join(match["blockers"]))
+            if match.get("past_iiitd_offers"):
+                st.caption(f"Past IIITD offers: {match['past_iiitd_offers']}")
+
+
+def render_panels(facts: dict, citations: list, verification: dict, key: str) -> None:
+    facts = facts or {}
+    tabs = []
+    if facts.get("degree_audit"):
+        tabs.append("Degree progress")
+    if facts.get("recommended_courses"):
+        tabs.append("Next courses")
+    if facts.get("company_matches"):
+        tabs.append("Company fit")
+    if facts.get("project_matches"):
+        tabs.append("Projects")
+    if citations:
+        tabs.append("Sources")
+    if not tabs:
+        return
+    for name, tab in zip(tabs, st.tabs(tabs)):
+        with tab:
+            if name == "Degree progress":
+                render_degree_progress(facts["degree_audit"])
+            elif name == "Next courses":
+                st.dataframe(
+                    [
+                        {
+                            "Course": f"{c['code']} {c['name']}",
+                            "Credits": c.get("credits"),
+                            "Terms": ", ".join(c.get("terms") or []) or "—",
+                            "Eligibility": str(c.get("eligibility", "")).replace("_", " "),
+                            "Why": "; ".join(c.get("why") or []),
+                        }
+                        for c in facts["recommended_courses"]
+                    ],
+                    hide_index=True,
+                    width="stretch",
+                    key=f"courses_{key}",
+                )
+            elif name == "Company fit":
+                render_company_cards(facts["company_matches"])
+                if facts.get("common_skill_gaps"):
+                    st.caption("Most common gaps: " + ", ".join(map(str, facts["common_skill_gaps"][:6])))
+            elif name == "Projects":
+                for project in facts["project_matches"]:
+                    st.markdown(f"**{project['title']}** · {project.get('type') or 'project'}"
+                                f" · {project.get('professor') or ''}")
+                    if project.get("missing_courses"):
+                        st.caption("Missing prerequisite courses: " + ", ".join(project["missing_courses"]))
+            elif name == "Sources":
+                for citation in citations:
+                    with st.expander(f"{citation.get('source')} — {citation.get('section') or 'excerpt'}"):
+                        st.write(citation.get("excerpt", ""))
+    if verification:
+        checked = verification.get("checked_course_codes") or []
+        if verification.get("passed", True):
+            if checked:
+                st.caption(f"✔ {len(checked)} course code(s) checked against the IIITD course directory.")
+        else:
+            st.caption("⚠ Some details could not be verified: " + " ".join(verification.get("issues", [])))
+
+
+def render_message(message: dict, index: int) -> None:
+    with st.chat_message(message["role"]):
+        if message["role"] == "assistant":
+            st.markdown(_format_assistant_message_content(message["content"]))
+            render_panels(message.get("advisor_facts"), message.get("citations"),
+                          message.get("verification"), key=str(index))
+            render_pathway_graph(message.get("pathway_graph"), graph_key=f"pathway_graph_{index}")
+        else:
+            st.markdown(message["content"])
+
+
+# --------------------------------------------------------------------------- #
+# Streaming call
+# --------------------------------------------------------------------------- #
+def iter_sse(response: requests.Response):
+    event, data_lines = "message", []
+    for line in response.iter_lines(decode_unicode=True):
+        if line is None:
+            continue
+        if line == "":
+            if data_lines:
+                yield event, json.loads("\n".join(data_lines))
+            event, data_lines = "message", []
+        elif line.startswith("event:"):
+            event = line[6:].strip()
+        elif line.startswith("data:"):
+            data_lines.append(line[5:].strip())
+
+
+def reveal(text: str):
+    """Show the verified answer progressively (it is checked before it is sent)."""
+    for word in re.split(r"(\s+)", text):
+        yield word
+
+
+def ask_backend(question: str, data: dict, files: list) -> dict | None:
+    with st.status("Thinking…", expanded=True) as status:
+        try:
+            with requests.post(f"{BACKEND_URL}/chat/stream", data=data, files=files, stream=True,
+                               timeout=REQUEST_TIMEOUT_S) as response:
+                response.raise_for_status()
+                for event, payload in iter_sse(response):
+                    if event == "progress":
+                        status.update(label=f"{payload['label']}…")
+                        status.write(f"✓ {payload['label']}  ·  {payload['elapsed_s']}s")
+                    elif event == "answer":
+                        status.update(label=f"Answered in {payload.get('elapsed_s', 0):.0f}s",
+                                      state="complete", expanded=False)
+                        return payload
+                    elif event == "error":
+                        status.update(label="The advisor failed", state="error")
+                        st.error(payload.get("message", "Unknown error"))
+                        return None
+        except requests.exceptions.RequestException as error:
+            status.update(label="Backend unreachable", state="error")
+            st.error(f"Could not reach the advisor backend at {BACKEND_URL}: {error}")
+            return None
+    return None
+
+
+# --------------------------------------------------------------------------- #
+# Session state
+# --------------------------------------------------------------------------- #
+query_session_id = str(st.query_params.get("session_id", "") or "").strip()
+if "session_id" not in st.session_state:
+    st.session_state.session_id = query_session_id or str(uuid.uuid4())
+    st.session_state.messages = []
+    st.session_state.sent_files = set()
+    st.session_state.history_loaded = False
+if query_session_id != st.session_state.session_id:
+    st.query_params["session_id"] = st.session_state.session_id
+if not st.session_state.history_loaded:
+    st.session_state.messages = load_history(st.session_state.session_id)
+    st.session_state.history_loaded = True
+
+backend = fetch_backend_info()
+tracks = (backend["meta"] or {}).get("specializations") or FALLBACK_TRACKS
+track_names = {t["scope"]: t["name"] for t in tracks}
+default_scope = (backend["meta"] or {}).get("default_program_scope", "CSE_GEN")
+
+# --------------------------------------------------------------------------- #
+# Sidebar
+# --------------------------------------------------------------------------- #
 with st.sidebar:
-    st.header("Student Profile")
-
-    student_roll_number = st.text_input("Student Roll Number", value="")
-
-    st.markdown("**Specialization:** AI Specialization")
-
-    st.session_state.career_preference = st.radio(
-        "Career Preference",
-        ["Placement", "Research"],
-        index=["Placement", "Research"].index(st.session_state.career_preference),
+    st.header("🎓 Your programme")
+    scopes = list(track_names)
+    track = st.selectbox(
+        "Track",
+        scopes,
+        index=scopes.index(st.session_state.get("track", default_scope)) if st.session_state.get(
+            "track", default_scope) in scopes else 0,
+        format_func=lambda scope: track_names.get(scope, scope),
     )
+    st.session_state.track = track
+    career_goal = st.radio("Career goal", CAREER_GOALS, horizontal=True,
+                           index=CAREER_GOALS.index(st.session_state.get("career_goal", "Placement")))
+    st.session_state.career_goal = career_goal
 
-    st.markdown("---")
-    st.subheader("Upload Documents")
+    st.subheader("Your documents")
+    st.caption("Uploaded once per chat, kept only in this session, never added to IIITD data.")
+    resume_file = st.file_uploader("Resume", type=["pdf", "docx", "txt"], key="resume_uploader")
+    transcript_files = st.file_uploader("Transcript(s)", type=["pdf", "txt"], key="transcript_uploader",
+                                        accept_multiple_files=True) or []
+    regulation_files = st.file_uploader("Extra regulation PDFs (optional)", type=["pdf"],
+                                        key="regulation_uploader", accept_multiple_files=True) or []
 
-    resume_file = st.file_uploader(
-        "Upload Resume",
-        type=["pdf", "docx"],
-        key="resume_uploader",
-    )
+    col_new, col_delete = st.columns(2)
+    if col_new.button("New chat", width="stretch"):
+        new_session()
+        st.rerun()
+    if col_delete.button("Delete my data", width="stretch", type="secondary"):
+        try:
+            requests.delete(f"{BACKEND_URL}/chat/session/{st.session_state.session_id}", timeout=10)
+            st.toast("Your conversation and uploads were deleted from the server.")
+        except requests.exceptions.RequestException as error:
+            st.toast(f"Could not delete: {error}")
+        new_session()
+        st.rerun()
 
-    transcript_files = st.file_uploader(
-        "Upload Transcript",
-        type=["pdf"],
-        key="transcript_uploader",
-        accept_multiple_files=True,
-    ) or []
+    st.divider()
+    health = backend["health"] or {}
+    if backend["error"]:
+        st.error(f"Backend offline ({BACKEND_URL})")
+    else:
+        model = (health.get("llm") or {}).get("synthesizer") or {}
+        pack = health.get("knowledge_pack") or {}
+        st.caption(f"Model: `{model.get('model') or '?'}` via {model.get('provider') or '?'}")
+        st.caption(f"Knowledge pack v{pack.get('version') or '?'} · k-anonymity ≥ {pack.get('k_anonymity') or '?'}"
+                   f" · graph {'on' if health.get('neo4j_available') else 'off'}")
 
-    regulation_files = st.file_uploader(
-        "Upload Regulations PDF(Optional)",
-        type=["pdf"],
-        key="regulation_uploader",
-        accept_multiple_files=True,
-    ) or []
+# --------------------------------------------------------------------------- #
+# Main area
+# --------------------------------------------------------------------------- #
+st.title("IIIT-Delhi M.Tech Pathway Advisor")
+st.caption(f"Advising for **{track_names.get(track, track)}** · grounded in IIITD regulations, the course "
+           "directory and anonymised placement statistics.")
 
-    if resume_file is not None:
-        st.success(f"Resume: {resume_file.name}")
+pending_question = st.session_state.pop("pending_question", None)
 
-    if transcript_files:
-        st.success(f"Transcripts selected: {len(transcript_files)}")
-        for transcript_file in transcript_files:
-            st.caption(transcript_file.name)
-
-    if regulation_files:
-        st.success(f"Regulations selected: {len(regulation_files)}")
-        for regulation_file in regulation_files:
-            st.caption(regulation_file.name)
-
-    if len(transcript_files) > MAX_TRANSCRIPT_FILES:
-        st.error(
-            f"You can upload at most {MAX_TRANSCRIPT_FILES} transcript PDFs."
+if not st.session_state.messages and not pending_question:
+    with st.container(border=True):
+        st.markdown(
+            "**How to start**\n\n"
+            "1. Pick your track and career goal in the sidebar.\n"
+            "2. Optionally upload your transcript (PDF from ERP) and resume for personalised advice.\n"
+            "3. Ask a question, or try one of these:"
         )
-
-    if len(regulation_files) > MAX_REGULATION_FILES:
-        st.error(
-            f"You can upload at most {MAX_REGULATION_FILES} regulation PDFs."
-        )
+        examples = EXAMPLE_QUESTIONS.get(track, EXAMPLE_QUESTIONS["CSE_GEN"])
+        columns = st.columns(2)
+        for index, example in enumerate(examples):
+            if columns[index % 2].button(example, key=f"example_{index}", width="stretch"):
+                st.session_state.pending_question = example
+                st.rerun()
 
 for index, message in enumerate(st.session_state.messages):
-    with st.chat_message(message["role"]):
-        rendered_content = (
-            _format_assistant_message_content(message["content"])
-            if message["role"] == "assistant"
-            else message["content"]
-        )
-        st.markdown(rendered_content)
-        render_pathway_graph(
-            message.get("pathway_graph"),
-            graph_key=f"pathway_graph_{index}",
-        )
+    render_message(message, index)
 
-with st.expander("Current Profile Inputs", expanded=False):
-    st.write("Specialization: AI Specialization")
-    st.write(f"Career Preference: {st.session_state.career_preference}")
-    st.write(
-        f"Student Roll Number: "
-        f"{student_roll_number if student_roll_number else 'Not provided'}"
-    )
+user_input = st.chat_input("Ask about courses, requirements, thesis vs capstone, placements or projects…")
+question = user_input or pending_question
+
+if question:
+    if len(transcript_files) > MAX_TRANSCRIPT_FILES or len(regulation_files) > MAX_REGULATION_FILES:
+        st.error(f"Upload at most {MAX_TRANSCRIPT_FILES} transcripts and {MAX_REGULATION_FILES} regulation PDFs.")
+        st.stop()
+
+    st.session_state.messages.append({"role": "user", "content": question})
+    render_message(st.session_state.messages[-1], len(st.session_state.messages) - 1)
+
+    files, new_fingerprints = [], set()
+
+    def attach(field: str, uploaded) -> None:
+        fingerprint = f"{field}:{uploaded.name}:{uploaded.size}"
+        if fingerprint in st.session_state.sent_files:
+            return  # the backend already has it for this session
+        files.append((field, (uploaded.name, uploaded.getvalue(), uploaded.type or "application/octet-stream")))
+        new_fingerprints.add(fingerprint)
 
     if resume_file is not None:
-        st.write(f"Resume Uploaded: {resume_file.name}")
-        st.write(f"Resume Size: {resume_file.size / 1024:.2f} KB")
-    else:
-        st.write("Resume Uploaded: No")
+        attach("resume_file", resume_file)
+    for uploaded in transcript_files:
+        attach("transcript_files", uploaded)
+    for uploaded in regulation_files:
+        attach("regulation_files", uploaded)
 
-    render_uploaded_file_details("Transcript", transcript_files)
-    render_uploaded_file_details("Regulations", regulation_files)
+    data = {"message": question, "session_id": st.session_state.session_id,
+            "career_preference": career_goal, "specialization": track}
 
-user_input = st.chat_input(
-    "Ask about AI specialization planning, thesis/capstone, placement, or research..."
-)
-
-if user_input:
-    st.session_state.messages.append({"role": "user", "content": user_input})
-
-    with st.chat_message("user"):
-        st.markdown(user_input)
-
-    if len(transcript_files) > MAX_TRANSCRIPT_FILES:
-        bot_response = (
-            f"You can upload at most {MAX_TRANSCRIPT_FILES} transcript PDFs. "
-            "Please remove some files and try again."
-        )
-        st.session_state.messages.append(
-            {"role": "assistant", "content": bot_response}
-        )
-        with st.chat_message("assistant"):
-            st.markdown(bot_response)
-        st.stop()
-
-    if len(regulation_files) > MAX_REGULATION_FILES:
-        bot_response = (
-            f"You can upload at most {MAX_REGULATION_FILES} regulation PDFs. "
-            "Please remove some files and try again."
-        )
-        st.session_state.messages.append(
-            {"role": "assistant", "content": bot_response}
-        )
-        with st.chat_message("assistant"):
-            st.markdown(bot_response)
-        st.stop()
-
-    try:
-        with st.chat_message("assistant"):
-            with st.status("Working on your request...", expanded=True) as status:
-                status.write("Collecting your question and profile...")
-
-                data = {
-                    "message": user_input,
-                    "session_id": st.session_state.session_id,
-                    "student_roll_number": student_roll_number,
-                    "career_preference": st.session_state.career_preference,
-                    "specialization": "AI Specialization",
-                }
-
-                files = []
-
-                if resume_file is not None:
-                    status.write("Resume uploaded. Preparing it for analysis...")
-                    files.append(
-                        (
-                            "resume_file",
-                            (
-                                resume_file.name,
-                                resume_file.getvalue(),
-                                resume_file.type or "application/octet-stream",
-                            ),
-                        )
-                    )
-
-                if transcript_files:
-                    status.write(
-                        "Transcript PDFs uploaded. Preparing academic data..."
-                    )
-                    for transcript_file in transcript_files:
-                        files.append(
-                            (
-                                "transcript_files",
-                                (
-                                    transcript_file.name,
-                                    transcript_file.getvalue(),
-                                    transcript_file.type
-                                    or "application/octet-stream",
-                                ),
-                            )
-                        )
-
-                if regulation_files:
-                    status.write(
-                        "Regulation PDFs uploaded. Preparing retrieval context..."
-                    )
-                    for regulation_file in regulation_files:
-                        files.append(
-                            (
-                                "regulation_files",
-                                (
-                                    regulation_file.name,
-                                    regulation_file.getvalue(),
-                                    regulation_file.type
-                                    or "application/octet-stream",
-                                ),
-                            )
-                        )
-
-                status.write("Sending request to the advisor backend...")
-                response = requests.post(
-                    f"{BACKEND_URL}/chat/query",
-                    data=data,
-                    files=files,
-                    timeout=300,
-                )
-                response.raise_for_status()
-
-                status.write("Generating response...")
-                response_data = response.json()
-                bot_response = (
-                    response_data.get("answer")
-                    or "I could not generate a complete answer. Please try again with more context."
-                )
-                pathway_graph = response_data.get("pathway_graph")
-
-                st.session_state.messages.append(
-                    {
-                        "role": "assistant",
-                        "content": bot_response,
-                        "pathway_graph": pathway_graph,
-                    }
-                )
-                status.update(
-                    label="Response ready",
-                    state="complete",
-                    expanded=False,
-                )
-
-            st.markdown(_format_assistant_message_content(bot_response))
-            render_pathway_graph(
-                pathway_graph,
-                graph_key=f"pathway_graph_live_{len(st.session_state.messages)}",
-            )
-
-    except requests.exceptions.RequestException as e:
-        bot_response = f"Backend connection error: {e}"
-        st.session_state.messages.append(
-            {"role": "assistant", "content": bot_response}
-        )
-        with st.chat_message("assistant"):
-            st.markdown(_format_assistant_message_content(bot_response))
+    with st.chat_message("assistant"):
+        result = ask_backend(question, data, files)
+        if result:
+            st.session_state.sent_files |= new_fingerprints
+            st.write_stream(reveal(result.get("answer", "")))
+            message = {
+                "role": "assistant",
+                "content": result.get("answer", ""),
+                "pathway_graph": result.get("pathway_graph"),
+                "advisor_facts": result.get("advisor_facts") or {},
+                "citations": result.get("citations") or [],
+                "verification": result.get("verification") or {},
+            }
+            index = len(st.session_state.messages)
+            render_panels(message["advisor_facts"], message["citations"], message["verification"], key=f"live{index}")
+            render_pathway_graph(message["pathway_graph"], graph_key=f"pathway_graph_live_{index}")
+            st.session_state.messages.append(message)

@@ -7,7 +7,9 @@ from pathlib import Path
 import shutil
 import sys
 
-CHROMA_DIR = Path("../chroma_db").resolve()
+from app.core.config import settings
+
+CHROMA_DIR = Path(settings.CHROMA_DIR)
 
 if __name__ == "__main__":
     print(f"Target Chroma directory: {CHROMA_DIR}")
