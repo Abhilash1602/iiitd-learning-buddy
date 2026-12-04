@@ -133,7 +133,7 @@ Your own uploads stay in your session, and "Delete my data" removes them. Detail
 
 ## Evaluation
 
-`eval/questions.jsonl` holds 48 questions across both tracks: regulations, course facts,
+`eval/questions.jsonl` holds 49 questions across both tracks: regulations, course facts,
 transcript-based planning, career and project matching, and adversarial prompts such as
 non-existent courses and requests for another student's grades. The transcripts and resumes
 in `eval/fixtures/` are fictional.
