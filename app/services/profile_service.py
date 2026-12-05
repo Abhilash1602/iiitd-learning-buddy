@@ -65,7 +65,10 @@ def apply_marksheet(profile_id: str, extracted: dict[str, Any]) -> dict[str, Any
     profile_store.replace_terms(profile_id, meta.get("terms") or [])
     update: dict[str, Any] = {"cgpa": meta.get("cgpa"), "cgpa_estimated": bool(meta.get("cgpa_estimated")),
                               "marksheet_method": extracted.get("extraction_method")}
-    track = meta.get("program_scope") or None
+    # The marksheet's programme line only fills an empty track; the student's own choice wins
+    # (a General transcript does not say whether the student is heading for the AI specialisation).
+    current = profile_store.get_profile(profile_id) or {}
+    track = None if current.get("track") else (meta.get("program_scope") or None)
     profile_store.update_profile(profile_id, track=track, meta=update)
     warnings = []
     if not stored:

@@ -165,6 +165,12 @@ def normalize_completed(rows: Iterable[dict[str, Any]] | None) -> list[dict[str,
     return list(seen.values())
 
 
+def _variant_base(code: str) -> str:
+    """CSE587A -> CSE587: a letter suffix marks a variant (e.g. a 2-credit half) of the same course."""
+    match = re.match(r"^([A-Z]+\d+)[A-Z]$", code or "")
+    return match.group(1) if match else code
+
+
 def _completed_code_set(completed: list[dict[str, Any]]) -> set[str]:
     codes: set[str] = set()
     for row in completed:
@@ -426,6 +432,7 @@ def recommend_courses(scope: str, completed_rows: Iterable[dict[str, Any]] | Non
     audit = degree_audit(scope, completed_rows, option, custom_rules)
     completed = normalize_completed(completed_rows)
     done = _completed_code_set(completed)
+    done_bases = {_variant_base(c) for c in done}
     _, membership = apply_custom_rules(scope, custom_rules)
     open_buckets = {b["bucket_code"]: b for b in audit["buckets"] if not b["satisfied"]}
     cohort, pairs = _cohort_data()
@@ -438,6 +445,8 @@ def recommend_courses(scope: str, completed_rows: Iterable[dict[str, Any]] | Non
     for code, course in course_catalog().items():
         if code != course["course_code"] or _level(code) < 500 or set(course["all_codes"]) & done:
             continue
+        if {_variant_base(c) for c in course["all_codes"]} & done_bases:
+            continue  # a variant of a course already taken or planned
         if offered_set is not None:
             if not set(course["all_codes"]) & offered_set:
                 continue

@@ -51,6 +51,15 @@ def test_overload_refused_below_threshold_and_allowed_above(sem1_courses):
     assert all(s["load_total"] <= 20 for s in high["semesters"])
 
 
+def test_plan_never_schedules_two_variants_of_one_course():
+    from app.services.advisor_tools import _variant_base
+    assert _variant_base("CSE587A") == "CSE587" and _variant_base("CSE587") == "CSE587"
+    rows = [{"course_code": c, "credits": 4, "grade": "A", "semester": "Sem 1"} for c in ("CSE525", "CSE543")]
+    plan = plan_to_completion("CSE_GEN", rows, cgpa=8.6, interests=["networks", "machine learning"])
+    bases = [_variant_base(c["course_code"]) for s in plan["semesters"] for c in s["courses"]]
+    assert len(bases) == len(set(bases))
+
+
 def test_custom_rules_change_load_and_mark_verified(sem1_courses):
     rules = {"source": "my.pdf", "load": {"overload_min_cgpa": 9.0, "verified": True, "source": "my.pdf"},
              "program": {}, "buckets": []}
