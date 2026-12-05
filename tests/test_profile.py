@@ -39,8 +39,8 @@ def test_timetable_parser_maps_to_catalog_codes():
     text = "Winter Semester 2026 timetable\nMon 9:30 CSE 543 ML  C101\nTue CSE-546 RL\nXYZ999 Unknown"
     parsed = parse_timetable(text.encode(), "TT_Winter_2026.txt")
     assert parsed["term"] == "Winter"
-    # Cross-listed: the primary code is whichever the course directory lists first (AI501 since 2026).
-    assert {"AI501", "ECE363", "CSE543"} & set(parsed["offered"])
+    # Cross-listed (AI501/ECE363/.../CSE543): the code the regulations use comes first.
+    assert "CSE543" in parsed["offered"]
     assert "XYZ999" in parsed["unknown_codes"]
     with pytest.raises(ValueError):
         parse_timetable(b"", "timetable.png")

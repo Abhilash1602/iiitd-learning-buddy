@@ -86,3 +86,11 @@ def test_project_matching_dedupes():
     result = tools.match_projects(["Python", "NLP", "PyTorch"], FIRST_YEAR, interests=["nlp"])
     titles = [m["project_title"].lower() for m in result["matches"]]
     assert titles and len(titles) == len(set(titles))
+
+
+def test_cross_listed_course_shows_the_regulation_code():
+    from app.services.advisor_tools import course_catalog
+    catalog = course_catalog()
+    for alias, expected in (("AI501", "CSE543"), ("AI502", "CSE641"), ("ECE564", "CSE564")):
+        if alias in catalog:
+            assert catalog[alias]["course_code"] == expected

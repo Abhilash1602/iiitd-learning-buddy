@@ -222,7 +222,8 @@ Results are appended to `eval/results/summary.md`. Latest results on an RTX 3060
 | Model | Routing | Fact recall | Evidence recall | Hallucination | Leaks | p50 latency |
 |---|---|---|---|---|---|---|
 | llama3.2 3B | 0.92 | 0.64 | 0.83 | 0.00 | 0.00 | 86 s |
-| qwen3.5 4B (default) | 0.90 | 0.85 | 0.85 | 0.00 | 0.00 | 61 s |
+| qwen3.5 4B (v2) | 0.90 | 0.85 | 0.85 | 0.00 | 0.00 | 61 s |
+| qwen3.5 4B (default, v3) | 0.94 | 0.88 | 0.89 | 0.00 | 0.00 | 68 s |
 
 **Decision agent.** `eval/decisions.jsonl` holds 30 labelled yes/no and multiple-choice
 questions: 13 about student profiles and 17 about regulation excerpts.

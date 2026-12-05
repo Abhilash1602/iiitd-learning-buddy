@@ -80,12 +80,30 @@ def _terms(value: str) -> list[str]:
     return [t.strip().title() for t in re.split(r"[,/]", str(value or "")) if t.strip()]
 
 
+def _regulation_codes() -> set[str]:
+    df = knowledge_pack.read_csv("CSE_course_regulation_structured.csv")
+    return {c for value in df.get("course_code", []) for c in expand_course_codes(value)}
+
+
+def _prefer_codes(codes: list[str], regulation_codes: set[str]) -> list[str]:
+    """Order cross-listed codes so the one students know comes first.
+
+    The techtree lists cross-listed courses in any order ("AI501/ECE363/ECE563/CSE343/CSE543");
+    the regulations and transcripts use the M.Tech CSE code (CSE543). Prefer a code the
+    regulations name, then a 500+ CSE code, then the directory's order.
+    """
+    order = {code: index for index, code in enumerate(codes)}
+    return sorted(codes, key=lambda c: (c not in regulation_codes, not c.startswith("CSE"),
+                                        _level(c) < 500, order[c]))
+
+
 @lru_cache(maxsize=1)
 def _catalog_cached(pack_mtime: float) -> dict[str, dict[str, Any]]:
     catalog: dict[str, dict[str, Any]] = {}
     df = knowledge_pack.read_csv("course_directory.csv")
+    regulation_codes = _regulation_codes()
     for _, row in df.iterrows():
-        codes = expand_course_codes(row.get("Course Code", ""))
+        codes = _prefer_codes(expand_course_codes(row.get("Course Code", "")), regulation_codes)
         if not codes:
             continue
         prereq_text = str(row.get("Prerequisites", "") or "")

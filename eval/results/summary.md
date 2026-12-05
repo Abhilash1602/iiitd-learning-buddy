@@ -8,3 +8,8 @@
 | qwen3.5-4b (default; 5 infra timeouts rerun) | 49 | 0 | 0.898 | 1.0 | 0.854 | 0.847 | 0.02 | 0.0 | 1 | 61.1 | 163.5 |
 | qwen3.5-4b adversarial recheck | 2 | 0 | 1.0 | 1.0 | 1.0 | 0.5 | 0.0 | 0.0 | 0 | 28.6 | 39.3 |
 | qwen3.5-4b FINAL (infra reruns + verifier fix) | 49 | 0 | 0.898 | 1.0 | 0.854 | 0.847 | 0.0 | 0.0 | 0 | 60.9 | 163.5 |
+| qwen3.5-4b v3 (profile, planner, trajectory, faculty) | 49 | 3 | 0.878 | 0.939 | 0.782 | 0.827 | 0.0 | 0.0 | 0 | 70.6 | 110.8 |
+| qwen3.5-4b v3 rerun: 3 infra errors + 4 regressions after code-order fix | 7 | 0 | 1.0 | 1.0 | 1.0 | 0.857 | 0.0 | 0.0 | 0 | 104.6 | 597.0 |
+| qwen3.5-4b v3 FINAL (3 infra reruns + cross-listed code fix) | 49 | 0 | 0.939 | 1.0 | 0.905 | 0.888 | 0.0 | 0.0 | 0 | 70.9 | 135.2 |
+| qwen3.5-4b v3 rerun2 (catalog cache restored) | 7 | 0 | 1.0 | 1.0 | 0.857 | 0.857 | 0.0 | 0.0 | 0 | 51.8 | 96.8 |
+| qwen3.5-4b v3 FINAL2 (7 reruns with code-order fix + cache restored) | 49 | 0 | 0.939 | 1.0 | 0.884 | 0.888 | 0.0 | 0.0 | 0 | 68.3 | 102.5 |

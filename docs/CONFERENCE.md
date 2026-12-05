@@ -107,7 +107,8 @@ Fill this table from `eval/results/summary.md` after
 | Model (6 GB RTX 3060) | Routing | Track | Fact recall | Evidence recall | Hallucination | Leaks | p50 latency |
 |---|---|---|---|---|---|---|---|
 | llama3.2 3B (baseline) | 0.92 | 1.00 | 0.64 | 0.83 | 0.00 | 0.00 | 86 s |
-| **qwen3.5 4B (default)** | 0.90 | 1.00 | **0.85** | 0.85 | **0.00** | 0.00 | **61 s** |
+| qwen3.5 4B (v2) | 0.90 | 1.00 | 0.85 | 0.85 | 0.00 | 0.00 | 61 s |
+| **qwen3.5 4B (default, v3)** | 0.94 | 1.00 | **0.88** | 0.89 | **0.00** | 0.00 | 68 s |
 
 How the qwen3.5 row was produced:
 
@@ -115,6 +116,11 @@ How the qwen3.5 row was produced:
   (the Ollama runner was OOM-killed). They passed when rerun on a fresh container.
 - **1 verifier fix.** The verifier used to flag a fake course code *the student asked about*.
   It now ignores codes that come from the question.
+
+In the v3 run, three questions hit the same Ollama memory error and were rerun. A techtree refresh had made
+`AI501`/`AI502` the primary codes for ML and Deep Learning. Cross-listed courses now show the code the
+regulations use (CSE543, CSE641), and the four questions affected by this were rerun with the fix.
+One of them (`reg-ai-08`) passes or fails from run to run, even though the right facts are always in the evidence; this is model variance.
 
 Before the v2 changes, a transcript question took 210 s; the academic prompt overflowed the
 8k context window.
