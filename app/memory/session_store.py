@@ -361,7 +361,7 @@ def purge_expired_sessions(ttl_days: Optional[int] = None) -> int:
     """Delete sessions idle for longer than ``ttl_days`` (default SESSION_TTL_DAYS)."""
     initialize_session_store()
     days = settings.SESSION_TTL_DAYS if ttl_days is None else ttl_days
-    cutoff = (datetime.now() - timedelta(days=days)).isoformat()
+    cutoff = (datetime.utcnow() - timedelta(days=days)).isoformat()  # timestamps are stored in UTC
     with get_connection() as conn:
         rows = conn.execute("SELECT session_id FROM sessions WHERE last_updated < ?", (cutoff,)).fetchall()
     for row in rows:

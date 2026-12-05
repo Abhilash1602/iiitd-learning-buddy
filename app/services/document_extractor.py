@@ -17,6 +17,7 @@ from __future__ import annotations
 import base64
 import json
 import logging
+import re
 from io import BytesIO
 from typing import Any, Dict, List, Optional
 
@@ -26,7 +27,7 @@ from fastapi import UploadFile
 from app.core.config import settings
 from app.services.json_utils import extract_json
 from app.services.skill_normalizer import extract_skills
-from app.services.transcript_parser import parse_transcript_text
+from app.services.transcript_parser import GRADE_POINTS, fill_missing_gpa, parse_transcript_text
 
 logger = logging.getLogger(__name__)
 
@@ -320,20 +321,47 @@ def _vision_transcript_rows(file_bytes: bytes) -> List[Dict[str, Any]]:
     return rows
 
 
+def _normalize_vision_row(row: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    code = re.sub(r"[\s\-]+", "", str(row.get("course_code") or "")).upper()
+    grade = str(row.get("grade") or "").strip().upper()
+    if not re.fullmatch(r"[A-Z]{2,4}\d{3}[A-Z]?", code):
+        return None
+    try:
+        credits = int(float(row.get("credits")))
+    except (TypeError, ValueError):
+        credits = None
+    return {
+        "course_code": code,
+        "course_name": str(row.get("course_name") or "").strip(),
+        "credits": credits,
+        "grade": grade,
+        "grade_points": GRADE_POINTS.get(grade),
+        "semester": str(row.get("semester") or "").strip(),
+        "passed": grade not in {"F", "X", "I", "W", "NP"},
+    }
+
+
 def extract_transcript_data(raw_text: str, file_bytes: Optional[bytes]) -> Dict[str, Any]:
     parsed = parse_transcript_text(raw_text)
     rows = parsed["courses"]
+    terms, cgpa, cgpa_estimated = parsed["terms"], parsed["cgpa"], parsed.get("cgpa_estimated", False)
     method = "transcript_parser"
     if not rows and file_bytes:
-        rows = _vision_transcript_rows(file_bytes)
+        rows = [_normalize_vision_row(row) for row in _vision_transcript_rows(file_bytes)]
+        rows = [row for row in rows if row]
         method = "vision_model" if rows else "transcript_parser_empty"
+        if rows:
+            terms, estimated = fill_missing_gpa(rows, terms)
+            if cgpa is None:
+                cgpa, cgpa_estimated = estimated, estimated is not None
     return {
         "structured_data": rows,
         "transcript_meta": {
             "programme": parsed["programme"],
             "program_scope": parsed["program_scope"],
-            "cgpa": parsed["cgpa"],
-            "terms": parsed["terms"],
+            "cgpa": cgpa,
+            "cgpa_estimated": cgpa_estimated,
+            "terms": terms,
             "course_count": len(rows),
         },
         "extraction_method": method,

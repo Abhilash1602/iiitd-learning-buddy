@@ -15,6 +15,8 @@ class AdvisorState(TypedDict, total=False):
     student_roll_number: Optional[str]
     career_preference: Optional[str]  # Placement / Research / Balanced
     specialization: Optional[str]
+    profile_id: Optional[str]
+    student_profile: Dict[str, Any]
 
     # Shared structured state blocks
     query_context: Dict[str, Any]

@@ -74,6 +74,7 @@ def resolve_program_scope(state: AdvisorState) -> str:
 def _interests(state: AdvisorState, query_text: str) -> list[str]:
     resume = (state.get("user_context") or {}).get("resume_structured") or state.get("resume_structured_data") or {}
     interests = [str(i) for i in resume.get("interests", []) if str(i).strip()] if isinstance(resume, dict) else []
+    interests += [str(i) for i in (state.get("student_profile") or {}).get("interests") or []]
     lowered = query_text.lower()
     interests += [term for term in AREA_TERMS if has_word(lowered, term)]
     interests += extract_skills(query_text)
@@ -128,8 +129,12 @@ def run_advisor_tools_node(state: AdvisorState) -> dict[str, Any]:
     try:
         if academic or comparison:
             results["degree_audit"] = advisor_tools.degree_audit(scope, completed)
+            profile = state.get("student_profile") or {}
+            answers = profile.get("answers") or {}
             results["course_recommendations"] = advisor_tools.recommend_courses(
-                scope, completed, term=str(query_context.get("requested_term") or ""), interests=interests)
+                scope, completed, term=str(query_context.get("requested_term") or ""), interests=interests,
+                offered=profile.get("offered_courses") or None,
+                prefer_grade_safe=answers.get("grade_safe_electives") == "yes")
             mentioned = re.findall(r"\b[A-Z]{2,4}\s?\d{3}[A-Z]?\b", query_text.upper())
             if mentioned:
                 results["eligibility_checks"] = [advisor_tools.check_eligibility(c, completed) for c in mentioned[:5]]

@@ -87,6 +87,31 @@ IP_IS_PREFIXES = ("MIP", "MIS")  # Independent Project, Independent Study (IIITD
 THESIS_PREFIXES = ("MTS", "MCP", "MSP")  # thesis / capstone / scholarly-paper codes
 
 
+# Per-semester registration load. The shipped M.Tech regulation PDFs do not state these
+# numbers (they live in the institute's general PG academic regulations), so they are
+# defaults marked unverified: a regulation PDF uploaded by the student overrides them
+# (see regulation_extractor) and the UI shows them as editable assumptions.
+LOAD_RULES: dict[str, Any] = {
+    "normal_max_credits": 16,
+    "overload_max_credits": 20,
+    "overload_min_cgpa": 8.0,
+    "ta_credits": 4,
+    "ta_counts_towards_load": True,
+    "semesters": 4,
+    "verified": False,
+    "source": "Advisor defaults (overload needs CGPA >= 8; TA duty counts as 4 credits). "
+              "Upload your PG academic regulations to confirm.",
+}
+
+
+def get_load_rules(overrides: dict[str, Any] | None = None) -> dict[str, Any]:
+    rules = dict(LOAD_RULES)
+    for key, value in (overrides or {}).items():
+        if key in LOAD_RULES and value is not None:
+            rules[key] = value
+    return rules
+
+
 def get_program_rules(scope: str) -> dict[str, Any]:
     return PROGRAM_RULES.get(scope) or PROGRAM_RULES["CSE_GEN"]
 

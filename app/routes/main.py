@@ -6,6 +6,7 @@ from fastapi import FastAPI, HTTPException
 from app.core.config import DEFAULT_PROGRAM_SCOPE, SPECIALIZATIONS
 from app.memory.session_store import purge_expired_sessions
 from app.routes.chat import router as chat_router
+from app.routes.profile import router as profile_router
 from app.services import advisor_tools, knowledge_pack
 from app.services.llm_service import describe_active_model
 from app.services.neo4j_service import neo4j_service
@@ -26,6 +27,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="IIITD Learning Pathway Advisor", lifespan=lifespan)
 app.include_router(chat_router)
+app.include_router(profile_router)
 
 
 @app.get("/health")

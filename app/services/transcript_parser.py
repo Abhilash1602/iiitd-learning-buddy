@@ -172,13 +172,64 @@ def parse_transcript_text(text: str) -> dict[str, Any]:
         if erp:
             programme = f"M.Tech ({erp.group(1).upper()}) {erp.group(2).title()}"
 
+    terms, estimated_cgpa = fill_missing_gpa(courses, terms)
     return {
         "courses": courses,
         "programme": programme,
         "program_scope": detect_program_scope(programme),
-        "cgpa": cgpa,
+        "cgpa": cgpa if cgpa is not None else estimated_cgpa,
+        "cgpa_estimated": cgpa is None and estimated_cgpa is not None,
         "terms": terms,
     }
+
+
+# Foundation-term refresher courses do not count towards the degree CGPA.
+_NON_GPA_PREFIXES = ("RFM",)
+
+
+def _gpa(courses: list[dict[str, Any]]) -> float | None:
+    graded = [
+        c for c in courses
+        if c.get("grade_points") is not None and c.get("credits")
+        and not str(c.get("course_code", "")).startswith(_NON_GPA_PREFIXES)
+    ]
+    credits = sum(int(c["credits"]) for c in graded)
+    if not credits:
+        return None
+    return round(sum(int(c["credits"]) * c["grade_points"] for c in graded) / credits, 2)
+
+
+def fill_missing_gpa(
+    courses: list[dict[str, Any]], terms: list[dict[str, Any]]
+) -> tuple[list[dict[str, Any]], float | None]:
+    """Compute SGPA/CGPA from grade points x credits wherever the transcript omits them.
+
+    Terms that come from the transcript keep their printed values; computed values are
+    marked ``estimated`` so the UI can say so. Returns (terms, overall estimated CGPA).
+    """
+    order: list[str] = []
+    for course in courses:
+        term = course.get("semester") or ""
+        if term and term not in order:
+            order.append(term)
+    by_label = {t["term"]: dict(t) for t in terms}
+    for label in order:
+        by_label.setdefault(label, {"term": label, "sgpa": None, "cgpa": None})
+    ordered = [by_label[label] for label in order] + [t for k, t in by_label.items() if k not in order]
+
+    seen: list[dict[str, Any]] = []
+    for term in ordered:
+        term_courses = [c for c in courses if (c.get("semester") or "") == term["term"]]
+        seen.extend(term_courses)
+        if term.get("sgpa") is None:
+            sgpa = _gpa(term_courses)
+            if sgpa is not None:
+                term["sgpa"], term["estimated"] = sgpa, True
+        if term.get("cgpa") is None:
+            cumulative = _gpa(seen)
+            if cumulative is not None:
+                term["cgpa"], term["estimated"] = cumulative, True
+    return ordered, _gpa(courses)
 
 
 def _course(code: str, name: str, credits: str, grade: str, term: str) -> dict[str, Any]:

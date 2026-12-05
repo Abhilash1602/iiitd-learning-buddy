@@ -17,6 +17,7 @@ compare_tracks(completed)                     General vs AI audit side by side
 
 from __future__ import annotations
 
+import json
 import re
 from functools import lru_cache
 from typing import Any, Iterable
@@ -45,6 +46,7 @@ def company_key(name: Any) -> str:
     return re.sub(r"\s+", " ", text).strip()
 PASSING_EXCLUDED = {"F", "X", "I", "W", "NP"}
 BAND_WEIGHT = {"25+": 1.0, "10-24": 0.7, "5-9": 0.4}
+GRADE_ORDER = ("A+", "A", "A-", "B", "B-", "C", "C-", "D", "F")
 
 
 # --------------------------------------------------------------------------- #
@@ -326,6 +328,37 @@ def _cohort_data():
     return _cohort_cached(path.stat().st_mtime if path.exists() else 0.0)
 
 
+@lru_cache(maxsize=1)
+def _grade_stats_cached(pack_mtime: float) -> dict[str, dict[str, Any]]:
+    """Course-level grade aggregates (k-anonymous; small classes are blank in the pack)."""
+    stats: dict[str, dict[str, Any]] = {}
+    for _, row in knowledge_pack.read_csv("grades_review.csv").iterrows():
+        average = safe_float(row.get("average_grade"))
+        if average is None:
+            continue
+        try:
+            dist = json.loads(str(row.get("grade_dist") or "{}"))
+        except ValueError:
+            dist = {}
+        graded = {k: int(v) for k, v in dist.items() if k in GRADE_ORDER}
+        total = sum(graded.values())
+        share_a = round(sum(graded.get(g, 0) for g in ("A+", "A", "A-")) / total, 2) if total else None
+        entry = {"average_grade_points": average, "share_a_range": share_a,
+                 "class_size_band": str(row.get("class_size_band") or "")}
+        for code in expand_course_codes(row.get("course_codes", "")):
+            stats[code] = entry
+    return stats
+
+
+def grade_stats(course_code: str) -> dict[str, Any] | None:
+    path = knowledge_pack.pack_path("grades_review.csv")
+    stats = _grade_stats_cached(path.stat().st_mtime if path.exists() else 0.0)
+    for code in course_catalog().get(course_code, {}).get("all_codes", [course_code]):
+        if code in stats:
+            return stats[code]
+    return None
+
+
 def _interest_terms(interests: Iterable[str]) -> list[str]:
     terms = []
     for interest in interests or []:
@@ -338,7 +371,14 @@ def _interest_terms(interests: Iterable[str]) -> list[str]:
 
 def recommend_courses(scope: str, completed_rows: Iterable[dict[str, Any]] | None, *,
                       term: str | None = None, interests: Iterable[str] = (),
-                      option: str | None = None, limit: int = 8) -> dict[str, Any]:
+                      option: str | None = None, limit: int = 8,
+                      offered: Iterable[str] | None = None, prefer_grade_safe: bool = False) -> dict[str, Any]:
+    """Rank next courses.
+
+    ``offered``: course codes from an uploaded timetable; when given, only these are considered.
+    ``prefer_grade_safe``: weight courses where past cohorts earned many A-range grades.
+    """
+    offered_set = {c for code in (offered or []) for c in expand_course_codes(code)} or None
     audit = degree_audit(scope, completed_rows, option)
     completed = normalize_completed(completed_rows)
     done = _completed_code_set(completed)
@@ -354,7 +394,10 @@ def recommend_courses(scope: str, completed_rows: Iterable[dict[str, Any]] | Non
     for code, course in course_catalog().items():
         if code != course["course_code"] or _level(code) < 500 or set(course["all_codes"]) & done:
             continue
-        if wanted_term and course["terms"] and wanted_term not in course["terms"]:
+        if offered_set is not None:
+            if not set(course["all_codes"]) & offered_set:
+                continue
+        elif wanted_term and course["terms"] and wanted_term not in course["terms"]:
             continue
         name_key = course["course_name"].lower()
         if name_key in seen_names:
@@ -381,6 +424,12 @@ def recommend_courses(scope: str, completed_rows: Iterable[dict[str, Any]] | Non
             score += 0.3
             reasons.append(f"often taken alongside {', '.join(sorted(together)[:2])}")
 
+        grades = grade_stats(code)
+        if prefer_grade_safe and grades and grades["share_a_range"] is not None:
+            score += grades["share_a_range"]
+            if grades["share_a_range"] >= 0.4:
+                reasons.append(f"{int(grades['share_a_range'] * 100)}% of past grades in the A range")
+
         eligibility = check_eligibility(code, completed)
         if eligibility["status"] == "missing_prerequisite":
             score -= 2.5
@@ -396,12 +445,14 @@ def recommend_courses(scope: str, completed_rows: Iterable[dict[str, Any]] | Non
             "reasons": reasons,
             "eligibility": eligibility["status"],
             "eligibility_reason": eligibility["reason"],
+            "past_average_grade_points": grades["average_grade_points"] if grades else None,
+            "past_share_a_range": grades["share_a_range"] if grades else None,
         })
 
     scored.sort(key=lambda item: (-item["score"], item["course_code"]))
     return {
         "program_scope": scope,
-        "term_filter": wanted_term or "any",
+        "term_filter": "uploaded timetable" if offered_set is not None else (wanted_term or "any"),
         "open_requirements": [b["bucket_name"] for b in open_buckets.values()],
         "recommendations": scored[:limit],
         "method": "Ranked by unmet requirement buckets, stated interests, past M.Tech enrolment "

@@ -71,8 +71,10 @@ class ChatResponse(BaseModel):
 # --------------------------------------------------------------------------- #
 def _initial_state(message: str, session_id: str, career_preference: Optional[str],
                    specialization: Optional[str], resume_file: Optional[UploadFile],
-                   transcript_files: List[UploadFile], regulation_files: List[UploadFile]) -> Dict[str, Any]:
+                   transcript_files: List[UploadFile], regulation_files: List[UploadFile],
+                   profile_id: Optional[str] = None) -> Dict[str, Any]:
     return {
+        "profile_id": (profile_id or "").strip() or None,
         "message": message,
         "session_id": session_id,
         "student_roll_number": None,  # personal data comes only from uploads, never from IIITD records
@@ -139,6 +141,8 @@ def _persist_turn(state: Dict[str, Any], final_state: Dict[str, Any], response: 
                 "regulation_file_count": len(regulations),
                 "advisor_facts": response.advisor_facts,
                 "citations": response.citations,
+                "pathway_graph": response.pathway_graph.model_dump(mode="json") if response.pathway_graph else None,
+                "verification": response.verification,
             },
         )
     except Exception as exc:
@@ -177,12 +181,13 @@ async def chat_query(
     session_id: str = Form(...),
     career_preference: Optional[str] = Form("Placement"),
     specialization: Optional[str] = Form(None),
+    profile_id: Optional[str] = Form(None),
     resume_file: Optional[UploadFile] = File(None),
     transcript_files: Optional[List[UploadFile]] = File(None),
     regulation_files: Optional[List[UploadFile]] = File(None),
 ):
     state = _initial_state(message, session_id, career_preference, specialization, resume_file,
-                           transcript_files or [], regulation_files or [])
+                           transcript_files or [], regulation_files or [], profile_id)
     final_state = await advisor_graph.ainvoke(state)
     response = _response_payload(final_state)
     _persist_turn(state, final_state, response)
@@ -195,6 +200,7 @@ async def chat_stream(
     session_id: str = Form(...),
     career_preference: Optional[str] = Form("Placement"),
     specialization: Optional[str] = Form(None),
+    profile_id: Optional[str] = Form(None),
     resume_file: Optional[UploadFile] = File(None),
     transcript_files: Optional[List[UploadFile]] = File(None),
     regulation_files: Optional[List[UploadFile]] = File(None),
@@ -209,6 +215,7 @@ async def chat_stream(
         await _snapshot_upload(resume_file),
         [await _snapshot_upload(f) for f in transcript_files or []],
         [await _snapshot_upload(f) for f in regulation_files or []],
+        profile_id,
     )
 
     async def events() -> AsyncIterator[str]:
