@@ -177,6 +177,7 @@ def run_advisor_tools_node(state: AdvisorState) -> dict[str, Any]:
         if projects or career:
             results["project_matches"] = advisor_tools.match_projects(_profile_skills(state), completed,
                                                                       interests=interests)
+            results["faculty_matches"] = advisor_tools.match_faculty(_profile_skills(state), interests)
     except Exception as error:  # tools must never take the advisor down
         logger.exception("Advisor tools failed")
         results["error"] = str(error)

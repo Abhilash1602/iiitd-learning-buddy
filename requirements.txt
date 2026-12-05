@@ -31,3 +31,7 @@ python-docx==1.2.0
 streamlit==1.55.0
 streamlit-agraph==0.0.45
 streamlit-echarts==0.4.0  # 0.7 breaks on Streamlit 1.55 (components v2); 0.4 bundles ECharts for offline demos
+
+# Maintainer tools (scripts/refresh_public_data.py)
+beautifulsoup4==4.14.3
+truststore==0.10.4

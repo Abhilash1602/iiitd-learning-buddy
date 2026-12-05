@@ -486,6 +486,11 @@ def main() -> int:
     private_terms = _private_terms()
     entries = []
     entries += copy_tier_a(staging)
+    # Public snapshots from scripts/refresh_public_data.py (techtree, faculty pages), so a
+    # rebuild keeps the latest refresh.
+    from scripts.refresh_public_data import apply_public_snapshots
+
+    entries += apply_public_snapshots(staging)
     entries += build_regulation_corpus(staging)
     entries += build_course_grade_stats(staging, args.k)
     entries += build_course_cohort_stats(staging, args.k)

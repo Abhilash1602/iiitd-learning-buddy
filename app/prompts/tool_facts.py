@@ -93,6 +93,13 @@ def compact_tool_results(tool_results: dict[str, Any] | None) -> dict[str, Any]:
             }
             for p in projects[:4]
         ]
+    faculty = (results.get("faculty_matches") or {}).get("matches", [])
+    if faculty:
+        compact["faculty_matches"] = [
+            {"professor": f["professor"], "matched_research_areas": f["matched_areas"], "labs": f["labs"],
+             "has_open_postings": f["has_open_postings"]}
+            for f in faculty[:4]
+        ]
     plan = results.get("semester_plan")
     if plan:
         compact["semester_plan"] = {

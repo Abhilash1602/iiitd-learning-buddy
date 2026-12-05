@@ -12,6 +12,7 @@ check_eligibility(course_code, completed)     prerequisite check for one course
 recommend_courses(scope, completed, ...)      ranked next courses with reasons
 match_companies(skills, ...)                  ranked companies with matched/missing skills
 match_projects(skills, completed, ...)        ranked faculty projects
+match_faculty(skills, interests)              faculty whose public research areas fit the student
 compare_tracks(completed)                     General vs AI audit side by side
 """
 
@@ -19,6 +20,7 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 import re
 from functools import lru_cache
 from typing import Any, Iterable
@@ -646,3 +648,94 @@ def match_projects(skills: Iterable[str], completed_rows: Iterable[dict[str, Any
         })
     results.sort(key=lambda item: (-item["match_score"], item["project_title"]))
     return {"matches": results[:limit], "projects_considered": len(results)}
+
+
+# Canonical skill -> words that appear in faculty research-interest phrases.
+_RESEARCH_ALIASES = {
+    "nlp": "text speech sentiment dialog multilingual", "llms / genai": "large language models generative",
+    "computer vision": "vision image", "deep learning": "deep learning neural networks",
+    "machine learning": "machine learning", "reinforcement learning": "reinforcement learning",
+    "statistics": "statistics statistical", "data analysis": "data mining analytics",
+    "big data": "big data", "databases": "database data management", "security": "security privacy cryptography",
+    "computer networks": "networks networking wireless", "distributed systems": "distributed systems cloud",
+    "operating systems": "operating systems", "cloud": "cloud computing", "embedded / hardware": "embedded vlsi hardware",
+    "data structures & algorithms": "algorithms", "web development": "software engineering web",
+}
+_STOPWORDS = {"and", "the", "for", "with", "of", "in", "on", "to", "its", "based", "approaches", "systems", "system",
+              "methods", "learning", "applications", "analysis", "theory", "design", "data", "computing"}
+
+
+def _research_tokens(text: str) -> set[str]:
+    words = re.findall(r"[a-z][a-z0-9+-]{2,}", str(text).lower())
+    stems = {w[:-1] if len(w) > 4 and w.endswith("s") and not w.endswith("ss") else w for w in words}
+    return {w for w in stems if w not in _STOPWORDS}
+
+
+def match_faculty(skills: Iterable[str] = (), interests: Iterable[str] = (), *, limit: int = 6) -> dict[str, Any]:
+    """Faculty whose public research interests overlap the student's interests and skills.
+
+    Reads knowledge_pack/faculty_research.csv (scripts/refresh_public_data.py); returns no matches when
+    the file is absent. Interests count double: they are what the student says they want to work on.
+    """
+    faculty = knowledge_pack.read_csv("faculty_research.csv")
+    if faculty.empty:
+        return {"matches": [], "faculty_considered": 0}
+    interest_phrases = [t for t in _interest_terms(interests) if len(t) >= 3]
+    interest_tokens = set().union(*(_research_tokens(t) for t in interest_phrases)) if interest_phrases else set()
+    skill_tokens: set[str] = set()
+    for skill in extract_skills(list(skills or [])):
+        skill_tokens |= _research_tokens(_RESEARCH_ALIASES.get(skill.lower(), skill))
+    postings = knowledge_pack.read_csv("project_list.csv")
+    posted_by = " ".join(str(v).lower() for v in postings.get("Professors Name", []))
+    people = []
+    for _, row in faculty.iterrows():
+        areas = [a.strip() for a in str(row.get("research_interests") or "").split(";") if a.strip()]
+        if areas:
+            people.append((row, areas, set().union(*(_research_tokens(a) for a in areas))))
+    # Inverse document frequency over faculty: "processing" or "systems" says little, "language" a lot.
+    document_frequency: dict[str, int] = {}
+    for _, _, tokens in people:
+        for token in tokens:
+            document_frequency[token] = document_frequency.get(token, 0) + 1
+    total = max(len(people), 1)
+    idf = {t: math.log(total / (1 + n)) for t, n in document_frequency.items()}
+    rare = max(3, round(0.06 * total))  # a word used by this many faculty or fewer is distinctive
+    # An interest counts when at least half of its words appear in a research area ("natural language
+    # processing" must not match "safe languages" on one word); an exact interest phrase counts most.
+    interest_sets = [t for t in (_research_tokens(p) for p in interest_phrases) if t]
+    skill_phrases = [s.lower() for s in extract_skills(list(skills or [])) if " " in s and not set("/&") & set(s)]
+    results = []
+    for row, areas, _ in people:
+        matched, score = [], 0.0
+        for area in areas:
+            tokens = _research_tokens(area)
+            lowered = area.lower()
+            from_interests = set().union(*(tokens & group for group in interest_sets
+                                           if 2 * len(tokens & group) >= len(group))) if interest_sets else set()
+            from_skills = (tokens & skill_tokens) - from_interests
+            shared = from_interests | from_skills
+            interest_hit = any(re.search(rf"\b{re.escape(p)}", lowered) for p in interest_phrases
+                               if _research_tokens(p))
+            skill_hit = any(p in lowered for p in skill_phrases)
+            distinctive = any(document_frequency.get(t, 0) <= rare for t in shared)
+            if not (interest_hit or skill_hit or distinctive or len(shared) >= 2):
+                continue
+            matched.append(area)
+            score += (4.0 * interest_hit + 1.0 * skill_hit + sum(2 * idf.get(t, 0) for t in from_interests)
+                      + sum(idf.get(t, 0) for t in from_skills))
+        if not matched:
+            continue
+        name = str(row.get("professor") or "").strip()
+        surname = name.split()[-1].lower() if name else ""
+        results.append({
+            "professor": name,
+            "departments": str(row.get("departments") or ""),
+            "matched_areas": matched[:4],
+            "research_interests": areas[:8],
+            "labs": [l.strip() for l in str(row.get("labs") or "").split(";") if l.strip()][:3],
+            "profile_url": str(row.get("profile_url") or ""),
+            "has_open_postings": bool(surname) and surname in posted_by,
+            "match_score": round(score / (len(areas) ** 0.5), 2),
+        })
+    results.sort(key=lambda item: (-item["match_score"], item["professor"]))
+    return {"matches": results[:limit], "faculty_considered": int(len(faculty))}

@@ -120,12 +120,15 @@ def _goal_node(node_id: str, goal: str, scenario_band: dict[str, Any] | None, co
 
     # Research / thesis: no placement statistic; labs and projects instead.
     projects = project_matches.get("matches", [])[:5]
+    faculty = project_matches.get("faculty", [])[:5]
     children.append(TrajectoryNode(
         id=f"{node_id}-labs", label="Labs and projects", kind="labs",
-        evidence=[f"{p['professor']}: {p['project_title'][:70]}" for p in projects],
+        evidence=[f"{p['professor']}: {p['project_title'][:70]}" for p in projects]
+        + [f"{f['professor']} works on {', '.join(f['matched_areas'][:2])}" for f in faculty[:3]],
         personal_fit={"projects": [{k: p.get(k) for k in ("project_title", "project_type", "professor", "match_score",
                                                           "matched_skills", "missing_skills", "how_to_apply")}
-                                   for p in projects]}))
+                                   for p in projects],
+                      "faculty": faculty}))
     return TrajectoryNode(
         id=node_id, label="Research / thesis", kind="goal", data_quality="n/a",
         evidence=["Placement statistics do not describe research outcomes; matched by skills and interests.",
@@ -161,6 +164,8 @@ def build_trajectory_tree(context: dict[str, Any]) -> TrajectoryTree:
                                                     limit=20) if skills else {"matches": []}
     project_matches = advisor_tools.match_projects(skills, context.get("completed_courses"),
                                                    interests=context.get("interests") or [], limit=6)
+    faculty_matches = advisor_tools.match_faculty(skills, context.get("interests") or [], limit=5)
+    project_matches["faculty"] = faculty_matches.get("matches", [])
 
     scenarios = []
     for key, label, low in (("high", f"Sem-2 CGPA >= {SPLIT_CGPA}", False), ("low", f"Sem-2 CGPA < {SPLIT_CGPA}", True)):

@@ -149,6 +149,13 @@ def render_node_details(node: dict[str, Any]) -> None:
                 st.markdown(f"- **{project['project_title']}** ({project.get('project_type') or 'project'}) · "
                             f"{project.get('professor') or ''}"
                             + (f" · you have: {', '.join(project['matched_skills'][:4])}" if project.get("matched_skills") else ""))
+        if fit.get("faculty"):
+            st.markdown("**Faculty working on your interests** (public IIITD profiles)")
+            for person in fit["faculty"]:
+                labs = f" · {', '.join(person['labs'][:2])}" if person.get("labs") else ""
+                posting = " · has open postings" if person.get("has_open_postings") else ""
+                st.markdown(f"- [{person['professor']}]({person['profile_url']}) ({person.get('departments')}): "
+                            f"{', '.join(person['matched_areas'][:3])}{labs}{posting}")
         if fit.get("skill_lean"):
             st.caption(f"Your skills lean: {fit['skill_lean']}")
 

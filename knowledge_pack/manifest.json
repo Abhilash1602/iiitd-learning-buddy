@@ -1,6 +1,6 @@
 {
   "pack_version": "1.0",
-  "built_at": "2026-12-05T10:28:42+00:00",
+  "built_at": "2026-12-05T11:06:19+00:00",
   "k_anonymity": 5,
   "privacy": "No student-level rows. Tier B groups smaller than k are suppressed.",
   "files": [
@@ -8,7 +8,7 @@
       "file": "course_directory.csv",
       "tier": "A",
       "description": "Course catalogue: codes, credits, terms, prerequisites, instructors.",
-      "sha256": "0c25d353d4d185dc29d1962b923423feb15f0a410aaf9b153dc041d3ca61b622"
+      "sha256": "fac96f6571571d8329c1b63b5af9041998a1ef2f4b8cf8cc7acf3bd88ecc25aa"
     },
     {
       "file": "CSE_course regulation.csv",
@@ -33,6 +33,12 @@
       "tier": "A",
       "description": "Company postings: role, location, CTC, eligibility.",
       "sha256": "e85e38d99406a6f336e3503893cf02600f8c0209f4fe7fa7a0c7793a5bab9f27"
+    },
+    {
+      "file": "faculty_research.csv",
+      "tier": "A",
+      "description": "Public faculty research interests and labs (iiitd.ac.in profiles).",
+      "sha256": "da70a82239c59e386d0033d7120aef84c3b0ad4cd6c899bdbb7605b29c3ef333"
     },
     {
       "file": "regulation_chunk_corpus.json",
@@ -104,7 +110,7 @@
       "file": "trajectory_stats.json",
       "tier": "B",
       "description": "Placement rate and role mix by CGPA band and 2nd-semester focus; bands >= 10 students, rates rounded and clipped, cells under 5 suppressed.",
-      "sha256": "a069c63e32744023f0cd3591f188b4007a8d309c5b57166697705c685d36e04d"
+      "sha256": "2368eb7626f50470431cb3a9a32cfbab5690b65f9cf4d3f34f06831d8c8851b4"
     }
   ]
 }
