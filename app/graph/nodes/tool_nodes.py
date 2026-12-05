@@ -140,6 +140,20 @@ def run_advisor_tools_node(state: AdvisorState) -> dict[str, Any]:
                 results["eligibility_checks"] = [advisor_tools.check_eligibility(c, completed) for c in mentioned[:5]]
         if comparison:
             results["track_comparison"] = advisor_tools.compare_tracks(completed)["summary"]
+        wants_trajectory = any(has_word(query_text, w) for w in ("trajectory", "trajectories", "career path",
+                                                                    "placement chances", "chances"))
+        if wants_trajectory or (career and completed):
+            from app.services.trajectory import build_trajectory_tree
+
+            profile = state.get("student_profile") or {}
+            context = {**profile} if profile else {}
+            context.setdefault("track", scope)
+            context["track"] = context.get("track") or scope
+            context["completed_courses"] = context.get("completed_courses") or completed
+            context["cgpa"] = context.get("cgpa") if context.get("cgpa") is not None else meta.get("cgpa")
+            context["skills"] = context.get("skills") or _profile_skills(state)
+            context["interests"] = list(dict.fromkeys([*(context.get("interests") or []), *interests]))
+            results["trajectory"] = build_trajectory_tree(context).model_dump(mode="json")
         wants_plan = has_word(query_text, "plan") and any(
             has_word(query_text, w) for w in ("semester", "semesters", "remaining", "4th", "fourth", "overload"))
         if wants_plan and completed:

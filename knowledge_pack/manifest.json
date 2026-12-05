@@ -1,6 +1,6 @@
 {
   "pack_version": "1.0",
-  "built_at": "2026-12-04T09:14:47+00:00",
+  "built_at": "2026-12-05T10:28:42+00:00",
   "k_anonymity": 5,
   "privacy": "No student-level rows. Tier B groups smaller than k are suppressed.",
   "files": [
@@ -99,6 +99,12 @@
       "tier": "B",
       "description": "Skill shares per company, companies and skills with >= 5 students only.",
       "sha256": "49b543973ac6366c0d0e7a68fe9fb6938788011cd6a4ebea97a7541e26beca22"
+    },
+    {
+      "file": "trajectory_stats.json",
+      "tier": "B",
+      "description": "Placement rate and role mix by CGPA band and 2nd-semester focus; bands >= 10 students, rates rounded and clipped, cells under 5 suppressed.",
+      "sha256": "a069c63e32744023f0cd3591f188b4007a8d309c5b57166697705c685d36e04d"
     }
   ]
 }

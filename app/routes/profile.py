@@ -209,3 +209,48 @@ def reset_rules(profile_id: str):
     _require(profile_id)
     profile_store.save_rules(profile_id, None)
     return _view(profile_id)
+
+
+@router.get("/{profile_id}/trajectory")
+def trajectory(profile_id: str):
+    from app.services.trajectory import build_trajectory_tree
+
+    profile = _require(profile_id)
+    return build_trajectory_tree(profile_service.profile_context(profile)).model_dump(mode="json")
+
+
+# --------------------------------------------------------------------------- #
+# Yes/no interview (decision agent)
+# --------------------------------------------------------------------------- #
+@router.get("/{profile_id}/interview/next")
+def interview_next(profile_id: str, infer: bool = True):
+    from app.services import interview
+
+    _require(profile_id)
+    return interview.next_question(profile_id, infer=infer)
+
+
+class InterviewAnswer(BaseModel):
+    question_id: str
+    answer: str
+
+
+@router.post("/{profile_id}/interview/answer")
+def interview_answer(profile_id: str, body: InterviewAnswer):
+    from app.services import interview
+
+    _require(profile_id)
+    try:
+        interview.answer(profile_id, body.question_id, body.answer)
+    except KeyError as error:
+        raise HTTPException(status_code=404, detail=f"Unknown question {body.question_id!r}.") from error
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
+    return _view(profile_id)
+
+
+@router.delete("/{profile_id}/interview/{question_id}")
+def interview_reset(profile_id: str, question_id: str):
+    _require(profile_id)
+    profile_store.clear_answer(profile_id, question_id)
+    return _view(profile_id)
