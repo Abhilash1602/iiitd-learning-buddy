@@ -137,4 +137,5 @@ def profile_context(profile: dict[str, Any]) -> dict[str, Any]:
         "answers": {k: v["answer"] for k, v in (profile.get("answers") or {}).items()},
         "offered_term": meta.get("offered_term"),
         "offered_courses": meta.get("offered_courses") or [],
+        "rules": profile.get("rules"),
     }

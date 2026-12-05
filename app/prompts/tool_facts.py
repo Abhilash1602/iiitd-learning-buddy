@@ -93,6 +93,24 @@ def compact_tool_results(tool_results: dict[str, Any] | None) -> dict[str, Any]:
             }
             for p in projects[:4]
         ]
+    plan = results.get("semester_plan")
+    if plan:
+        compact["semester_plan"] = {
+            "feasible": plan["feasible"],
+            "overload_permitted": plan["overload_permitted"],
+            "semesters": [
+                {"semester": s["semester"], "term": s["term"],
+                 "courses": [f"{c['course_code']} {c['course_name']}" for c in s["courses"]],
+                 "course_credits": s["course_credits"], "project_credits": s["project_credits"],
+                 "ta_credits": s["ta_credits"], "load": f"{s['load_total']}/{s['max_allowed']}"}
+                for s in plan["semesters"]
+            ],
+            "risks": plan["risks"][:4],
+            "notes": plan["notes"][:3],
+        }
+    trajectory = results.get("trajectory")
+    if trajectory:
+        compact["trajectory"] = trajectory.get("summary")
     return compact
 
 

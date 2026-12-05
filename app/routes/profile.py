@@ -135,3 +135,77 @@ async def upload(profile_id: str, kind: UploadKind = Form(...), file: UploadFile
             result = profile_service.apply_resume(profile_id, extracted)
         result["extraction_method"] = extracted.get("extraction_method")
     return {"kind": kind, "result": result, "profile": _view(profile_id)}
+
+
+# --------------------------------------------------------------------------- #
+# Semester plan and regulation rules
+# --------------------------------------------------------------------------- #
+class PlanRequest(BaseModel):
+    option: Optional[str] = None
+    ta_semesters: list[int] | bool = []
+    allow_overload: Optional[bool] = None
+    prefer_grade_safe: Optional[bool] = None
+
+
+def plan_for_profile(profile: dict[str, Any], body: PlanRequest | None = None) -> dict[str, Any]:
+    from app.services.semester_planner import plan_to_completion
+
+    body = body or PlanRequest()
+    context = profile_service.profile_context(profile)
+    answers = context["answers"]
+    ta = body.ta_semesters
+    if ta == [] and answers.get("will_ta") == "yes":
+        ta = True
+    offered = {context["offered_term"]: context["offered_courses"]} if context["offered_term"] else None
+    return plan_to_completion(
+        context["track"] or "CSE_GEN", context["completed_courses"], cgpa=context["cgpa"], option=body.option,
+        ta_semesters=ta, allow_overload=body.allow_overload, interests=context["interests"],
+        prefer_grade_safe=body.prefer_grade_safe if body.prefer_grade_safe is not None
+        else answers.get("grade_safe_electives") == "yes",
+        offered=offered, custom_rules=profile.get("rules"),
+    )
+
+
+@router.post("/{profile_id}/plan")
+def semester_plan(profile_id: str, body: PlanRequest):
+    return plan_for_profile(_require(profile_id), body)
+
+
+@router.post("/{profile_id}/regulation")
+async def upload_regulation(profile_id: str, file: UploadFile = File(...)):
+    """Extract rules from a regulation PDF. They are stored as pending until the student accepts them."""
+    from starlette.concurrency import run_in_threadpool
+
+    from app.services.regulation_extractor import extract_program_rules
+
+    profile = _require(profile_id)
+    data = await file.read()
+    extraction = await run_in_threadpool(extract_program_rules, data, file.filename or "regulation.pdf",
+                                         scope=profile.get("track") or "")
+    profile_store.update_profile(profile_id, meta={"pending_rules": extraction})
+    return extraction
+
+
+class AcceptRules(BaseModel):
+    accepted_keys: Optional[list[str]] = None  # None = every found-and-confirmed rule
+    include_buckets: bool = False  # buckets read from prose are often incomplete; opt in
+
+
+@router.put("/{profile_id}/rules")
+def accept_rules(profile_id: str, body: AcceptRules):
+    from app.services.regulation_extractor import accepted_overrides
+
+    profile = _require(profile_id)
+    pending = (profile.get("meta") or {}).get("pending_rules")
+    if not pending:
+        raise HTTPException(status_code=409, detail="Upload a regulation PDF first.")
+    overrides = accepted_overrides(pending, body.accepted_keys, include_buckets=body.include_buckets)
+    profile_store.save_rules(profile_id, overrides)
+    return _view(profile_id)
+
+
+@router.delete("/{profile_id}/rules")
+def reset_rules(profile_id: str):
+    _require(profile_id)
+    profile_store.save_rules(profile_id, None)
+    return _view(profile_id)

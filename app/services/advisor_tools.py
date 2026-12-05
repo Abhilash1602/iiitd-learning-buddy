@@ -17,6 +17,7 @@ compare_tracks(completed)                     General vs AI audit side by side
 
 from __future__ import annotations
 
+import copy
 import json
 import re
 from functools import lru_cache
@@ -175,13 +176,55 @@ def _completed_code_set(completed: list[dict[str, Any]]) -> set[str]:
 # --------------------------------------------------------------------------- #
 # Tool: degree audit
 # --------------------------------------------------------------------------- #
+def apply_custom_rules(scope: str, custom_rules: dict[str, Any] | None) -> tuple[dict[str, Any], dict[str, set[str]]]:
+    """Built-in rules for ``scope`` with a student's accepted regulation-PDF overrides applied.
+
+    custom_rules = {"program": {total_credits, thesis_coursework_credits, thesis_credits,
+    capstone_credits, max_ip_is_credits, max_online_credits, max_open_elective_credits},
+    "buckets": [{"name", "min_credits", "course_codes"}]} (see regulation_extractor).
+    """
+    rules = copy.deepcopy(get_program_rules(scope))
+    membership = {k: set(v) for k, v in bucket_membership(scope if scope in ("CSE_GEN", "CSE_AI") else "CSE_GEN").items()}
+    if not custom_rules:
+        return rules, membership
+    program = custom_rules.get("program") or {}
+    if program.get("total_credits"):
+        rules["total_credits"] = int(program["total_credits"])
+    for key, opt in (("thesis_credits", "thesis"), ("capstone_credits", "capstone")):
+        if program.get(key) and opt in rules["completion_options"]:
+            option_rules = rules["completion_options"][opt]
+            option_rules["project_credits"] = int(program[key])
+            option_rules["coursework"] = rules["total_credits"] - option_rules["project_credits"]
+    if program.get("thesis_coursework_credits") and "thesis" in rules["completion_options"]:
+        rules["completion_options"]["thesis"]["coursework"] = int(program["thesis_coursework_credits"])
+    for key, cap_code in (("max_ip_is_credits", "IP_IS"), ("max_online_credits", "ONLINE"),
+                          ("max_open_elective_credits", "OPEN_ELECTIVE")):
+        if program.get(key):
+            caps = {c["code"]: c for c in rules["caps"]}
+            if cap_code in caps:
+                caps[cap_code]["max_credits"] = int(program[key])
+            else:
+                rules["caps"].append({"code": cap_code, "label": cap_code.replace("_", " ").title(),
+                                      "max_credits": int(program[key])})
+    custom_buckets = [b for b in custom_rules.get("buckets") or [] if b.get("course_codes")]
+    if custom_buckets:
+        rules["buckets"] = []
+        membership = {}
+        for index, bucket in enumerate(custom_buckets, start=1):
+            code = f"PDF_BUCKET_{index}"
+            rules["buckets"].append({"code": code, "name": bucket["name"] or code,
+                                     "min_credits": int(bucket["min_credits"]), "kind": "core"})
+            membership[code] = {c for code_ in bucket["course_codes"] for c in expand_course_codes(code_)}
+    rules["source"] = custom_rules.get("source") or rules["source"]
+    return rules, membership
+
+
 def degree_audit(scope: str, completed_rows: Iterable[dict[str, Any]] | None,
-                 option: str | None = None) -> dict[str, Any]:
-    rules = get_program_rules(scope)
+                 option: str | None = None, custom_rules: dict[str, Any] | None = None) -> dict[str, Any]:
+    rules, membership = apply_custom_rules(scope, custom_rules)
     option = option if option in rules["completion_options"] else rules["default_option"]
     option_rules = rules["completion_options"][option]
     completed = normalize_completed(completed_rows)
-    membership = bucket_membership(scope if scope in ("CSE_GEN", "CSE_AI") else "CSE_GEN")
 
     used: set[str] = set()
     buckets_out = []
@@ -372,17 +415,18 @@ def _interest_terms(interests: Iterable[str]) -> list[str]:
 def recommend_courses(scope: str, completed_rows: Iterable[dict[str, Any]] | None, *,
                       term: str | None = None, interests: Iterable[str] = (),
                       option: str | None = None, limit: int = 8,
-                      offered: Iterable[str] | None = None, prefer_grade_safe: bool = False) -> dict[str, Any]:
+                      offered: Iterable[str] | None = None, prefer_grade_safe: bool = False,
+                      min_score: float = 0.4, custom_rules: dict[str, Any] | None = None) -> dict[str, Any]:
     """Rank next courses.
 
     ``offered``: course codes from an uploaded timetable; when given, only these are considered.
     ``prefer_grade_safe``: weight courses where past cohorts earned many A-range grades.
     """
     offered_set = {c for code in (offered or []) for c in expand_course_codes(code)} or None
-    audit = degree_audit(scope, completed_rows, option)
+    audit = degree_audit(scope, completed_rows, option, custom_rules)
     completed = normalize_completed(completed_rows)
     done = _completed_code_set(completed)
-    membership = bucket_membership(scope if scope in ("CSE_GEN", "CSE_AI") else "CSE_GEN")
+    _, membership = apply_custom_rules(scope, custom_rules)
     open_buckets = {b["bucket_code"]: b for b in audit["buckets"] if not b["satisfied"]}
     cohort, pairs = _cohort_data()
     interest_terms = _interest_terms(interests)
@@ -433,7 +477,7 @@ def recommend_courses(scope: str, completed_rows: Iterable[dict[str, Any]] | Non
         eligibility = check_eligibility(code, completed)
         if eligibility["status"] == "missing_prerequisite":
             score -= 2.5
-        if score <= 0.4:
+        if score <= min_score:
             continue
         seen_names.add(name_key)
         scored.append({

@@ -94,5 +94,17 @@ class Settings:
     # are parsed without any model). Empty disables the vision fallback.
     VISION_MODEL = _env("VISION_MODEL", "")
 
+    # ---- Decision agent ("LLM-as-Jev") ----------------------------------
+    # auto           : Jev if JEV_API_KEY is set, else local logprobs
+    # local_logprobs : local model, next-token probabilities of option letters (private)
+    # local_sampling : local model, N constrained samples (for servers without logprobs)
+    # jev            : TypeSafe Jev decision model (cloud; minimised context only)
+    DECISION_BACKEND = _env("DECISION_BACKEND", "auto").lower()
+    DECISION_MODEL = _env("DECISION_MODEL", "")
+    DECISION_CONFIDENCE_THRESHOLD = float(_env("DECISION_CONFIDENCE_THRESHOLD", "0.6"))
+    JEV_API_KEY = _env("JEV_API_KEY")
+    JEV_DECISIONS_URL = _env("JEV_DECISIONS_URL", "https://api.aimlapi.com/v1/decisions")
+    JEV_MODEL = _env("JEV_MODEL", "typesafe/jev")
+
 
 settings = Settings()
