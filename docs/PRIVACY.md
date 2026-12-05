@@ -5,8 +5,8 @@ leaves the maintainer's machine. The data is split into three tiers.
 
 | Tier | What | Where it lives | Shipped? |
 |---|---|---|---|
-| A | Institutional reference data: course directory, regulation rules and text, faculty project postings, company postings, course grade distributions | `knowledge_pack/` | Yes |
-| B | Aggregates of student records: course popularity and typical semester, course co-enrollment, offers per company, skill prevalence among placed students | `knowledge_pack/` | Yes, with k-anonymity |
+| A | Institutional reference data: course directory, regulation rules and text, faculty project postings, company postings, course grade distributions, faculty research areas from public profile pages | `knowledge_pack/`, `data/public/` | Yes |
+| B | Aggregates of student records: course popularity and typical semester, course co-enrollment, offers per company, skill prevalence among placed students, placement rate and role mix by CGPA band | `knowledge_pack/` | Yes, with k-anonymity |
 | C | Student-level records: grades, CPI, resumes, placements, names, roll numbers | `data/processed`, `data/raw` | **Never** |
 
 ## How the knowledge pack is built
@@ -28,7 +28,34 @@ python -m scripts.build_knowledge_pack --k 5
   - any student name, roll number or school name from the private files.
 - **One exception applies.** Faculty names already public in the project or course files are exempt from the name check.
 
-`tests/test_knowledge_pack_privacy.py` re-checks the committed pack in CI.
+`tests/test_knowledge_pack_privacy.py` re-checks the committed pack and `data/public/` in CI.
+
+### Trajectory statistics (`trajectory_stats.json`)
+
+These replace the retired placement GNN. They are built from the CGPA list and the placement
+list, joined in memory on the maintainer's machine. The rules:
+
+- **Bands.** CGPA bands are merged with their neighbours until each holds at least 10
+  students. The 7.5 split is always kept.
+- **Rates.** Each rate is a Jeffreys-prior estimate rounded to 10% and clipped to 10–90%, so
+  no band can reveal "everyone" or "no one". The 80% interval is rounded the same way.
+- **Sizes.** Band sizes are shipped as bands (`10-24`), never as counts.
+- **Role mix.** The share of AI/ML, SDE and other roles among placed students is shipped only
+  where at least k students have a known role. It is marked low-confidence when role labels
+  cover less than half the band.
+- **Course groups.** Second-semester course groups below k are suppressed. Most of them are,
+  and the UI says "not enough data".
+
+### Public data refresh (`scripts/refresh_public_data.py`)
+
+The refresh reads only public pages:
+- the IIITD techtree course feed;
+- the faculty listing and each faculty member's profile page.
+
+It honours `robots.txt` and refuses to crawl if `robots.txt` cannot be read. From faculty
+pages it keeps the name, designation, departments, research interests, labs and profile URL.
+E-mail addresses and photos are never stored, and the leak scan runs before anything is
+written.
 
 ## At runtime
 
@@ -38,6 +65,13 @@ python -m scripts.build_knowledge_pack --k 5
 - **Uploads stay in the session.** They are stored only in that session's SQLite artifacts. `DELETE /chat/session/{id}` removes them, and sessions expire after `SESSION_TTL_DAYS`.
 - **Neo4j holds no Student nodes.** It contains only courses, professors, projects, companies, skills and aggregate edges.
 - **Local by default.** With `LLM_PROVIDER=ollama` nothing leaves the machine. With a cloud provider, the prompt holds pack data and the student's own uploads.
+- **The student profile is local and persistent.** The `profiles`, `profile_courses`, `profile_terms`, `profile_skills`, `profile_answers` and `profile_rules` tables live in the same local SQLite file as the sessions.
+  - Profiles do not expire, because the student builds them on purpose.
+  - "Delete my profile" (`DELETE /profile/{id}`) removes every row.
+  - The profile id sits in the page URL. Anyone with access to that browser and machine can open it, so use a private window on a shared computer.
+- **The decision agent is local unless a key is set.** By default the decision agent asks the local model.
+  - It switches to the hosted Jev API only when `JEV_API_KEY` is set, and the UI shows which backend is active.
+  - Even then it sends only the question and a minimised context of derived fields: CGPA, course names with grades, skill and interest names, and resume project titles. Raw documents, names, roll numbers and contact details are never sent.
 
 ## Pseudonymization (maintainer pipeline only)
 

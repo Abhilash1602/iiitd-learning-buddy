@@ -19,6 +19,17 @@ transcript and resume.
 - **Runs on a laptop.** The default model is a 4B open model on a 6 GB GPU through Ollama.
   A cloud model is one setting away.
 
+**New in v3:**
+- **Profile.** A local, editable student profile built from your marksheet (including scans),
+  resume and next term's timetable.
+- **Career-trajectory tree.** A collapsible tree of Sem-2 CGPA scenarios → AI / SDE / research
+  → courses, skill gaps and labs, with historical rates and uncertainty from past batches.
+- **Yes/no decision agent.** An "LLM-as-Jev" agent reads Qwen's answer-token probabilities.
+  It asks only what it cannot infer confidently.
+- **Regulation PDFs in chat.** Drop in your batch's M.Tech regulation PDF to extract its rules.
+  A **semester planner** then takes you to the 4th semester within the load rules (overload only
+  at CGPA ≥ 8; TA duty counts as 4 credits).
+
 ---
 
 ## Quick start (Docker)
@@ -38,7 +49,7 @@ with `docker compose logs -f init`.
 
 | Service | What it does |
 |---|---|
-| `ui` | Streamlit chat app on port 8501 |
+| `ui` | Streamlit app on port 8501: Chat, Profile, Trajectory and Semester plan pages |
 | `backend` | FastAPI and the LangGraph agents (port 8000, local only) |
 | `ollama-gpu` / `ollama-cpu` | Local LLM and embedding models |
 | `neo4j` | Course, prerequisite, project, company and skill graph (no student nodes) |
@@ -114,6 +125,60 @@ flowchart LR
   | `/courses?q=` | Course search |
   | `/health` | Service status |
 
+### Profile, trajectory and decision agent (v3)
+
+```mermaid
+flowchart LR
+    D[Marksheet, resume,<br/>timetable, regulation PDF] --> X[Extraction<br/>text, OCR, vision model]
+    X --> PR[(Local profile<br/>SQLite, editable)]
+    PR --> Q[Interview<br/>decision agent infers<br/>or asks yes/no]
+    Q --> PR
+    PR --> TT[Trajectory tree<br/>CGPA scenario → goal →<br/>courses, skill gaps, labs]
+    PR --> SP[Semester planner<br/>to the 4th semester,<br/>load + overload + TA rules]
+    RS[trajectory_stats.json<br/>k ≥ 5 aggregates] --> TT
+    FR[faculty_research.csv<br/>public profiles] --> TT
+    RX[Regulation extractor<br/>quote-checked rules,<br/>verified by decision agent] --> PR
+```
+
+- **Profile.** [app/memory/profile_store.py](app/memory/profile_store.py) and
+  [app/services/profile_service.py](app/services/profile_service.py).
+  - It lives in the same local SQLite file as the sessions and has no expiry.
+  - "Delete my profile" removes it.
+  - SGPA/CGPA are computed from grade points × credits when the marksheet does not print
+    them, and are marked as estimates.
+- **Decision agent.** [app/services/decision_service.py](app/services/decision_service.py)
+  answers narrow yes/no or multiple-choice questions with a probability.
+  - It asks Ollama for a single option letter with `logprobs` and normalises over the
+    option tokens.
+  - Without logprobs, it falls back to schema-constrained voting.
+  - An optional hosted Jev backend is used only when `JEV_API_KEY` is set.
+  - It drives the interview ([app/services/interview.py](app/services/interview.py)) and
+    double-checks each rule extracted from a regulation PDF.
+- **Trajectory.** [app/services/trajectory.py](app/services/trajectory.py) builds the tree from
+  `knowledge_pack/trajectory_stats.json`.
+  - That file holds placement rates by CGPA band (Jeffreys 80% intervals, bands of at least
+    10 students, rates rounded to 10%) and the role mix among placed students.
+  - Personal fit (courses, postings, labs) is shown beside the statistics, never mixed into
+    them.
+  - This replaces the earlier GNN, which predicted 50/50 on 55 placement edges (see
+    [experiments/gnn_placement/](experiments/gnn_placement/)).
+- **Regulations and planner.**
+  - [app/services/regulation_extractor.py](app/services/regulation_extractor.py) keeps a
+    rule only if its quote is on the page and contains the number. The student accepts
+    rules on the Profile page.
+  - [app/services/semester_planner.py](app/services/semester_planner.py) plans the
+    remaining semesters under those rules.
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /profile`, `GET/PUT/DELETE /profile/{id}` | Create, read, edit and delete the local profile |
+| `POST /profile/{id}/upload` | `kind` = marksheet, resume or timetable; extraction only, returns editable fields |
+| `GET /profile/{id}/completeness` | Score plus "add X to sharpen Y" suggestions |
+| `GET /profile/{id}/interview/next`, `POST .../answer` | Next yes/no question (or what was inferred) |
+| `GET /profile/{id}/trajectory` | The career-trajectory tree |
+| `POST /profile/{id}/regulation`, `PUT /profile/{id}/rules` | Extract rules from a regulation PDF; accept them |
+| `POST /profile/{id}/plan` | Plan to the 4th semester (option, TA, overload, grade-friendly electives) |
+
 ## Privacy
 
 IIITD student records (grades, resumes, placements) were used to build the app, but they
@@ -121,14 +186,15 @@ never ship. The repository and image contain three kinds of data:
 
 | Tier | Contents | Shipped |
 |---|---|---|
-| A | Public institutional data: course directory, regulations, project and company postings | yes |
-| B | Aggregates over students: course popularity, co-enrollment, offers per company, skill prevalence (k ≥ 5, banded counts) | yes |
+| A | Public institutional data: course directory (refreshed from the IIITD techtree), regulations, project and company postings, faculty research areas from public profile pages | yes |
+| B | Aggregates over students: course popularity, co-enrollment, offers per company, skill prevalence, placement rate and role mix by CGPA band (k ≥ 5, banded counts, rounded rates) | yes |
 | C | Anything about an individual student | **never** |
 
 [scripts/build_knowledge_pack.py](scripts/build_knowledge_pack.py) builds tiers A and B and
 refuses to write output that fails a leak scan for roll numbers, hashes, e-mail addresses,
 names and local paths. `tests/test_knowledge_pack_privacy.py` re-checks the committed pack.
-Your own uploads stay in your session, and "Delete my data" removes them. Details:
+Your own uploads stay in your session, and "Delete my data" removes them. Your profile stays
+in the local database on your machine until you delete it. Details:
 [docs/PRIVACY.md](docs/PRIVACY.md).
 
 ## Evaluation
@@ -158,6 +224,18 @@ Results are appended to `eval/results/summary.md`. Latest results on an RTX 3060
 | llama3.2 3B | 0.92 | 0.64 | 0.83 | 0.00 | 0.00 | 86 s |
 | qwen3.5 4B (default) | 0.90 | 0.85 | 0.85 | 0.00 | 0.00 | 61 s |
 
+**Decision agent.** `eval/decisions.jsonl` holds 30 labelled yes/no and multiple-choice
+questions: 13 about student profiles and 17 about regulation excerpts.
+
+```bash
+python -m scripts.run_decision_eval --backends local_logprobs,local_sampling
+```
+
+| Backend (qwen3.5 4B) | Accuracy | Calibration error (ECE) | p50 latency |
+|---|---|---|---|
+| local_logprobs (default) | 0.93 | 0.05 | 2.4 s |
+| local_sampling (5 votes) | 0.93 | 0.09 | 12.2 s |
+
 ## Models
 
 | Role | Default (6 GB GPU) | Alternatives |
@@ -167,6 +245,14 @@ Results are appended to `eval/results/summary.md`. Latest results on an RTX 3060
 | Scanned transcripts (optional) | `VISION_MODEL=qwen3.5:4b` | any Ollama vision model |
 
 Per-role overrides are `PLANNER_MODEL`, `ANALYZER_MODEL` and `SYNTHESIZER_MODEL`.
+
+The decision agent uses `DECISION_BACKEND`:
+- `auto` (the default) uses local logprobs, or the hosted Jev API when `JEV_API_KEY` is set.
+- `local_sampling` uses schema-constrained voting.
+- `jev` uses the hosted Jev API, with `JEV_API_KEY` and optionally `JEV_DECISIONS_URL` and
+  `JEV_MODEL`.
+
+`DECISION_CONFIDENCE_THRESHOLD` (0.6) sets how sure the agent must be before it stops asking.
 
 ## Development
 
@@ -179,11 +265,31 @@ Rebuilding the knowledge pack needs the private data and `SECRET_SALT`, so only 
 can do it: `python -m scripts.build_knowledge_pack --k 5`. Notes on the v1 architecture are
 in [docs/MAINTAINER_NOTES_v1.md](docs/MAINTAINER_NOTES_v1.md).
 
+Anyone can refresh the public data each semester:
+
+```bash
+python -m scripts.refresh_public_data             # techtree courses + faculty research areas
+python -m scripts.refresh_public_data --dry-run   # report changes, write nothing
+```
+
+What the refresh does:
+- **Robots and pacing.** It honours `robots.txt` and waits a second between requests.
+- **What it keeps.** No e-mail addresses or photos are kept.
+- **Leak scan.** The pack's leak scan runs on the result before anything is written.
+- **Where it writes.** Snapshots go to `data/public/` and are merged into `knowledge_pack/`.
+  Pack rebuilds keep them.
+
 ## Limitations
 
-- **Rules are transcribed by hand.** Programme rules come from the regulation PDFs. Check
-  important decisions with the academic office.
-- **Course offerings change every term.** The course directory is a snapshot.
+- **Built-in rules are transcribed by hand.** Programme rules come from the 2024/2025
+  regulation PDFs. Rules extracted from a newer PDF are quote-checked but must be accepted by
+  the student. The load limits (16 normal / 20 overload credits) are advisor defaults until a
+  PDF states them. Check important decisions with the academic office.
+- **Course offerings change every term.** Refresh the course directory from the techtree,
+  or upload the timetable so recommendations only use courses that are actually offered.
+- **The trajectory is history, not a forecast.** The rates describe one past batch (about 140
+  students). Role labels are known for only some placements, and course-level effects are
+  mostly too small to estimate.
 - **Small-model answers need checking.** Answers from small local models are shorter and
   sometimes miss facts the tools computed. The evaluation measures this, and the panels in
   the UI always show the computed facts.

@@ -7,7 +7,7 @@ from app.core.config import DEFAULT_PROGRAM_SCOPE, SPECIALIZATIONS
 from app.memory.session_store import purge_expired_sessions
 from app.routes.chat import router as chat_router
 from app.routes.profile import router as profile_router
-from app.services import advisor_tools, knowledge_pack
+from app.services import advisor_tools, decision_service, knowledge_pack
 from app.services.llm_service import describe_active_model
 from app.services.neo4j_service import neo4j_service
 
@@ -37,6 +37,7 @@ def health():
         "status": "ok",
         "llm": {role: describe_active_model(role) for role in ("planner", "analyzer", "synthesizer")},
         "neo4j_available": neo4j_service.is_available(),
+        "decision_backend": decision_service.active_backend(),
         "knowledge_pack": {
             "version": manifest.get("pack_version"),
             "built_at": manifest.get("built_at"),
