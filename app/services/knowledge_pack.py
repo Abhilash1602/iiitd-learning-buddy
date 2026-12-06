@@ -32,8 +32,43 @@ def data_dir() -> Path:
     return _LEGACY_DIR
 
 
+# Files derived from IIITD grade, placement, resume and Superset records. They are never
+# committed: the maintainer's build writes them to <pack>/private/ (gitignored), and a public
+# clone falls back to the synthetic look-alikes in <pack>/sample/ (scripts/make_sample_pack.py).
+PRIVATE_FILES = (
+    "company_placement_stats.csv",
+    "company_skill_signals.csv",
+    "placed_skill_profile.csv",
+    "course_cohort_stats.csv",
+    "course_coenrollment.csv",
+    "grades_review.csv",
+    "project_list.csv",
+    "superset_company_data.csv",
+    "trajectory_stats.json",
+)
+PRIVATE_SUBDIR = "private"
+SAMPLE_SUBDIR = "sample"
+
+
 def pack_path(filename: str) -> Path:
-    return data_dir() / filename
+    """Where to read ``filename``: the private copy, the pack itself, then the synthetic sample."""
+    base = data_dir()
+    if filename in PRIVATE_FILES:
+        for candidate in (base / PRIVATE_SUBDIR / filename, base / filename, base / SAMPLE_SUBDIR / filename):
+            if candidate.exists():
+                return candidate
+    return base / filename
+
+
+def data_source() -> str:
+    """'private' when the real institutional aggregates are present, 'sample' when the app runs on
+    synthetic data (a public clone), 'partial' for a mix."""
+    sources = {pack_path(name).parent.name == SAMPLE_SUBDIR for name in PRIVATE_FILES if pack_path(name).exists()}
+    if not sources:
+        return "missing"
+    if sources == {True}:
+        return "sample"
+    return "private" if sources == {False} else "partial"
 
 
 @lru_cache(maxsize=64)

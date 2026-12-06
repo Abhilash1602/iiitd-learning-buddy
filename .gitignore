@@ -31,3 +31,8 @@ knowledge_pack_build_tmp/
 # Eval runs (per-question answers); summary.md is kept
 eval/results/*
 !eval/results/summary.md
+
+# Knowledge-pack files derived from institutional records (grades, placements, resumes,
+# Superset, project postings). Built locally into knowledge_pack/private/; never committed.
+# Public clones use the synthetic look-alikes in knowledge_pack/sample/.
+knowledge_pack/private/

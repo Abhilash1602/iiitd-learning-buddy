@@ -6,6 +6,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from app.services import knowledge_pack
 from app.services.privacy_checks import scan_directory, scan_text
 
 PACK = Path(__file__).resolve().parents[1] / "knowledge_pack"
@@ -23,7 +24,7 @@ def test_public_snapshots_have_no_identifiers():
 
 
 def test_trajectory_stats_ship_only_bands_and_rounded_rates():
-    stats = json.loads((PACK / "trajectory_stats.json").read_text(encoding="utf-8"))
+    stats = json.loads(knowledge_pack.pack_path("trajectory_stats.json").read_text(encoding="utf-8"))
     for band in stats["cgpa_bands"]:
         assert "count" not in band and "students" not in band
         if band.get("rate") is not None:
@@ -47,10 +48,10 @@ def test_no_student_level_files_shipped():
 
 def test_aggregates_use_bands_not_counts():
     k = json.loads((PACK / "manifest.json").read_text(encoding="utf-8"))["k_anonymity"]
-    stats = pd.read_csv(PACK / "company_placement_stats.csv")
+    stats = pd.read_csv(knowledge_pack.pack_path("company_placement_stats.csv"))
     assert set(stats.columns) == {"company_name", "offers_band", "meets_k"}
     assert "offers" not in stats.columns
-    pairs = pd.read_csv(PACK / "course_coenrollment.csv")
+    pairs = pd.read_csv(knowledge_pack.pack_path("course_coenrollment.csv"))
     assert not pairs.empty and (pairs.students_band != f"<{k}").all()
 
 
@@ -61,3 +62,34 @@ def test_scanner_catches_identifiers():
     assert scan_text("mail x.y@iiitd.ac.in")
     assert scan_text("Alice Wonderland got A", ["alice wonderland"])
     assert not scan_text("CSE543 Machine Learning, Monsoon")
+
+
+def test_institutional_files_are_never_committed():
+    """Files derived from IIITD records live only in the gitignored private/ folder."""
+    ignored = (PACK.parent / ".gitignore").read_text(encoding="utf-8")
+    assert "knowledge_pack/private/" in ignored
+    manifest = json.loads((PACK / "manifest.json").read_text(encoding="utf-8"))
+    listed = {entry["file"] for entry in manifest["files"]}
+    assert not listed & set(knowledge_pack.PRIVATE_FILES)
+    for name in knowledge_pack.PRIVATE_FILES:
+        assert not (PACK / name).exists(), f"{name} must be in private/, not the committed pack"
+
+
+def test_every_private_file_has_a_synthetic_sample():
+    for name in knowledge_pack.PRIVATE_FILES:
+        assert (PACK / knowledge_pack.SAMPLE_SUBDIR / name).exists(), name
+    sample = json.loads((PACK / "sample" / "trajectory_stats.json").read_text(encoding="utf-8"))
+    assert sample["synthetic"] is True
+
+
+def test_reader_prefers_private_then_falls_back_to_sample(tmp_path, monkeypatch):
+    (tmp_path / "manifest.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "sample").mkdir()
+    (tmp_path / "sample" / "grades_review.csv").write_text("x,y\n1,2\n", encoding="utf-8")
+    monkeypatch.setattr(knowledge_pack, "data_dir", lambda: tmp_path)
+    assert knowledge_pack.pack_path("grades_review.csv").parent.name == "sample"
+    assert knowledge_pack.data_source() == "sample"
+    (tmp_path / "private").mkdir()
+    (tmp_path / "private" / "grades_review.csv").write_text("x,y\n3,4\n", encoding="utf-8")
+    assert knowledge_pack.pack_path("grades_review.csv").parent.name == "private"
+    assert knowledge_pack.data_source() == "private"

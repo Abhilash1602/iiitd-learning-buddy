@@ -1,0 +1,117 @@
+course_codes,average_grade,grade_dist,class_size_band,remarks
+CSE319,7.8,"{""A+"": 7, ""A"": 9, ""A-"": 3, ""B"": 8, ""C"": 14, ""C-"": 5}",25+,Synthetic sample distribution.
+CSE342,7.8,"{""A+"": 3, ""A"": 5, ""A-"": 5, ""B"": 5, ""B-"": 1, ""C"": 6, ""C-"": 5}",25+,Synthetic sample distribution.
+CSE344,7.7,"{""A+"": 5, ""A"": 2, ""A-"": 9, ""B"": 2, ""B-"": 3, ""C"": 3, ""C-"": 8}",25+,Synthetic sample distribution.
+CSE441,6.7,"{""A+"": 7, ""A"": 2, ""A-"": 10, ""B"": 13, ""C"": 8, ""C-"": 36, ""D"": 1}",25+,Synthetic sample distribution.
+CSE501,8.5,"{""A+"": 15, ""A"": 18, ""A-"": 13, ""B"": 1, ""B-"": 6, ""C"": 16, ""C-"": 1}",25+,Synthetic sample distribution.
+CSE502,7.3,"{""A+"": 4, ""B"": 3, ""B-"": 2, ""C"": 2, ""C-"": 4}",10-24,Synthetic sample distribution.
+CSE503,8.6,"{""A+"": 5, ""A"": 13, ""A-"": 10, ""B"": 7, ""B-"": 13, ""C-"": 1}",25+,Synthetic sample distribution.
+CSE504,7.5,"{""A+"": 6, ""A"": 4, ""B"": 14, ""B-"": 21, ""C"": 2, ""C-"": 5, ""D"": 1}",25+,Synthetic sample distribution.
+CSE506,7.0,"{""A+"": 3, ""A"": 1, ""A-"": 5, ""B"": 21, ""B-"": 11, ""C"": 17, ""C-"": 12}",25+,Synthetic sample distribution.
+CSE507,8.2,"{""A+"": 4, ""A"": 11, ""A-"": 11, ""B"": 14, ""B-"": 7, ""C"": 10}",25+,Synthetic sample distribution.
+CSE508,8.0,"{""A+"": 6, ""A"": 1, ""A-"": 12, ""B"": 5, ""B-"": 12, ""C"": 7}",25+,Synthetic sample distribution.
+CSE511,7.9,"{""A+"": 1, ""A"": 6, ""A-"": 14, ""B"": 16, ""B-"": 4, ""C"": 1, ""C-"": 7, ""D"": 1}",25+,Synthetic sample distribution.
+CSE513,7.8,"{""A+"": 3, ""A"": 3, ""A-"": 1, ""B"": 2, ""B-"": 2, ""C"": 1, ""C-"": 4}",10-24,Synthetic sample distribution.
+CSE515,8.1,"{""A+"": 3, ""A"": 1, ""A-"": 1, ""B"": 5, ""B-"": 6, ""C"": 1}",10-24,Synthetic sample distribution.
+CSE516,8.5,"{""A+"": 4, ""A"": 3, ""A-"": 1, ""B"": 3, ""C"": 1, ""C-"": 2}",10-24,Synthetic sample distribution.
+CSE518,8.6,"{""A+"": 11, ""A"": 8, ""A-"": 10, ""B"": 3, ""B-"": 1, ""C"": 9, ""C-"": 1}",25+,Synthetic sample distribution.
+CSE523,8.1,"{""A+"": 11, ""A"": 3, ""A-"": 12, ""B"": 7, ""B-"": 2, ""C"": 5, ""C-"": 7}",25+,Synthetic sample distribution.
+CSE524,7.4,"{""A+"": 3, ""A"": 2, ""B"": 1, ""B-"": 8, ""C"": 1, ""C-"": 4}",10-24,Synthetic sample distribution.
+CSE525,8.4,"{""A+"": 2, ""A"": 15, ""A-"": 7, ""B"": 1, ""B-"": 3, ""C"": 5, ""C-"": 4}",25+,Synthetic sample distribution.
+CSE526,7.4,"{""A+"": 1, ""A-"": 1, ""B-"": 1, ""C"": 1, ""C-"": 1}",5-9,Synthetic sample distribution.
+CSE528,8.5,"{""A+"": 16, ""A"": 12, ""A-"": 22, ""B"": 1, ""B-"": 11, ""C"": 3, ""C-"": 6, ""D"": 1}",25+,Synthetic sample distribution.
+CSE529,7.4,"{""A"": 4, ""A-"": 5, ""B"": 7, ""B-"": 7, ""C"": 8, ""C-"": 3}",25+,Synthetic sample distribution.
+CSE530,,,<5,Synthetic sample distribution.
+CSE531,7.2,"{""A+"": 7, ""A"": 9, ""A-"": 4, ""B"": 8, ""B-"": 2, ""C"": 13, ""C-"": 18}",25+,Synthetic sample distribution.
+CSE535,7.5,"{""A+"": 2, ""A"": 1, ""A-"": 4, ""B"": 6, ""B-"": 1, ""C"": 2, ""C-"": 5}",10-24,Synthetic sample distribution.
+CSE538,7.8,"{""A+"": 18, ""A"": 13, ""A-"": 1, ""B"": 4, ""B-"": 9, ""C"": 3, ""C-"": 20, ""D"": 1}",25+,Synthetic sample distribution.
+CSE546,8.8,"{""A+"": 9, ""A"": 8, ""A-"": 5, ""B"": 2, ""B-"": 2, ""C"": 4, ""C-"": 1}",25+,Synthetic sample distribution.
+CSE552,7.6,"{""A+"": 13, ""A-"": 6, ""B-"": 12, ""C"": 2, ""C-"": 11}",25+,Synthetic sample distribution.
+CSE553,7.2,"{""A+"": 2, ""A"": 3, ""A-"": 5, ""B"": 1, ""B-"": 4, ""C"": 6, ""C-"": 7}",25+,Synthetic sample distribution.
+CSE555,8.2,"{""A+"": 15, ""A"": 18, ""A-"": 4, ""B"": 9, ""B-"": 1, ""C"": 10, ""C-"": 10, ""D"": 1}",25+,Synthetic sample distribution.
+CSE556,7.3,"{""A+"": 5, ""A"": 8, ""A-"": 3, ""B-"": 6, ""C"": 11, ""C-"": 10}",25+,Synthetic sample distribution.
+CSE557,8.1,"{""A+"": 16, ""A"": 10, ""A-"": 1, ""B"": 20, ""B-"": 4, ""C"": 13, ""C-"": 4, ""D"": 1}",25+,Synthetic sample distribution.
+CSE558,7.9,"{""A+"": 17, ""A"": 1, ""A-"": 2, ""B"": 18, ""B-"": 15, ""C"": 13, ""C-"": 1}",25+,Synthetic sample distribution.
+CSE559,7.7,"{""A+"": 3, ""A"": 8, ""A-"": 6, ""B"": 9, ""B-"": 1, ""C"": 7, ""C-"": 9}",25+,Synthetic sample distribution.
+CSE560,8.3,"{""A+"": 5, ""A-"": 6, ""B"": 5, ""C"": 5}",10-24,Synthetic sample distribution.
+CSE561,8.4,"{""A+"": 17, ""A"": 1, ""A-"": 3, ""B"": 8, ""B-"": 4, ""C"": 6, ""C-"": 2}",25+,Synthetic sample distribution.
+CSE562,7.9,"{""A+"": 1, ""A"": 1, ""A-"": 1, ""B"": 1, ""B-"": 2, ""C"": 2}",5-9,Synthetic sample distribution.
+CSE563,7.7,"{""A+"": 6, ""A"": 11, ""A-"": 9, ""B"": 18, ""B-"": 2, ""C"": 5, ""C-"": 17, ""D"": 1}",25+,Synthetic sample distribution.
+CSE565,7.3,"{""A+"": 1, ""A-"": 1, ""B"": 2, ""B-"": 2, ""C"": 2, ""C-"": 1}",5-9,Synthetic sample distribution.
+CSE566,7.5,"{""A-"": 2, ""B"": 1, ""B-"": 1, ""C"": 2}",5-9,Synthetic sample distribution.
+CSE567,7.6,"{""A+"": 5, ""A"": 3, ""A-"": 2, ""B"": 4, ""B-"": 8, ""C"": 6, ""C-"": 3}",25+,Synthetic sample distribution.
+CSE568,8.5,"{""A+"": 8, ""A"": 12, ""A-"": 6, ""B"": 4, ""B-"": 12, ""C"": 6}",25+,Synthetic sample distribution.
+CSE569,8.3,"{""A+"": 10, ""A"": 1, ""B"": 9, ""B-"": 8, ""C"": 1, ""C-"": 1}",25+,Synthetic sample distribution.
+CSE570,7.6,"{""A+"": 1, ""A"": 12, ""A-"": 13, ""B-"": 13, ""C"": 7, ""C-"": 12}",25+,Synthetic sample distribution.
+CSE571,7.0,"{""A+"": 2, ""A"": 3, ""B"": 5, ""B-"": 11, ""C"": 10, ""C-"": 5}",25+,Synthetic sample distribution.
+CSE572,7.3,"{""A+"": 1, ""A"": 1, ""A-"": 2, ""B"": 4, ""B-"": 4, ""C"": 8}",10-24,Synthetic sample distribution.
+CSE573,7.3,"{""A+"": 5, ""A"": 4, ""A-"": 16, ""B"": 9, ""B-"": 6, ""C"": 22, ""C-"": 11, ""D"": 1}",25+,Synthetic sample distribution.
+CSE576,8.7,"{""A+"": 25, ""A"": 20, ""A-"": 4, ""B"": 1, ""C"": 10, ""C-"": 8, ""D"": 1}",25+,Synthetic sample distribution.
+CSE577,7.6,"{""A+"": 1, ""A"": 3, ""A-"": 3, ""B"": 2, ""B-"": 2, ""C-"": 5}",10-24,Synthetic sample distribution.
+CSE580A,6.9,"{""A"": 2, ""A-"": 1, ""B"": 8, ""C-"": 9}",10-24,Synthetic sample distribution.
+CSE581,8.1,"{""A+"": 10, ""A"": 16, ""A-"": 20, ""B"": 5, ""B-"": 2, ""C"": 24, ""C-"": 3, ""D"": 1}",25+,Synthetic sample distribution.
+CSE582,7.9,"{""A+"": 12, ""A"": 5, ""A-"": 7, ""B"": 16, ""B-"": 5, ""C"": 7, ""C-"": 9}",25+,Synthetic sample distribution.
+CSE583,7.4,"{""A+"": 3, ""A"": 1, ""A-"": 12, ""B"": 9, ""B-"": 15, ""C"": 13, ""C-"": 4, ""D"": 1}",25+,Synthetic sample distribution.
+CSE584,7.4,"{""A+"": 1, ""A"": 1, ""B"": 2, ""C"": 1, ""C-"": 2}",5-9,Synthetic sample distribution.
+CSE586,8.2,"{""A"": 17, ""A-"": 13, ""B"": 33, ""B-"": 2, ""C"": 8, ""C-"": 4, ""D"": 1}",25+,Synthetic sample distribution.
+CSE587,7.4,"{""A+"": 1, ""A"": 1, ""A-"": 2, ""B"": 2, ""B-"": 2, ""C"": 1, ""C-"": 3}",10-24,Synthetic sample distribution.
+CSE587A,8.0,"{""A+"": 1, ""A"": 2, ""A-"": 11, ""B"": 6, ""B-"": 13, ""C-"": 1}",25+,Synthetic sample distribution.
+CSE588,8.2,"{""A"": 2, ""A-"": 2, ""B"": 1, ""B-"": 2, ""C"": 1}",5-9,Synthetic sample distribution.
+CSE589,7.8,"{""A+"": 9, ""A"": 4, ""A-"": 10, ""B"": 11, ""B-"": 10, ""C"": 11, ""C-"": 6}",25+,Synthetic sample distribution.
+CSE592,7.5,"{""A+"": 1, ""A"": 1, ""A-"": 27, ""B"": 8, ""C"": 25, ""D"": 1, ""F"": 1}",25+,Synthetic sample distribution.
+CSE593,7.7,"{""A"": 8, ""A-"": 6, ""B"": 6, ""B-"": 5, ""C"": 6, ""C-"": 5}",25+,Synthetic sample distribution.
+CSE594A,7.6,"{""A+"": 2, ""A"": 1, ""A-"": 1, ""C"": 2, ""C-"": 2}",5-9,Synthetic sample distribution.
+CSE595,8.0,"{""A+"": 17, ""A"": 2, ""A-"": 4, ""B"": 13, ""B-"": 11, ""C"": 6, ""C-"": 5, ""D"": 1}",25+,Synthetic sample distribution.
+CSE596,7.2,"{""A+"": 3, ""B"": 6, ""B-"": 8, ""C"": 4, ""C-"": 3}",10-24,Synthetic sample distribution.
+CSE597,8.7,"{""A+"": 9, ""A"": 4, ""A-"": 7, ""B"": 7, ""B-"": 2, ""C"": 4}",25+,Synthetic sample distribution.
+CSE600,,,<5,Synthetic sample distribution.
+CSE600A,8.8,"{""A+"": 4, ""A"": 3, ""A-"": 3, ""B"": 1, ""B-"": 1, ""C"": 1, ""C-"": 1}",10-24,Synthetic sample distribution.
+CSE601,7.7,"{""A+"": 13, ""A"": 10, ""A-"": 4, ""B"": 9, ""B-"": 22, ""C"": 5, ""C-"": 14}",25+,Synthetic sample distribution.
+CSE605A,7.6,"{""A+"": 9, ""A"": 2, ""A-"": 6, ""B"": 17, ""B-"": 9, ""C"": 7, ""C-"": 10}",25+,Synthetic sample distribution.
+CSE606,6.9,"{""A-"": 3, ""B"": 1, ""B-"": 8, ""C-"": 4}",10-24,Synthetic sample distribution.
+CSE606A,7.4,"{""A+"": 2, ""A"": 5, ""A-"": 3, ""B-"": 1, ""C"": 2, ""C-"": 8}",10-24,Synthetic sample distribution.
+CSE609,8.2,"{""A+"": 14, ""A"": 4, ""A-"": 5, ""B"": 14, ""B-"": 2, ""C"": 5, ""C-"": 7}",25+,Synthetic sample distribution.
+CSE615,7.2,"{""A+"": 6, ""A"": 7, ""A-"": 3, ""B"": 19, ""C"": 4, ""C-"": 23, ""D"": 1}",25+,Synthetic sample distribution.
+CSE618,8.4,"{""A+"": 3, ""A"": 16, ""A-"": 5, ""B"": 20, ""B-"": 3, ""C"": 1, ""C-"": 5, ""D"": 1}",25+,Synthetic sample distribution.
+CSE619,7.6,"{""A+"": 6, ""A"": 11, ""A-"": 4, ""B"": 9, ""B-"": 22, ""C"": 13, ""C-"": 5}",25+,Synthetic sample distribution.
+CSE621,7.8,"{""A+"": 5, ""A"": 15, ""B"": 20, ""B-"": 4, ""C"": 3, ""C-"": 12, ""D"": 1}",25+,Synthetic sample distribution.
+CSE622,7.7,"{""A+"": 1, ""A"": 19, ""A-"": 10, ""B"": 11, ""B-"": 9, ""C"": 12, ""C-"": 14}",25+,Synthetic sample distribution.
+CSE622A,7.2,"{""A+"": 4, ""A"": 3, ""A-"": 6, ""B"": 20, ""B-"": 10, ""C"": 8, ""C-"": 16}",25+,Synthetic sample distribution.
+CSE624A,8.1,"{""A+"": 3, ""A"": 11, ""A-"": 20, ""B"": 8, ""B-"": 16, ""C"": 4, ""C-"": 5}",25+,Synthetic sample distribution.
+CSE631,7.5,"{""A"": 4, ""A-"": 3, ""B"": 9, ""B-"": 2, ""C"": 10, ""C-"": 1}",25+,Synthetic sample distribution.
+CSE632,8.4,"{""A+"": 7, ""A"": 24, ""A-"": 24, ""B-"": 3, ""C"": 2, ""C-"": 15, ""D"": 1}",25+,Synthetic sample distribution.
+CSE633,8.0,"{""A+"": 20, ""A"": 1, ""A-"": 7, ""B"": 5, ""B-"": 8, ""C"": 20, ""C-"": 1}",25+,Synthetic sample distribution.
+CSE633A,8.0,"{""A+"": 1, ""A"": 8, ""A-"": 9, ""B"": 18, ""B-"": 9, ""C"": 5, ""C-"": 3}",25+,Synthetic sample distribution.
+CSE634,,,<5,Synthetic sample distribution.
+CSE634A,8.9,"{""A+"": 9, ""A"": 5, ""A-"": 4, ""B"": 5, ""B-"": 1, ""C"": 2, ""C-"": 1}",25+,Synthetic sample distribution.
+CSE636,8.4,"{""A+"": 12, ""A"": 11, ""A-"": 11, ""B"": 5, ""B-"": 13, ""C"": 8, ""C-"": 1}",25+,Synthetic sample distribution.
+CSE637,7.8,"{""A+"": 1, ""A-"": 2, ""C"": 1, ""C-"": 1}",5-9,Synthetic sample distribution.
+CSE638,7.7,"{""A+"": 1, ""A"": 1, ""B"": 3, ""B-"": 2, ""C"": 1, ""C-"": 1}",5-9,Synthetic sample distribution.
+CSE640,7.7,"{""A"": 1, ""A-"": 7, ""B"": 2, ""B-"": 9, ""C"": 4}",10-24,Synthetic sample distribution.
+CSE642,8.0,"{""A+"": 2, ""A"": 7, ""A-"": 3, ""B"": 6, ""B-"": 5, ""C"": 5, ""C-"": 2}",25+,Synthetic sample distribution.
+CSE643,8.1,"{""A+"": 6, ""A"": 23, ""A-"": 17, ""B"": 3, ""B-"": 10, ""C-"": 17, ""D"": 1}",25+,Synthetic sample distribution.
+CSE645,7.6,"{""A+"": 7, ""A"": 6, ""A-"": 17, ""B"": 3, ""B-"": 13, ""C"": 15, ""C-"": 10}",25+,Synthetic sample distribution.
+CSE651,7.4,"{""A+"": 1, ""A"": 2, ""A-"": 6, ""B"": 1, ""B-"": 5, ""C"": 1, ""C-"": 6}",10-24,Synthetic sample distribution.
+CSE653,8.2,"{""A+"": 11, ""A"": 14, ""A-"": 14, ""B"": 22, ""B-"": 1, ""C"": 5, ""C-"": 12}",25+,Synthetic sample distribution.
+CSE654,7.9,"{""A+"": 6, ""A"": 7, ""A-"": 12, ""B"": 11, ""B-"": 13, ""C"": 9, ""C-"": 4}",25+,Synthetic sample distribution.
+CSE655,8.2,"{""A+"": 8, ""A"": 4, ""A-"": 13, ""B"": 5, ""B-"": 4, ""C"": 2, ""C-"": 7}",25+,Synthetic sample distribution.
+CSE656,7.6,"{""A+"": 8, ""B"": 17, ""B-"": 11, ""C"": 11, ""D"": 1}",25+,Synthetic sample distribution.
+CSE660,8.6,"{""A+"": 5, ""A"": 4, ""A-"": 15, ""B"": 16, ""B-"": 2, ""C"": 2}",25+,Synthetic sample distribution.
+CSE661,8.2,"{""A+"": 1, ""A"": 6, ""A-"": 8, ""B"": 9, ""B-"": 4, ""C-"": 4}",25+,Synthetic sample distribution.
+CSE662A,7.8,"{""A+"": 16, ""A-"": 1, ""B"": 27, ""B-"": 4, ""C"": 19, ""C-"": 1, ""D"": 1}",25+,Synthetic sample distribution.
+CSE663,7.6,"{""A+"": 4, ""A-"": 2, ""B"": 3, ""B-"": 1, ""C-"": 5}",10-24,Synthetic sample distribution.
+CSE663A,8.0,"{""A+"": 12, ""A"": 13, ""A-"": 15, ""B"": 5, ""B-"": 4, ""C"": 11, ""C-"": 14}",25+,Synthetic sample distribution.
+CSE665,8.1,"{""A+"": 8, ""A"": 2, ""A-"": 1, ""B"": 5, ""B-"": 9, ""C"": 1, ""C-"": 2}",25+,Synthetic sample distribution.
+CSE665A,8.9,"{""A"": 4, ""A-"": 1, ""B"": 1, ""B-"": 2}",5-9,Synthetic sample distribution.
+CSE666,8.6,"{""A+"": 4, ""A"": 2, ""A-"": 1, ""B"": 4, ""B-"": 2, ""C-"": 1}",10-24,Synthetic sample distribution.
+CSE667,6.3,"{""A"": 1, ""A-"": 8, ""B"": 1, ""B-"": 6, ""C-"": 24}",25+,Synthetic sample distribution.
+CSE694F,7.7,"{""A+"": 13, ""A"": 1, ""A-"": 12, ""B"": 2, ""B-"": 4, ""C"": 5, ""C-"": 12, ""D"": 1}",25+,Synthetic sample distribution.
+CSE701,7.7,"{""A+"": 1, ""A"": 3, ""A-"": 13, ""B"": 22, ""B-"": 26, ""C"": 2, ""C-"": 3, ""D"": 1}",25+,Synthetic sample distribution.
+CSE734,7.4,"{""A+"": 6, ""A"": 3, ""A-"": 5, ""B"": 3, ""B-"": 1, ""C"": 7, ""C-"": 10}",25+,Synthetic sample distribution.
+CSE749,7.7,"{""A"": 11, ""A-"": 1, ""B"": 21, ""B-"": 15, ""C"": 15}",25+,Synthetic sample distribution.
+ECE363,8.0,"{""A+"": 4, ""A"": 17, ""A-"": 12, ""B"": 6, ""B-"": 17, ""C"": 17, ""C-"": 1}",25+,Synthetic sample distribution.
+ECE501,8.2,"{""A+"": 5, ""A"": 15, ""A-"": 21, ""B"": 1, ""B-"": 4, ""C"": 3, ""C-"": 12}",25+,Synthetic sample distribution.
+ECE553,6.8,"{""A"": 3, ""A-"": 3, ""B"": 15, ""B-"": 9, ""C"": 12, ""C-"": 14}",25+,Synthetic sample distribution.
+ECE557,8.2,"{""A+"": 18, ""A"": 1, ""A-"": 2, ""B"": 2, ""B-"": 11, ""C-"": 5, ""D"": 1}",25+,Synthetic sample distribution.
+ECE564,7.3,"{""A+"": 1, ""B"": 2, ""B-"": 1, ""C"": 1, ""C-"": 1}",5-9,Synthetic sample distribution.
+ECE677,8.2,"{""A"": 9, ""A-"": 5, ""B"": 4, ""B-"": 6, ""C"": 6}",25+,Synthetic sample distribution.
