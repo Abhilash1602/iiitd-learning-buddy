@@ -1,0 +1,81 @@
+professor,designation,departments,research_interests,labs,profile_url
+A V Subramanyam,"Professor (ECE, CSE)","ECE,CSE",Multimedia and Vision; Machine Learning,Infosys Centre for Artificial Intelligence (CAI); Visual Conception Group,https://www.iiitd.ac.in/subramanyam
+Abhijit Mitra,Assistant Professor (ECE),ECE,Multi-band Optical Networks; Space Division Multiplexing; Quantum Key Distribution,,https://www.iiitd.ac.in/abhijit
+Angshul Majumdar,"Professor (ECE, CSE)","ECE,CSE",Sparse Recovery; Low-rank matrix completion; Medical Imaging; Biomedical Signal Processing; Hyper-spectral Imaging; Collaborative Filtering,,https://www.iiitd.ac.in/angshul
+Anmol Srivastava,"Head (HCD), Assistant Professor (HCD)",HCD,AR/VR; The Metaverse; Tangible User Interfaces,,https://www.iiitd.ac.in/anmol
+Anubha Gupta,"Head (ECE), Professor (ECE, CSE)","ECE,CSE",Computer Vision; Deep Learning/Machine Learning in healthcare applications; Cancer Imaging; Cardiovascular Disorders; FMRI/EEG/MRI/DTI Signal and Image Processing; Genomics Signal Processing; Sparse Reconstruction,"Member, Infosys Centre for Artificial Intelligence (CAI); Core Member, Center of Excellence in Healthcare, IIIT-Delhi; SBILab, Deptt. of ECE, IIIT-Delhi",https://www.iiitd.ac.in/anubha
+Anuj Grover,Associate Professor (ECE),ECE,Ultra Low Power In-Memory Compute for edge computing and machine learning applications; Safety and security in hardware; and Error resilient energy efficient systems,,https://www.iiitd.ac.in/anujg
+Anuj Kumar,Assistant Professor (ECE),ECE,Nanofabrication and device physics; Resistive and magnetic memory technologies; Spintronic devices and topological spin textures; Synaptic and neuromorphic hardware; 2D materials and van der Waals heterostructures,Centre for Quantum Technologies (CQT),https://www.iiitd.ac.in/anujkumar
+Anuradha Sharma,"Head (Math), Professor (Math)",Math,Algebraic Coding Theory; Number Theory and Algebra,,https://www.iiitd.ac.in/anuradha
+Arani Bhattacharya,"Assistant Professor (CSE, ECE)","CSE,ECE",Low latency compute and machine learning services; Video streaming and physical layer of wireless networks,,https://www.iiitd.ac.in/arani
+Arjun Ray,Assistant Professor (CB),CB,Deciphering the mechanism of CRISPR-Cas9; Elucidating molecular interactions in the reverse cholesterol pathway; Structural genomic problems,,https://www.iiitd.ac.in/arjun
+Arun Balaji Buduru,"Associate Professor (CSE, HCD)","CSE,HCD",Affective AI; Usable Security; Computational Linguistics,"Center for Design and New Media (Supported by Tata Consultancy Services, a TCS Foundation Initiative); Centre of Technology in Policing (CTP); Infosys Centre for Artificial Intelligence (CAI)",https://www.iiitd.ac.in/arunb
+Ashish Kumar Pandey,Associate Professor (Math),Math,Partial Differential Equations (PDEs),,https://www.iiitd.ac.in/ashishk
+Bapi Chatterjee,Assistant Professor (CSE),CSE,Distributed Machine Learning; Concurrent Data Structures; Neural Architecture Search; Learned Index Structures,Distributed Computing and Learning Lab; Infosys Centre for Artificial Intelligence (CAI),https://www.iiitd.ac.in/bapi
+Chanekar Prasad Vilas,Assistant Professor (ECE),ECE,Kinematics; Dynamics; Control and optimization of large-scale engineering systems with applications to system co-design; Robotics Renewable Energy Systems Power Networks Neuroscience; Renewable Energy Systems Power Networks Neuroscience; Renewable Energy Systems; Power Networks; Neuroscience,,https://www.iiitd.ac.in/chanekar
+Debajyoti Bera,Associate Professor (CSE),CSE,Algorithms; Complexity Theory; Quantum Computing,,https://www.iiitd.ac.in/dbera
+Debarka Sengupta,"Professor (CB, CSE)","CB,CSE","Computational Genomics, Machine Learning, Bioinformatics",Infosys Centre for Artificial Intelligence; Centre for Computational Biology,https://www.iiitd.ac.in/debarka
+Debika Banerjee,Associate Professor (Math),Math,Analytic and Probabilistic Number Theory,,https://www.iiitd.ac.in/debika
+Diptapriyo Majumdar,"Assistant Professor (CSE, Math)","CSE,Math",Parameterized Complexity; Graph Algorithms; Theory of Preprocessing Algorithms; Graph Theory,,https://www.iiitd.ac.in/diptapriyo
+G.P.S. Raghava,Professor (CB),CB,"Application of computer science in the field of biomedical; Artificail intelligence based models for desiging drugs, vaccines and disease biomarkers",,https://www.iiitd.ac.in/raghava
+Ganesh Bagler,"Head (CB), Professor (CB)",CB,Complex Systems; Computational Gastronomy; Computational Biology; Network Science; Bioinformatics; Computational Creativity,Complex Systems Laboratory; Infosys Centre for Artificial Intelligence (CAI),https://www.iiitd.ac.in/bagler
+Gaurav Ahuja,Associate Professor (CB),CB,Identification; Deorphanization and characterization of ectopically expressed GPCRS,,https://www.iiitd.ac.in/gauravahuja
+Gautam Shroff,Professor (CSE),CSE,Analogical reasoning; Machine-learning for finance; Tools for accelerating research,,https://www.iiitd.ac.in/gautam
+Jainendra Shukla,"Associate Professor (CSE, HCD)","CSE,HCD",Affective Computing; Human-Computer Interaction; Social Robotics; Ubiquitous Computing,"Infosys Centre for Artificial Intelligence (CAI); Center for Design and New Media (Supported by Tata Consultancy Services, a TCS Foundation Initiative); Human-Machine Interaction Lab (HMI)",https://www.iiitd.ac.in/jainendra
+Jaspreet Kaur Dhanjal,Assistant Professor (CB),CB,"Cancer genomics, personalized medicine, drug design and discovery",,https://www.iiitd.ac.in/jaspreet
+Kalpana Shankhwar,Assistant Professor (HCD),HCD,Fundamental and industrial applications of extended reality (XR); Haptic technologies in manual milling operations and welding systems,,https://www.iiitd.ac.in/kalpana
+Kaushik Kalyanaraman,Assistant Professor (Math),Math,"Discretizations and applications of analysis, geometry, and topology",,https://www.iiitd.ac.in/kaushik
+Manuj Mukherjee,"Assistant Professor (ECE, Math)","ECE,Math",Information Theory; Multiparty interactive communication; Interactive coding,,https://www.iiitd.ac.in/manuj
+Md. Shad Akhtar,Assistant Professor (CSE),CSE,Sentiment Analysis; Emotion Analysis; Conversational Dialog Systems; Code-mixed Languages; Multimodal Analysis,,https://www.iiitd.ac.in/shad
+Monika Arora,Assistant Professor (Math),Math,Count data and statistical modeling,,https://www.iiitd.ac.in/monika
+Mukesh Mohania,Professor (CSE),CSE,Information Integration; Entity Discovery and Analytics; Big Data Analytics and Applications; Blockchain Data Management,,https://www.iiitd.ac.in/mukesh
+Mukulika Maity,Associate Professor (CSE),CSE,,,https://www.iiitd.ac.in/mukulika
+N. Arul Murugan,Associate Professor (CB),CB,ML and DL approaches for Druggability prediction; QM fragmentation based approaches for Druggability prediction; Parallel virtual screening in HPCs and GPUs for accelerated drugs discovery; Flexible docking assisted Drugs discovery; Atomistic simulation of virus-host cell interaction,,https://www.iiitd.ac.in/arulmurugan
+Nabanita Ray,Assistant Professor (Math),Math,Positivity problems in Algebraic Geometry; Moduli problems of vector bundles over projective varieties; Moduli problem of co-dimension one cycles,,https://www.iiitd.ac.in/nabanita
+Nikhil Gupta,Assistant Professor (CSE),CSE,Computational Complexity Theory; Derandomization; Algorithmic Number Theory,,https://www.iiitd.ac.in/nikhil
+Ojaswa Sharma,Associate Professor (CSE),CSE,Computer graphics and geometry with focus on Virtual and Mixed reality (VR/MR); Volume rendering; 3D reconstruction; High performance computing on GPU,"Graphics Research Group (GRG); Center for Design and New Media (Supported by Tata Consultancy Services, a TCS Foundation Initiative)",https://www.iiitd.ac.in/ojaswa
+Piyus Kedia,Assistant Professor (CSE),CSE,"System security, safe languages, virtualization and dynamic/static techniques to build systems",,https://www.iiitd.ac.in/piyus
+Pragma Kar,Assistant Professor (HCD),HCD,Ubiquitous Computing; Human-Computer Interaction; Sensing,,https://www.iiitd.ac.in/pragma
+Pragya Kosta,Assistant Professor (ECE),ECE,Implantable and wearable technologies; Wireless power transfer for biomedical applications; Neural stimulation and neurotechnology; Bio-electromagnetics; AI for healthcare,"Wearable, Implantable Technologies & Systems Lab (Witty Lab)",https://www.iiitd.ac.in/pragya
+Prahllad Deb,Assistant Professor (Math),Math,Free noncommutative (NC for short) function theory; Homogeneous Cowen-Douglas operators and differential geometry,,https://www.iiitd.ac.in/prahllad
+Pravesh Biyani,Professor (ECE),ECE,"Optimisation for signal processing and communications; Machine learning, and transportation",,https://www.iiitd.ac.in/praveshb
+Pushpendra Singh,"Head (CSE), Professor (CSE, HCD)","CSE,HCD",Mobile Systems and Applications; Middleware; ICT for Development,,https://www.iiitd.ac.in/pushpendra
+Rajiv Raman,"Associate Professor (CSE, Math)","CSE,Math",Algorithms; Combinatorial Optimization; Graph Theory; discrete and computational geometry,,https://www.iiitd.ac.in/rajiv
+Rajiv Ratn Shah,"Associate Professor (CSE, HCD)","CSE,HCD",Multimodal semantic and sentiment analysis of user-generated social media content; NLP; Speech Processing; Computer Vision; Multimodal Computing,"Center for Design and New Media (Supported by Tata Consultancy Services, a TCS Foundation Initiative)",https://www.iiitd.ac.in/rajivratn
+Ram Krishna Ghosh,Associate Professor (ECE),ECE,,Quantum Electronics Lab,https://www.iiitd.ac.in/rkghosh
+Ranjitha Prasad,Assistant Professor (ECE),ECE,"Causal Inference; Survival analysis, and sparsity in Bayesian neural networks",,https://www.iiitd.ac.in/ranjitha
+Ravi Anand,Assistant Professor (CSE),CSE,Classical and quantum cryptanalysis of symmetric ciphers; Design of symmetric Ciphers,,https://www.iiitd.ac.in/ravianand
+Richa Gupta,Assistant Professor (HCD),HCD,Perceptual foundations of Design; Inclusive Design and Accessibility; Metaverse; HCI; Interaction Design; Educational Technologies,"Center for Design and New Media (Supported by Tata Consultancy Services, a TCS Foundation Initiative); Accessibility and Inclusive Design (AID) Lab; Centre for Sustainable Mobility (CSM)",https://www.iiitd.ac.in/richagupta
+Rinku M Shah,Assistant Professor (CSE),CSE,Software-Defined Networking; Data plane programming; 4G/5G mobile networks,,https://www.iiitd.ac.in/rinku
+Sachchidanand Prasad,Assistant Professor (Math),Math,(1) Differential Geometry (Cut and focal locus in Reimannian and Finsler geometry); (2) Morse-Bott functions; (3) Algebraic Topology; (4) Graph Theory,,https://www.iiitd.ac.in/sachchidanand
+Saket Anand,"Associate Professor (CSE, ECE)","CSE,ECE",Geometric Computer Vision; Semi-supervised learning; Robust methods; Scene understanding,,https://www.iiitd.ac.in/anands
+Sambuddho Chakravarty,Associate Professor (CSE),CSE,Network Anonymity and Privacy; Network Censorship and Anti-Censorship; Network and Systems Security,,https://www.iiitd.ac.in/sambuddho
+Sanat K Biswas,Associate Professor (ECE),ECE,"Space vehicle guidance; Navigation and control; Orbit determination; GNSS-based navigation, non-linear dynamics and estimation algorithms",,https://www.iiitd.ac.in/sanat
+Sandeep Sen,Director and Professor (CSE),CSE,,,https://www.iiitd.ac.in/ssen
+Sanjit Krishnan Kaul,Professor (ECE),ECE,"Age-of-Information; Networking for Cyber Physical Systems; Networks of Autonomous Vehicles, and Autonomous Driving",,https://www.iiitd.ac.in/skkaul
+Sankha S Basu,Assistant Professor (Math),Math,Mathematical Logic - intuitionistic logic and paraconsistent logics,,https://www.iiitd.ac.in/sankha
+Sarthok Sircar,Professor (Math),Math,Developing multiscale models and robust numerical algorithms for complex systems; Fluid Mechanics; Aymptotics and perturbations,,https://www.iiitd.ac.in/sarthok
+Satish Kumar Pandey,Assistant Professor (Math),Math,Operator theory (univariate and multivariate); Operator algebras; Reproducing kernel Hilbert spaces; Quantum information theory,Center for Quantum Technologies,https://www.iiitd.ac.in/satish
+Sayak Bhattacharya,Assistant Professor (ECE),ECE,Ultra-thin and high-efficiency photovoltaics; Strong light-matter interaction in photonic crystals,,https://www.iiitd.ac.in/sayak
+Sayan Basu Roy,Associate Professor (ECE),ECE,Adaptive control for uncertain switched systems; Online approximate optimal control using reinforcement learning based solutions; Adaptive backstepping control,,https://www.iiitd.ac.in/sayan
+Shamik Sarkar,Assistant Professor (ECE),ECE,Wireless Communication; Spectrum Sharing; Machine Learning,,https://www.iiitd.ac.in/shamik
+Shobha Sundar Ram,Professor (ECE),ECE,"EMI based sensing of energy consumption in buildings, On-chip wireless interconnects",,https://www.iiitd.ac.in/shobha
+Sneh Saurabh,Professor (ECE),ECE,VLSI Design and Automation; Energy-Efficient Systems; Nanoelectronics; Stochastic Computational Frameworks,,https://www.iiitd.ac.in/sneh
+Sneha Chaubey,Associate Professor (Math),Math,Number theory and its interactions with geometry and dynamics,,https://www.iiitd.ac.in/sneha
+Sonal Keshwani,Assistant Professor (HCD),HCD,Design Creativity; Biologically Inspired Design; Conceptual Design; Design Methods and Tools,,https://www.iiitd.ac.in/sonal
+Sriram K,Associate Professor (CB),CB,Systems biology; Cell division cycle; Circadian rhythms; Computational cognitive neuroscience,,https://www.iiitd.ac.in/sriram
+Subhashree Mohapatra,Assistant Professor (Math),Math,High order schemes for numerical solution of partial differential equations; Optimal control theory; Parallel implementation of computational fluid dynamics related problems,,https://www.iiitd.ac.in/subhashreem
+Sujay Deb,"Professor (ECE, CSE)","ECE,CSE",Heterogeneous System Architectures (HSA); SoC Design & Test; Design of novel interconnect architectures for multi-core chips; Hardware Security; Low-cost bio-sensors for preventive healthcare,"Center for Design and New Media (Supported by Tata Consultancy Services, a TCS Foundation Initiative)",https://www.iiitd.ac.in/sdeb
+Sukanta Nandi,Assistant Professor (ECE),ECE,,Centre for Quantum Technology (CQT),https://www.iiitd.ac.in/sukanta
+Sumit J Darak,Professor (ECE),ECE,"Intelligent, Reconfigurable and Self-sustainable wireless radio; Machine learning for wireless networks; Algorithms to architectures",,https://www.iiitd.ac.in/sumit
+Supratim Shit,Assistant Professor (CSE),CSE,Randomized Algorithms; Randomized Numerical Linear & Multilinear Algebra; Theoretical & Practical aspects of ML/DL models,,https://www.iiitd.ac.in/supratim
+Syamantak Das,Assistant Professor (CSE),CSE,Intersection of theoretical computer science and discrete optimization,,https://www.iiitd.ac.in/syamantak
+Tanmoy Kundu,Assistant Professor (CSE),CSE,Robot path and task planning; Robot planning under uncertainty; Multi-robot coordination,Computer Science and Engineering (CSE); Infosys Centre for Artificial Intelligence (CAI),https://www.iiitd.ac.in/tanmoykundu
+Tarini Shankar Ghosh,Assistant Professor (CB),CB,"Integrated multi-OMICs, metagenome informatics, machine learning and statistical learning",,https://www.iiitd.ac.in/tarini
+Tavpritesh Sethi,Professor (CB),CB,,,https://www.iiitd.ac.in/tavpritesh
+V. Raghava Mutharaju,Associate Professor (CSE),CSE,"Knowledge Graphs/Semantic Web, Ontology modeling and reasoning, Linked Data, Big Data",,https://www.iiitd.ac.in/raghavam
+Vibhor Kumar,Associate Professor (CB),CB,"Genomics, Computational Biology and Statistical Signal Processing",,https://www.iiitd.ac.in/vibhork
+Vikram Goyal,Professor (CSE),CSE,Data Mining; Databases; Spatial Data Analytics,Infosys Centre for Artificial Intelligence (CAI),https://www.iiitd.ac.in/vikram
+Vinayak Abrol,Assistant Professor (CSE),CSE,Acoustic modelling and coding; Voice biometrics; Pathological speech and audio categorization,,https://www.iiitd.ac.in/vabrol
+Vivek Bohara,Professor (ECE),ECE,Visible Light Communication (Li-FI ); Cyber physical systems; Optical Intelligent Reflective surfaces; UAV and vehicular communication,Centre of Excellence on Light Fidelity (LiFi); Wirocomm Research Group,https://www.iiitd.ac.in/vivek
+Vivek Kumar,Assistant Professor (CSE),CSE,Parallel programming models and runtime systems,,https://www.iiitd.ac.in/vivekk

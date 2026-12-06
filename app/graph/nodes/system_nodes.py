@@ -306,7 +306,7 @@ def ingest_user_request_node(state: AdvisorState) -> AdvisorState:
     }
 
 
-async def process_optional_uploads_node(state: AdvisorState) -> AdvisorState:
+async def _process_uploads(state: AdvisorState) -> AdvisorState:
     session_id = (state.get("session_id") or "").strip()
 
     resume_file = state.get("resume_file")
@@ -479,6 +479,36 @@ async def process_optional_uploads_node(state: AdvisorState) -> AdvisorState:
             "regulation_reused_from_session": regulation_loaded_from_session,
         },
     }
+
+
+async def process_optional_uploads_node(state: AdvisorState) -> AdvisorState:
+    """Read this turn's uploads; anything not uploaded is filled from the local student profile."""
+    result = await _process_uploads(state)
+    profile_id = (state.get("profile_id") or "").strip()
+    if not profile_id:
+        return result
+    from app.memory import profile_store
+    from app.services.profile_service import profile_context
+
+    profile = profile_store.get_profile(profile_id)
+    if not profile:
+        return result
+    context = profile_context(profile)
+    result["student_profile"] = context
+    if not result.get("transcript_structured_data") and context["completed_courses"]:
+        result["transcript_structured_data"] = context["completed_courses"]
+        result["transcript_meta"] = {**(result.get("transcript_meta") or {}), "cgpa": context["cgpa"],
+                                     "terms": context["terms"], "program_scope": context["track"] or "",
+                                     "course_count": len(context["completed_courses"]), "source": "profile"}
+    resume = result.get("resume_structured_data") or {}
+    if not (isinstance(resume, dict) and resume.get("skills")) and context["skills"]:
+        meta = profile.get("meta") or {}
+        result["resume_structured_data"] = {
+            "skills": context["skills"], "canonical_skills": context["skills"], "interests": context["interests"],
+            "10th": {"marks": meta.get("tenth_marks") or "N/A"}, "12th": {"marks": meta.get("twelfth_marks") or "N/A"},
+            "projects": (meta.get("highlights") or {}).get("projects") or [], "work_experience": [],
+        }
+    return result
 
 
 def store_or_update_uploaded_data_node(state: AdvisorState) -> AdvisorState:

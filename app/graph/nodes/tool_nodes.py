@@ -74,6 +74,7 @@ def resolve_program_scope(state: AdvisorState) -> str:
 def _interests(state: AdvisorState, query_text: str) -> list[str]:
     resume = (state.get("user_context") or {}).get("resume_structured") or state.get("resume_structured_data") or {}
     interests = [str(i) for i in resume.get("interests", []) if str(i).strip()] if isinstance(resume, dict) else []
+    interests += [str(i) for i in (state.get("student_profile") or {}).get("interests") or []]
     lowered = query_text.lower()
     interests += [term for term in AREA_TERMS if has_word(lowered, term)]
     interests += extract_skills(query_text)
@@ -128,13 +129,44 @@ def run_advisor_tools_node(state: AdvisorState) -> dict[str, Any]:
     try:
         if academic or comparison:
             results["degree_audit"] = advisor_tools.degree_audit(scope, completed)
+            profile = state.get("student_profile") or {}
+            answers = profile.get("answers") or {}
             results["course_recommendations"] = advisor_tools.recommend_courses(
-                scope, completed, term=str(query_context.get("requested_term") or ""), interests=interests)
+                scope, completed, term=str(query_context.get("requested_term") or ""), interests=interests,
+                offered=profile.get("offered_courses") or None,
+                prefer_grade_safe=answers.get("grade_safe_electives") == "yes")
             mentioned = re.findall(r"\b[A-Z]{2,4}\s?\d{3}[A-Z]?\b", query_text.upper())
             if mentioned:
                 results["eligibility_checks"] = [advisor_tools.check_eligibility(c, completed) for c in mentioned[:5]]
         if comparison:
             results["track_comparison"] = advisor_tools.compare_tracks(completed)["summary"]
+        wants_trajectory = any(has_word(query_text, w) for w in ("trajectory", "trajectories", "career path",
+                                                                    "placement chances", "chances"))
+        if wants_trajectory or (career and completed):
+            from app.services.trajectory import build_trajectory_tree
+
+            profile = state.get("student_profile") or {}
+            context = {**profile} if profile else {}
+            context.setdefault("track", scope)
+            context["track"] = context.get("track") or scope
+            context["completed_courses"] = context.get("completed_courses") or completed
+            context["cgpa"] = context.get("cgpa") if context.get("cgpa") is not None else meta.get("cgpa")
+            context["skills"] = context.get("skills") or _profile_skills(state)
+            context["interests"] = list(dict.fromkeys([*(context.get("interests") or []), *interests]))
+            results["trajectory"] = build_trajectory_tree(context).model_dump(mode="json")
+        wants_plan = has_word(query_text, "plan") and any(
+            has_word(query_text, w) for w in ("semester", "semesters", "remaining", "4th", "fourth", "overload"))
+        if wants_plan and completed:
+            from app.services.semester_planner import plan_to_completion
+
+            profile = state.get("student_profile") or {}
+            answers = profile.get("answers") or {}
+            results["semester_plan"] = plan_to_completion(
+                scope, completed, cgpa=meta.get("cgpa") or profile.get("cgpa"),
+                ta_semesters=answers.get("will_ta") == "yes" or has_word(query_text, "ta"),
+                interests=interests, prefer_grade_safe=answers.get("grade_safe_electives") == "yes",
+                offered={profile["offered_term"]: profile["offered_courses"]} if profile.get("offered_term") else None,
+                custom_rules=profile.get("rules"))
         if career:
             resume = user_context.get("resume_structured") or {}
             results["company_matches"] = advisor_tools.match_companies(
@@ -145,6 +177,7 @@ def run_advisor_tools_node(state: AdvisorState) -> dict[str, Any]:
         if projects or career:
             results["project_matches"] = advisor_tools.match_projects(_profile_skills(state), completed,
                                                                       interests=interests)
+            results["faculty_matches"] = advisor_tools.match_faculty(_profile_skills(state), interests)
     except Exception as error:  # tools must never take the advisor down
         logger.exception("Advisor tools failed")
         results["error"] = str(error)

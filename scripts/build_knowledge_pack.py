@@ -274,6 +274,170 @@ def build_placement_aggregates(out: Path, k: int, private_terms: list[str]) -> l
 
 
 # --------------------------------------------------------------------------- #
+# Tier B: career-trajectory statistics (replaces the experimental GNN)
+# --------------------------------------------------------------------------- #
+AI_ROLE_RE = re.compile(r"\b(ai|ml|machine learning|data scien\w*|deep learning|nlp|vision|research|analytics?)\b", re.I)
+SDE_ROLE_RE = re.compile(r"\b(sde|software|developer|full ?stack|backend|front ?end|engineer)\b", re.I)
+SYSTEMS_NAME_RE = re.compile(r"system|network|database|distributed|compiler|security|cloud|operating|parallel", re.I)
+AI_NAME_RE = re.compile(r"learning|intelligence|vision|language|neural|data mining|reinforcement|deep|statistic", re.I)
+CGPA_EDGES = [0.0, 7.0, 7.5, 8.0, 8.5, 10.01]
+
+
+def _rate(x: int, n: int) -> dict:
+    """Jeffreys 80% interval; rates rounded to 10% and clipped to 10-90% so no band reads 'all' or 'none'."""
+    from scipy.stats import beta
+
+    lo, hi = beta.ppf([0.1, 0.9], x + 0.5, n - x + 0.5)
+
+    def r(v: float) -> float:
+        return round(min(max(round(v * 10) / 10, 0.1), 0.9), 1)
+
+    return {"rate": r(x / n), "interval": [r(lo), r(hi)]}
+
+
+def _merge_bands(values: list[float], edges: list[float], min_n: int, keep: float) -> list[tuple[float, float]]:
+    """Merge neighbouring CGPA bands until each holds >= min_n students; keep the `keep` boundary if possible."""
+    def merge(side_edges: list[float]) -> list[tuple[float, float]]:
+        bands = list(zip(side_edges[:-1], side_edges[1:]))
+        changed = True
+        while changed and len(bands) > 1:
+            changed = False
+            for i, (lo, hi) in enumerate(bands):
+                if sum(lo <= v < hi for v in values) < min_n:
+                    j = i + 1 if i + 1 < len(bands) else i - 1
+                    a, b = sorted((i, j))
+                    bands[a:b + 1] = [(bands[a][0], bands[b][1])]
+                    changed = True
+                    break
+        return bands
+
+    left, right = [e for e in edges if e <= keep], [e for e in edges if e >= keep]
+    bands = merge(left) + merge(right)
+    if any(sum(lo <= v < hi for v in values) < min_n for lo, hi in bands):
+        bands = merge(edges)  # one side too small on its own
+    return bands
+
+
+def _company_roles() -> dict[str, str]:
+    superset = _read_csv("superset_company_data.csv")
+    roles: dict[str, set[str]] = defaultdict(set)
+    for _, row in superset.iterrows():
+        company = normalize_company_name(row.get("Company Name", ""))
+        role = str(row.get("Role", ""))
+        if not company:
+            continue
+        roles[company].add("AI/ML" if AI_ROLE_RE.search(role) else "SDE" if SDE_ROLE_RE.search(role) else "Other")
+    return {c: next(iter(r)) for c, r in roles.items() if len(r) == 1}  # ambiguous companies stay unlabelled
+
+
+def _role_mix(roles: list[str], k: int) -> dict:
+    known = [r for r in roles if r]
+    counts = Counter(known)
+    mix = {}
+    for label in ("AI/ML", "SDE", "Other"):
+        n = counts.get(label, 0)
+        mix[label] = round(n / len(known), 1) if known and n >= k else f"<{k}"
+    coverage = round(len(known) / len(roles), 1) if roles else 0.0
+    return {"shares": mix, "known_role_band": _band(len(known), k), "coverage": coverage,
+            "confidence": "low" if coverage < 0.5 or len(known) < 2 * k else "ok"}
+
+
+def build_trajectory_stats(out: Path, k: int) -> list[dict]:
+    grade_list = _read_csv("grade_list.csv")
+    placements = _read_csv("placements_review.csv")
+    if grade_list.empty or placements.empty:
+        return []
+    min_band = max(2 * k, 10)
+    students = pd.DataFrame({
+        "roll": grade_list["Roll No"].map(normalize_student_roll_number),
+        "cgpa": pd.to_numeric(grade_list["CPI"], errors="coerce"),
+    }).dropna()
+    students = students[students.roll != ""].drop_duplicates("roll")
+    placements["roll"] = placements["Rolno."].map(normalize_student_roll_number)
+    placements["company"] = placements["company_name"].map(normalize_company_name)
+    company_role = _company_roles()
+    role_by_roll: dict[str, str] = {}
+    for _, row in placements.iterrows():
+        role = company_role.get(row.company, "")
+        if row.roll and (row.roll not in role_by_roll or (role and not role_by_roll[row.roll])):
+            role_by_roll[row.roll] = role
+    students["placed"] = students.roll.isin(set(placements.roll))
+    students["role"] = students.roll.map(lambda r: role_by_roll.get(r, ""))
+
+    overall = {"n_band": _band(len(students), k), **_rate(int(students.placed.sum()), len(students))}
+    band_rows = []
+    for lo, hi in _merge_bands(students.cgpa.tolist(), CGPA_EDGES, min_band, 7.5):
+        group = students[(students.cgpa >= lo) & (students.cgpa < hi)]
+        if len(group) < min_band:
+            continue
+        band_rows.append({
+            "label": f"{lo:g}-{min(hi, 10):g}", "min_cgpa": lo, "max_cgpa": min(hi, 10.0),
+            "n_band": _band(len(group), k), **_rate(int(group.placed.sum()), len(group)),
+            "role_mix": _role_mix(group[group.placed].role.tolist(), k),
+        })
+
+    # Pooled statistics on each side of the 7.5 split the trajectory tree branches on.
+    split_rows = {}
+    for key, mask in ((">=7.5", students.cgpa >= 7.5), ("<7.5", students.cgpa < 7.5)):
+        group = students[mask]
+        if len(group) >= min_band:
+            split_rows[key] = {"n_band": _band(len(group), k), **_rate(int(group.placed.sum()), len(group)),
+                               "role_mix": _role_mix(group[group.placed].role.tolist(), k)}
+        else:
+            split_rows[key] = {"n_band": _band(len(group), k), "data_quality": "insufficient"}
+
+    # Second-semester course focus (weak signal: few students have both grades and outcomes).
+    grades = _read_csv("master_grades.csv")
+    focus_rows = []
+    if not grades.empty:
+        grades["roll"] = grades["Roll_Number"].map(normalize_student_roll_number)
+        grades["code"] = grades["Course_Code"].map(normalize_course_code)
+        sem2 = grades[grades["Semester"].astype(str).str.strip().str.lower().isin({"sem 2", "semester 2"})]
+        focus_by_roll = {}
+        for roll, group in sem2.groupby("roll"):
+            ai = sum(bool(AI_NAME_RE.search(str(n))) for n in group["Course_Name"])
+            systems = sum(bool(SYSTEMS_NAME_RE.search(str(n))) for n in group["Course_Name"])
+            focus_by_roll[roll] = "AI-heavy" if ai > systems and ai >= 2 else (
+                "Systems-heavy" if systems > ai and systems >= 2 else "Mixed")
+        merged = students[students.roll.isin(focus_by_roll)].copy()
+        merged["focus"] = merged.roll.map(focus_by_roll)
+        for focus in ("AI-heavy", "Systems-heavy", "Mixed"):
+            group = merged[merged.focus == focus]
+            row = {"focus": focus, "n_band": _band(len(group), k)}
+            if len(group) >= min_band:
+                row.update(_rate(int(group.placed.sum()), len(group)))
+                row["role_mix"] = _role_mix(group[group.placed].role.tolist(), k)
+            else:
+                row["data_quality"] = "insufficient"
+            focus_rows.append(row)
+
+    stats = {
+        "version": 1,
+        "k_anonymity": k,
+        "min_band_size": min_band,
+        "built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "overall": overall,
+        "cgpa_bands": band_rows,
+        "split_7_5": split_rows,
+        "sem2_focus": focus_rows,
+        "methodology": {
+            "population": "One M.Tech CSE batch with a recorded CGPA, matched to that batch's placement offers.",
+            "placed": "Has at least one recorded full-time offer. 'Not placed' also includes students who did "
+                      "not sit for placements (research, higher studies), so rates are lower bounds.",
+            "rates": "Rounded to 10% and clipped to 10-90%; intervals are Jeffreys 80% credible intervals.",
+            "roles": "Role type comes from public company postings; companies posting several role types "
+                     "are left unlabelled, so role shares cover only part of each band.",
+            "suppression": f"Bands smaller than {min_band} are merged; role or course cells under {k} show '<{k}'.",
+        },
+    }
+    (out / "trajectory_stats.json").write_text(json.dumps(stats, indent=2), encoding="utf-8")
+    print(f"  trajectory: {len(band_rows)} CGPA bands, {sum('rate' in r for r in focus_rows)} sem-2 focus groups with data")
+    return [{"file": "trajectory_stats.json", "tier": "B",
+             "description": f"Placement rate and role mix by CGPA band and 2nd-semester focus; bands >= {min_band} "
+                            f"students, rates rounded and clipped, cells under {k} suppressed."}]
+
+
+# --------------------------------------------------------------------------- #
 def _public_names() -> set[str]:
     """Faculty names already public in tier A files (exempt from the name check)."""
     names: set[str] = set()
@@ -322,10 +486,16 @@ def main() -> int:
     private_terms = _private_terms()
     entries = []
     entries += copy_tier_a(staging)
+    # Public snapshots from scripts/refresh_public_data.py (techtree, faculty pages), so a
+    # rebuild keeps the latest refresh.
+    from scripts.refresh_public_data import apply_public_snapshots
+
+    entries += apply_public_snapshots(staging)
     entries += build_regulation_corpus(staging)
     entries += build_course_grade_stats(staging, args.k)
     entries += build_course_cohort_stats(staging, args.k)
     entries += build_placement_aggregates(staging, args.k, private_terms)
+    entries += build_trajectory_stats(staging, args.k)
 
     findings = scan_directory(staging, private_terms)
     if findings:

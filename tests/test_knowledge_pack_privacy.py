@@ -16,6 +16,20 @@ def test_pack_has_no_identifiers():
     assert scan_directory(PACK) == {}
 
 
+def test_public_snapshots_have_no_identifiers():
+    public = PACK.parent / "data" / "public"
+    if public.exists():
+        assert scan_directory(public) == {}
+
+
+def test_trajectory_stats_ship_only_bands_and_rounded_rates():
+    stats = json.loads((PACK / "trajectory_stats.json").read_text(encoding="utf-8"))
+    for band in stats["cgpa_bands"]:
+        assert "count" not in band and "students" not in band
+        if band.get("rate") is not None:
+            assert round(band["rate"] * 10) == band["rate"] * 10 and 0.1 <= band["rate"] <= 0.9
+
+
 def test_manifest_declares_k_and_hashes():
     manifest = json.loads((PACK / "manifest.json").read_text(encoding="utf-8"))
     assert manifest["k_anonymity"] >= 5

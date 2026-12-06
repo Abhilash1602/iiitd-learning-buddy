@@ -107,7 +107,7 @@ def _messages(prompt: str, system_prompt: str) -> list[dict[str, str]]:
 # Ollama
 # --------------------------------------------------------------------------- #
 def _ollama_payload(config: ProviderConfig, prompt: str, system_prompt: str, *, stream: bool,
-                    json_mode: bool, schema: dict | None) -> dict[str, Any]:
+                    json_mode: bool, schema: dict | None, temperature: float | None = None) -> dict[str, Any]:
     payload: dict[str, Any] = {
         "model": config.model,
         "messages": _messages(prompt, system_prompt),
@@ -116,7 +116,7 @@ def _ollama_payload(config: ProviderConfig, prompt: str, system_prompt: str, *, 
         # Reasoning models (qwen3.x) otherwise spend the budget on hidden thoughts.
         "think": False,
         "options": {
-            "temperature": settings.LLM_TEMPERATURE,
+            "temperature": settings.LLM_TEMPERATURE if temperature is None else temperature,
             "num_ctx": settings.OLLAMA_NUM_CTX,
             "num_predict": settings.LLM_MAX_TOKENS,
         },
@@ -148,8 +148,9 @@ def _ollama_post(config: ProviderConfig, payload: dict[str, Any], stream: bool =
 
 
 def _call_ollama(config: ProviderConfig, prompt: str, system_prompt: str, json_mode: bool,
-                 schema: dict | None) -> str:
-    payload = _ollama_payload(config, prompt, system_prompt, stream=False, json_mode=json_mode, schema=schema)
+                 schema: dict | None, temperature: float | None = None) -> str:
+    payload = _ollama_payload(config, prompt, system_prompt, stream=False, json_mode=json_mode, schema=schema,
+                              temperature=temperature)
     data = _ollama_post(config, payload).json()
     return (data.get("message") or {}).get("content", "") or data.get("response", "")
 
@@ -179,12 +180,12 @@ def _openai_client(config: ProviderConfig):
 
 
 def _call_openai(config: ProviderConfig, prompt: str, system_prompt: str, json_mode: bool,
-                 schema: dict | None) -> str:
+                 schema: dict | None, temperature: float | None = None) -> str:
     client = _openai_client(config)
     kwargs: dict[str, Any] = {
         "model": config.model,
         "messages": _messages(prompt, system_prompt),
-        "temperature": settings.LLM_TEMPERATURE,
+        "temperature": settings.LLM_TEMPERATURE if temperature is None else temperature,
         "max_tokens": settings.LLM_MAX_TOKENS,
     }
     if json_mode or schema:
@@ -218,14 +219,14 @@ def _stream_openai(config: ProviderConfig, prompt: str, system_prompt: str) -> I
 # Public API
 # --------------------------------------------------------------------------- #
 def call_llm(prompt: str, system_prompt: str = "", *, role: str | None = None,
-             json_mode: bool = False, schema: dict | None = None) -> str:
+             json_mode: bool = False, schema: dict | None = None, temperature: float | None = None) -> str:
     """Return the model's reply text (reasoning blocks stripped)."""
     config = resolve_provider(role)
     started = time.perf_counter()
     if config.kind == "ollama":
-        text = _call_ollama(config, prompt, system_prompt, json_mode, schema)
+        text = _call_ollama(config, prompt, system_prompt, json_mode, schema, temperature)
     else:
-        text = _call_openai(config, prompt, system_prompt, json_mode, schema)
+        text = _call_openai(config, prompt, system_prompt, json_mode, schema, temperature)
     logger.info("llm role=%s model=%s %.1fs", role or "default", config.model, time.perf_counter() - started)
     return strip_reasoning(text)
 
@@ -233,7 +234,7 @@ def call_llm(prompt: str, system_prompt: str = "", *, role: str | None = None,
 def call_llm_json(prompt: str, system_prompt: str = "", *, role: str | None = None,
                   schema: dict | None = None,
                   validator: Callable[[dict[str, Any]], Any] | None = None,
-                  retries: int | None = None) -> dict[str, Any]:
+                  retries: int | None = None, temperature: float | None = None) -> dict[str, Any]:
     """Call the model in JSON mode and return a parsed dict.
 
     If parsing (or ``validator``) fails, the error is fed back once so the model
@@ -244,7 +245,8 @@ def call_llm_json(prompt: str, system_prompt: str = "", *, role: str | None = No
     current_prompt = prompt
     last_raw = ""
     for attempt in range(attempts):
-        last_raw = call_llm(current_prompt, system_prompt, role=role, json_mode=True, schema=schema)
+        last_raw = call_llm(current_prompt, system_prompt, role=role, json_mode=True, schema=schema,
+                            temperature=temperature)
         parsed = extract_json(last_raw)
         error = "" if parsed else "The reply was not a valid JSON object."
         if parsed and validator is not None:

@@ -12,11 +12,15 @@ check_eligibility(course_code, completed)     prerequisite check for one course
 recommend_courses(scope, completed, ...)      ranked next courses with reasons
 match_companies(skills, ...)                  ranked companies with matched/missing skills
 match_projects(skills, completed, ...)        ranked faculty projects
+match_faculty(skills, interests)              faculty whose public research areas fit the student
 compare_tracks(completed)                     General vs AI audit side by side
 """
 
 from __future__ import annotations
 
+import copy
+import json
+import math
 import re
 from functools import lru_cache
 from typing import Any, Iterable
@@ -45,6 +49,7 @@ def company_key(name: Any) -> str:
     return re.sub(r"\s+", " ", text).strip()
 PASSING_EXCLUDED = {"F", "X", "I", "W", "NP"}
 BAND_WEIGHT = {"25+": 1.0, "10-24": 0.7, "5-9": 0.4}
+GRADE_ORDER = ("A+", "A", "A-", "B", "B-", "C", "C-", "D", "F")
 
 
 # --------------------------------------------------------------------------- #
@@ -75,12 +80,30 @@ def _terms(value: str) -> list[str]:
     return [t.strip().title() for t in re.split(r"[,/]", str(value or "")) if t.strip()]
 
 
+def _regulation_codes() -> set[str]:
+    df = knowledge_pack.read_csv("CSE_course_regulation_structured.csv")
+    return {c for value in df.get("course_code", []) for c in expand_course_codes(value)}
+
+
+def _prefer_codes(codes: list[str], regulation_codes: set[str]) -> list[str]:
+    """Order cross-listed codes so the one students know comes first.
+
+    The techtree lists cross-listed courses in any order ("AI501/ECE363/ECE563/CSE343/CSE543");
+    the regulations and transcripts use the M.Tech CSE code (CSE543). Prefer a code the
+    regulations name, then a 500+ CSE code, then the directory's order.
+    """
+    order = {code: index for index, code in enumerate(codes)}
+    return sorted(codes, key=lambda c: (c not in regulation_codes, not c.startswith("CSE"),
+                                        _level(c) < 500, order[c]))
+
+
 @lru_cache(maxsize=1)
 def _catalog_cached(pack_mtime: float) -> dict[str, dict[str, Any]]:
     catalog: dict[str, dict[str, Any]] = {}
     df = knowledge_pack.read_csv("course_directory.csv")
+    regulation_codes = _regulation_codes()
     for _, row in df.iterrows():
-        codes = expand_course_codes(row.get("Course Code", ""))
+        codes = _prefer_codes(expand_course_codes(row.get("Course Code", "")), regulation_codes)
         if not codes:
             continue
         prereq_text = str(row.get("Prerequisites", "") or "")
@@ -162,6 +185,12 @@ def normalize_completed(rows: Iterable[dict[str, Any]] | None) -> list[dict[str,
     return list(seen.values())
 
 
+def _variant_base(code: str) -> str:
+    """CSE587A -> CSE587: a letter suffix marks a variant (e.g. a 2-credit half) of the same course."""
+    match = re.match(r"^([A-Z]+\d+)[A-Z]$", code or "")
+    return match.group(1) if match else code
+
+
 def _completed_code_set(completed: list[dict[str, Any]]) -> set[str]:
     codes: set[str] = set()
     for row in completed:
@@ -173,13 +202,55 @@ def _completed_code_set(completed: list[dict[str, Any]]) -> set[str]:
 # --------------------------------------------------------------------------- #
 # Tool: degree audit
 # --------------------------------------------------------------------------- #
+def apply_custom_rules(scope: str, custom_rules: dict[str, Any] | None) -> tuple[dict[str, Any], dict[str, set[str]]]:
+    """Built-in rules for ``scope`` with a student's accepted regulation-PDF overrides applied.
+
+    custom_rules = {"program": {total_credits, thesis_coursework_credits, thesis_credits,
+    capstone_credits, max_ip_is_credits, max_online_credits, max_open_elective_credits},
+    "buckets": [{"name", "min_credits", "course_codes"}]} (see regulation_extractor).
+    """
+    rules = copy.deepcopy(get_program_rules(scope))
+    membership = {k: set(v) for k, v in bucket_membership(scope if scope in ("CSE_GEN", "CSE_AI") else "CSE_GEN").items()}
+    if not custom_rules:
+        return rules, membership
+    program = custom_rules.get("program") or {}
+    if program.get("total_credits"):
+        rules["total_credits"] = int(program["total_credits"])
+    for key, opt in (("thesis_credits", "thesis"), ("capstone_credits", "capstone")):
+        if program.get(key) and opt in rules["completion_options"]:
+            option_rules = rules["completion_options"][opt]
+            option_rules["project_credits"] = int(program[key])
+            option_rules["coursework"] = rules["total_credits"] - option_rules["project_credits"]
+    if program.get("thesis_coursework_credits") and "thesis" in rules["completion_options"]:
+        rules["completion_options"]["thesis"]["coursework"] = int(program["thesis_coursework_credits"])
+    for key, cap_code in (("max_ip_is_credits", "IP_IS"), ("max_online_credits", "ONLINE"),
+                          ("max_open_elective_credits", "OPEN_ELECTIVE")):
+        if program.get(key):
+            caps = {c["code"]: c for c in rules["caps"]}
+            if cap_code in caps:
+                caps[cap_code]["max_credits"] = int(program[key])
+            else:
+                rules["caps"].append({"code": cap_code, "label": cap_code.replace("_", " ").title(),
+                                      "max_credits": int(program[key])})
+    custom_buckets = [b for b in custom_rules.get("buckets") or [] if b.get("course_codes")]
+    if custom_buckets:
+        rules["buckets"] = []
+        membership = {}
+        for index, bucket in enumerate(custom_buckets, start=1):
+            code = f"PDF_BUCKET_{index}"
+            rules["buckets"].append({"code": code, "name": bucket["name"] or code,
+                                     "min_credits": int(bucket["min_credits"]), "kind": "core"})
+            membership[code] = {c for code_ in bucket["course_codes"] for c in expand_course_codes(code_)}
+    rules["source"] = custom_rules.get("source") or rules["source"]
+    return rules, membership
+
+
 def degree_audit(scope: str, completed_rows: Iterable[dict[str, Any]] | None,
-                 option: str | None = None) -> dict[str, Any]:
-    rules = get_program_rules(scope)
+                 option: str | None = None, custom_rules: dict[str, Any] | None = None) -> dict[str, Any]:
+    rules, membership = apply_custom_rules(scope, custom_rules)
     option = option if option in rules["completion_options"] else rules["default_option"]
     option_rules = rules["completion_options"][option]
     completed = normalize_completed(completed_rows)
-    membership = bucket_membership(scope if scope in ("CSE_GEN", "CSE_AI") else "CSE_GEN")
 
     used: set[str] = set()
     buckets_out = []
@@ -326,6 +397,37 @@ def _cohort_data():
     return _cohort_cached(path.stat().st_mtime if path.exists() else 0.0)
 
 
+@lru_cache(maxsize=1)
+def _grade_stats_cached(pack_mtime: float) -> dict[str, dict[str, Any]]:
+    """Course-level grade aggregates (k-anonymous; small classes are blank in the pack)."""
+    stats: dict[str, dict[str, Any]] = {}
+    for _, row in knowledge_pack.read_csv("grades_review.csv").iterrows():
+        average = safe_float(row.get("average_grade"))
+        if average is None:
+            continue
+        try:
+            dist = json.loads(str(row.get("grade_dist") or "{}"))
+        except ValueError:
+            dist = {}
+        graded = {k: int(v) for k, v in dist.items() if k in GRADE_ORDER}
+        total = sum(graded.values())
+        share_a = round(sum(graded.get(g, 0) for g in ("A+", "A", "A-")) / total, 2) if total else None
+        entry = {"average_grade_points": average, "share_a_range": share_a,
+                 "class_size_band": str(row.get("class_size_band") or "")}
+        for code in expand_course_codes(row.get("course_codes", "")):
+            stats[code] = entry
+    return stats
+
+
+def grade_stats(course_code: str) -> dict[str, Any] | None:
+    path = knowledge_pack.pack_path("grades_review.csv")
+    stats = _grade_stats_cached(path.stat().st_mtime if path.exists() else 0.0)
+    for code in course_catalog().get(course_code, {}).get("all_codes", [course_code]):
+        if code in stats:
+            return stats[code]
+    return None
+
+
 def _interest_terms(interests: Iterable[str]) -> list[str]:
     terms = []
     for interest in interests or []:
@@ -338,11 +440,20 @@ def _interest_terms(interests: Iterable[str]) -> list[str]:
 
 def recommend_courses(scope: str, completed_rows: Iterable[dict[str, Any]] | None, *,
                       term: str | None = None, interests: Iterable[str] = (),
-                      option: str | None = None, limit: int = 8) -> dict[str, Any]:
-    audit = degree_audit(scope, completed_rows, option)
+                      option: str | None = None, limit: int = 8,
+                      offered: Iterable[str] | None = None, prefer_grade_safe: bool = False,
+                      min_score: float = 0.4, custom_rules: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Rank next courses.
+
+    ``offered``: course codes from an uploaded timetable; when given, only these are considered.
+    ``prefer_grade_safe``: weight courses where past cohorts earned many A-range grades.
+    """
+    offered_set = {c for code in (offered or []) for c in expand_course_codes(code)} or None
+    audit = degree_audit(scope, completed_rows, option, custom_rules)
     completed = normalize_completed(completed_rows)
     done = _completed_code_set(completed)
-    membership = bucket_membership(scope if scope in ("CSE_GEN", "CSE_AI") else "CSE_GEN")
+    done_bases = {_variant_base(c) for c in done}
+    _, membership = apply_custom_rules(scope, custom_rules)
     open_buckets = {b["bucket_code"]: b for b in audit["buckets"] if not b["satisfied"]}
     cohort, pairs = _cohort_data()
     interest_terms = _interest_terms(interests)
@@ -354,7 +465,12 @@ def recommend_courses(scope: str, completed_rows: Iterable[dict[str, Any]] | Non
     for code, course in course_catalog().items():
         if code != course["course_code"] or _level(code) < 500 or set(course["all_codes"]) & done:
             continue
-        if wanted_term and course["terms"] and wanted_term not in course["terms"]:
+        if {_variant_base(c) for c in course["all_codes"]} & done_bases:
+            continue  # a variant of a course already taken or planned
+        if offered_set is not None:
+            if not set(course["all_codes"]) & offered_set:
+                continue
+        elif wanted_term and course["terms"] and wanted_term not in course["terms"]:
             continue
         name_key = course["course_name"].lower()
         if name_key in seen_names:
@@ -381,10 +497,16 @@ def recommend_courses(scope: str, completed_rows: Iterable[dict[str, Any]] | Non
             score += 0.3
             reasons.append(f"often taken alongside {', '.join(sorted(together)[:2])}")
 
+        grades = grade_stats(code)
+        if prefer_grade_safe and grades and grades["share_a_range"] is not None:
+            score += grades["share_a_range"]
+            if grades["share_a_range"] >= 0.4:
+                reasons.append(f"{int(grades['share_a_range'] * 100)}% of past grades in the A range")
+
         eligibility = check_eligibility(code, completed)
         if eligibility["status"] == "missing_prerequisite":
             score -= 2.5
-        if score <= 0.4:
+        if score <= min_score:
             continue
         seen_names.add(name_key)
         scored.append({
@@ -396,12 +518,14 @@ def recommend_courses(scope: str, completed_rows: Iterable[dict[str, Any]] | Non
             "reasons": reasons,
             "eligibility": eligibility["status"],
             "eligibility_reason": eligibility["reason"],
+            "past_average_grade_points": grades["average_grade_points"] if grades else None,
+            "past_share_a_range": grades["share_a_range"] if grades else None,
         })
 
     scored.sort(key=lambda item: (-item["score"], item["course_code"]))
     return {
         "program_scope": scope,
-        "term_filter": wanted_term or "any",
+        "term_filter": "uploaded timetable" if offered_set is not None else (wanted_term or "any"),
         "open_requirements": [b["bucket_name"] for b in open_buckets.values()],
         "recommendations": scored[:limit],
         "method": "Ranked by unmet requirement buckets, stated interests, past M.Tech enrolment "
@@ -542,3 +666,94 @@ def match_projects(skills: Iterable[str], completed_rows: Iterable[dict[str, Any
         })
     results.sort(key=lambda item: (-item["match_score"], item["project_title"]))
     return {"matches": results[:limit], "projects_considered": len(results)}
+
+
+# Canonical skill -> words that appear in faculty research-interest phrases.
+_RESEARCH_ALIASES = {
+    "nlp": "text speech sentiment dialog multilingual", "llms / genai": "large language models generative",
+    "computer vision": "vision image", "deep learning": "deep learning neural networks",
+    "machine learning": "machine learning", "reinforcement learning": "reinforcement learning",
+    "statistics": "statistics statistical", "data analysis": "data mining analytics",
+    "big data": "big data", "databases": "database data management", "security": "security privacy cryptography",
+    "computer networks": "networks networking wireless", "distributed systems": "distributed systems cloud",
+    "operating systems": "operating systems", "cloud": "cloud computing", "embedded / hardware": "embedded vlsi hardware",
+    "data structures & algorithms": "algorithms", "web development": "software engineering web",
+}
+_STOPWORDS = {"and", "the", "for", "with", "of", "in", "on", "to", "its", "based", "approaches", "systems", "system",
+              "methods", "learning", "applications", "analysis", "theory", "design", "data", "computing"}
+
+
+def _research_tokens(text: str) -> set[str]:
+    words = re.findall(r"[a-z][a-z0-9+-]{2,}", str(text).lower())
+    stems = {w[:-1] if len(w) > 4 and w.endswith("s") and not w.endswith("ss") else w for w in words}
+    return {w for w in stems if w not in _STOPWORDS}
+
+
+def match_faculty(skills: Iterable[str] = (), interests: Iterable[str] = (), *, limit: int = 6) -> dict[str, Any]:
+    """Faculty whose public research interests overlap the student's interests and skills.
+
+    Reads knowledge_pack/faculty_research.csv (scripts/refresh_public_data.py); returns no matches when
+    the file is absent. Interests count double: they are what the student says they want to work on.
+    """
+    faculty = knowledge_pack.read_csv("faculty_research.csv")
+    if faculty.empty:
+        return {"matches": [], "faculty_considered": 0}
+    interest_phrases = [t for t in _interest_terms(interests) if len(t) >= 3]
+    interest_tokens = set().union(*(_research_tokens(t) for t in interest_phrases)) if interest_phrases else set()
+    skill_tokens: set[str] = set()
+    for skill in extract_skills(list(skills or [])):
+        skill_tokens |= _research_tokens(_RESEARCH_ALIASES.get(skill.lower(), skill))
+    postings = knowledge_pack.read_csv("project_list.csv")
+    posted_by = " ".join(str(v).lower() for v in postings.get("Professors Name", []))
+    people = []
+    for _, row in faculty.iterrows():
+        areas = [a.strip() for a in str(row.get("research_interests") or "").split(";") if a.strip()]
+        if areas:
+            people.append((row, areas, set().union(*(_research_tokens(a) for a in areas))))
+    # Inverse document frequency over faculty: "processing" or "systems" says little, "language" a lot.
+    document_frequency: dict[str, int] = {}
+    for _, _, tokens in people:
+        for token in tokens:
+            document_frequency[token] = document_frequency.get(token, 0) + 1
+    total = max(len(people), 1)
+    idf = {t: math.log(total / (1 + n)) for t, n in document_frequency.items()}
+    rare = max(3, round(0.06 * total))  # a word used by this many faculty or fewer is distinctive
+    # An interest counts when at least half of its words appear in a research area ("natural language
+    # processing" must not match "safe languages" on one word); an exact interest phrase counts most.
+    interest_sets = [t for t in (_research_tokens(p) for p in interest_phrases) if t]
+    skill_phrases = [s.lower() for s in extract_skills(list(skills or [])) if " " in s and not set("/&") & set(s)]
+    results = []
+    for row, areas, _ in people:
+        matched, score = [], 0.0
+        for area in areas:
+            tokens = _research_tokens(area)
+            lowered = area.lower()
+            from_interests = set().union(*(tokens & group for group in interest_sets
+                                           if 2 * len(tokens & group) >= len(group))) if interest_sets else set()
+            from_skills = (tokens & skill_tokens) - from_interests
+            shared = from_interests | from_skills
+            interest_hit = any(re.search(rf"\b{re.escape(p)}", lowered) for p in interest_phrases
+                               if _research_tokens(p))
+            skill_hit = any(p in lowered for p in skill_phrases)
+            distinctive = any(document_frequency.get(t, 0) <= rare for t in shared)
+            if not (interest_hit or skill_hit or distinctive or len(shared) >= 2):
+                continue
+            matched.append(area)
+            score += (4.0 * interest_hit + 1.0 * skill_hit + sum(2 * idf.get(t, 0) for t in from_interests)
+                      + sum(idf.get(t, 0) for t in from_skills))
+        if not matched:
+            continue
+        name = str(row.get("professor") or "").strip()
+        surname = name.split()[-1].lower() if name else ""
+        results.append({
+            "professor": name,
+            "departments": str(row.get("departments") or ""),
+            "matched_areas": matched[:4],
+            "research_interests": areas[:8],
+            "labs": [l.strip() for l in str(row.get("labs") or "").split(";") if l.strip()][:3],
+            "profile_url": str(row.get("profile_url") or ""),
+            "has_open_postings": bool(surname) and surname in posted_by,
+            "match_score": round(score / (len(areas) ** 0.5), 2),
+        })
+    results.sort(key=lambda item: (-item["match_score"], item["professor"]))
+    return {"matches": results[:limit], "faculty_considered": int(len(faculty))}

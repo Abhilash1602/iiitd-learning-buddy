@@ -1,467 +1,480 @@
-Course Name,Course Acronym,Course Code,Prerequisites,Professors,Preferable Prerequisites,Credits,Term
-User Experience Design and UI Design,,DES537A,,Anmol Srivastava,,2,Summer
-Foundations of Biology,FOB,BIO101,,Ganesh Bagler,,4,
-Foundations of Biology-I,,BIO102,,Jaspreet Kaur Dhanjal,,4,Winter
-Foundations of Biology II,,BIO201,,Gaurav Ahuja,,4,Monsoon
-Cell Biology and Bio-Chemistry,CBB,BIO211,,Jaspreet Kaur Dhanjal,,4,Monsoon
-Introduction to Quantitative Biology,IQB,BIO213,MTH100,G P S Raghava,"Familiarity with MATLAB, Basic Calculus",4,"Monsoon, Winter"
-Genetics and Molecular Biology,GMB,BIO214,,Gaurav Ahuja,,4,Monsoon
-Practical Bioinformatics,PB,BIO221,,Tavpritesh Sethi,"Data Structures and Algorithms, Basic understanding of Python and/or R programming",4,Winter
-Foundations of Biomedical Informatics,,BIO222,,Tavpritesh Sethi,Basic understanding of programming and statistics(Desirable)Basic understanding of health and disease,4,Winter
-Algorithms in Bioinformatics,ABIN,BIO321,Oneprogrammingcourse,Debarka Sengupta,Molecular biology course,4,Monsoon
-Biophysics,BioP,BIO361,,Arjun Ray,"Basic knowledge of biology, chemistry, physics and python",4,Monsoon
-Stochastic Simulations in Systems Biology and Biophysics,SSSBB,BIO506,BIO531,Information not available,,4,
-Cell Biology and Bio-Chemistry,CBB,BIO511,,Shriram K,,4,Monsoon
-Foundations of Modern Biology,FOMB,BIO512,,Vibhor Kumar,,4,Monsoon
-Introduction to Bioenergetics,,BIO513,,Anindita Das,,4,
-Cellular biophysics,,BIO516,,Anindita Das,Foundations of Biology (BIO101) or equivalent for PG,4,Winter
-Algorithms in Computational Biology,ACB,BIO522,,Debarka Sengupta,Familiarity with structural programming and molecular biology,4,Winter
-Chemoinformatics,CHI,BIO523,,Information not available,"Knowledge of chemistry, algorithms, programming and machine learning",4,Monsoon
-Biomedical Image processing,BIP,BIO524,,Vibhor Kumar,CSE340/ECE340,4,
-Introduction to Bioinspired Algorithms and Optimal Control,,BIO525,,Garima Rani,Basic knowledge of differential equations,2,
-Introduction to Mathematical Biology,IMB,BIO531,MTH100,Sriram K,"Molecular biology and biochemistry, cell biology",4,Winter
-Network Biology,NB,BIO532,,Ganesh Bagler,"Knowledge of data structures, algorithms and programming, Basic understanding of biology",4,
-Systems and Synthetic Biology,S&SB,BIO533,"BIO531, BIO501",Sriram K,Probability and Statistics,4,
-Introduction to Computational Neuroscience,ICN,BIO534,,Sriram K,"Calculus, linear algebra and ODE/PDE and coding in MATLAB",4,
-Data Sciences for Genomics,DSG,BIO541,,Vibhor Kumar,,4,Winter
-Machine Learning for Biomedical Applications,MLBA,BIO542,,GPS Raghava,,4,Monsoon
-Big Data Mining in Healthcare,BDMH,BIO543,,GPS Raghava,Basic knowledge of statistics and programming,4,Winter
-Computational Gastronomy,CGAS,BIO544,,Ganesh Bagler,"A good command on programming (Python) and data analysis. Exposure to statistical analysis, data visualization, machine learning and natural language processing.",4,Monsoon
-Biostatistics,BioStats,BIO545,,Gaurav Ahuja,Basic Biology Knowledge,4,Winter
-Computing for Medicine,CM,BIO546/CSE585,,"Ponnurangam Kumaraguru, Tavpritesh Sethi",,4,
-Human Microbiome Data Science,HMDS,BIO548,,Tarini Ghosh,BIO5-COMEG,4,Winter
-Computational Metagenomics,CoMeG,BIO549,,Tarini Shankar Ghosh,Knowledge of linux and unix; Basic understanding of biology,4,Monsoon
-Programming for Computational Biology,PCB,BIO551A,,Jaspreet Kaur Dhanjal,,2,Monsoon
-Computer Aided Drug Design,CADD,BIO561,,Arjun Ray,"Basic knowledge of biology, chemistry, physics and python",4,
-Computational Methods in Oncology Research,CMOR,BIO5XX,,Debarka Sen Gupta,,4,
-Communication Skills,COM,COM101,,Payel C Mukherjee,,4,Monsoon
-Technical Communication,TCOM,COM301A,,Payel C Mukherjee,,2,Monsoon
-Introduction to Programming,IP,CSE101,,Md. Shad Akhtar,,4,Monsoon
-Data Structures & Algorithms,DSA,CSE102,CSE101,"Subhabrata Samajder, Arun Balaji",,4,Winter
-Computer Organization,CO,CSE112,ECE111,"Naveen Prakash, Prabhakar Maity",,4,Winter
-Discrete Mathematics,DM,CSE121,,Samrith Ram,"A good knowledge of elementary mathematics, esp. algebra, calculus and basic programming language.",4,Monsoon
-Introduction to Intelligent Systems,IIS,CSE140,IntroductiontoProgramming[CSE101],Vinish Kathuria,,4,Winter
-Advanced Programming,AP,CSE201,"CSE101, CSE102","Vivek Kumar, Raghava Mutharaju",,4,Monsoon
-Fundamentals of Database Management System,DBMS,CSE202,CSE102,Mukesh Mohania,"Working knowledge of Programming in C, C++ or Java and experience with Unix",4,Winter
-Algorithm Design and Analysis,ADA,CSE222,CSE102,Syamantak Das,Some knowledge of mathematical proofs,4,Winter
-Algorithm Design and Analysis,ALD,CSE223,CSE102,Jatin Batra,Some knowledge of mathematical proofs,4,
-Operating Systems,OS,CSE231,CSE102,"Sambuddho Chakravarty, Arani Bhattacharya",C Programming (students must know how to write reasonable length C programs before this course),4,Monsoon
-Computer Networks,CN,CSE232,"CSE101, CSE231, CSE222",Mukulika Maity,,4,Monsoon
-Network Administration,NAD,CSE233,,Information not available,CSE230,2,
-Modern Algorithm Design,MAD,CSE319/CSE519,CSE222,Diptapriyo Majumdar,Discrete Mathematics. Some knowledge of discrete probability and graph theory is desirable.,4,
-Advanced Algorithms,AA,CSE320/CSE520,CSE102,Information not available,,4,
-Theory of Computation,ToC,CSE322,CSE121 or MTH210,Debajyoti Bera,,4,Winter
-Computer Graphics,CG,CSE333/CSE533,CSE101,Ojaswa Sharma,CSE102,4,
-Digital Image Processing,DIP,CSE340/CSE540/ECE350/ECE550,CSE102DataStructures&Alg or ithms,"A V Subramanyam, Angshul Majumdar",,4,
-Statistical Machine Learning,SML,CSE342/CSE542/ECE356/ECE556,"CSE101, MTH201",A V Subramanyam,,4,
-Computer Vision,CV,CSE344/CSE544/ECE344/ECE544,"LinearAlgebra, IntroductiontoProgramming",Saket Anand,"Image Analysis (CSE), Digital Signal Image Processing (ECE), Machine Learning / Statistical Machine Learning, Deep Learning",4,
-Foundations of Computer Security,FCS,CSE345/CSE545,,Ponnurangam Kumaraguru,Computer Networks,4,
-Usable Security and Privacy,UsS,CSE347/CSE547/DES525/DES306,,Arun Balaji Buduru,CSE345/545,4,
-Network Security,NSC,CSE350/CSE550,,B N Jain,"Operating Systems and Computer Networks,C/C++, Computer Networks",4,
-Networks and System Security II,NSS-II,CSE354/CSE554,"CSE231, CSE232",Sambuddho Chakravarty,"C/C++ Programming, Python, Foundations of Computer Security (FCS)",4,
-Complexity Theory,CMPT,CSE421/CSE621,"CSE102, MTH201, CSE322, CSE121",Information not available,,4,
-Advanced Biometrics,BIOM,CSE441/CSE541,CSE343/CSE543/ECE563,Mayank Vatsa,Probability and Statistics,4,
-Designing Human Centered Systems,DHCS,CSE501,,Ponnurangam Kumaraguru,,4,
-Foundations of Parallel Programming,FPP,CSE502,"CSE101, CSE102, CSE201",Vivek Kumar,Experience with C/C++ programming,4,
-Program Analysis,PA,CSE503,"CSE102, CSE201",Rahul Purandare,Theory of Computation,4,
-Decision Procedures,DP,CSE504,"C/C++ or Javaprogramming(equivalentsofDSAandAP), Abasiccourseindiscretemathematicsandlogic.",Piyus Kedia,,4,Monsoon
-Data Mining,DMG,CSE506,"CSE202, CSE101, MTH100, MTH201",Vikram Goyal,Programming in Java,4,
-Database System Implementation,DBSI,CSE507,"CSE202, CSE102",Mukesh Mohania,,4,
-Information Retrieval,IR,CSE508,"CSE102, CSE201, CSE202",Rajiv Ratan Shah,ECE5ML,4,
-Computer Architecture,CA,CSE511/ECE511,,Sujay Deb,,4,
-Parallel Runtimes for Modern Processors,PRMP,CSE513,"CSE231, CSE201",Vivek Kumar,CSE112,4,Winter
-Bayesian Machine Learning,BML,CSE515/ECE551,MTH201,Ranjitha P,"Machine learning ,Convex Optimization , Probability and Random Processes(PRP), Statistical Signal Processing(SSP)/Statistical Machine Learning (SML)",4,
-Theories of Deep Learning,TDL,CSE516/ECE559,"MTH100, MTH203, CSE343/CSE543/ECE563 or CSE342/CSE542",Vinayak Abrol,"Signals and System, Python/Matlab programming",4,
-Concurrent and Learned Data Structures,CLDS,CSE518,"CSE101, CSE102, CSE201, CSE231",Bapi Chatterjee,,4,
-Randomized Algorithms,RA,CSE523,"CSE222, CSE121, MTH201",Rajiv Raman,,4,Winter
-Theory of Modern cryptography,TMC,CSE524,CSE121 or MTH210,Information not available,"Discrete mathematics, Applied cryptography or Foundations of computer security",4,Winter
-Introduction to Graduate Algorithms,GA,CSE525,CSE222,Debajyoti Bera,,4,Monsoon
-Lattices in Computer Science,LCS,CSE526,MTH100/MTH201/ECE501/CSE222,Subhabrata Samajder,CSE546 / CSE622,4,
-Introduction to Blockchain and Cryptocurrency,IBC,CSE528,CSE546,Donghoon Chang,,4,
-Approximation Algorithms,AAG,CSE529,CSE222,Syamantak Das,,4,
-Distributed Systems: Concepts & Design,DSCD,CSE530,"CSE231;Studentsmusthavegoodprogrammingskillswithatleastoneofthefollowinglanguages:Java, Scala, Go, Python.",Dhruv Kumar,CSE232,4,
-Multi-Agent Systems,MAS,CSE531,,Information not available,,4,
-Mobile Computing,MC,CSE535,CSE101,Mukulika Maity,"CSE231, CSE232, CSE201",4,Winter
-Wireless Networks,WN,CSE538/ECE538,CSE232,Arani Bhattacharya,"Operating Systems, Advanced Programming",4,
-Applied Cryptography,AC,CSE546,CSE121,Subhabrata Samajder,,4,"Monsoon, Winter"
-Security Engineering,SE,CSE552,CSE231,Arun Balaji Buduru,Foundations of Computer Security,4,
-Netwoks and Systems Security I,NSS I,CSE553,C/C++,Sambuddho Chakravarty,"Foundations of Computer Security (FCS), Operating Systems, Computer Networks",4,
-Introduction to Spatial Computing,ISC,CSE555,"CSE102, CSE202",Vikram Goel,Basic understanding of mathematics and programming skills,4,
-Natural Language Processing,NLP,CSE556,"CSE101, MTH201, CSE222",Md. Shad Akhtar,Any Machine Learning course (ML/SML/AML/DL),4,Winter
-Big Data Analytics,BDA,CSE557,CSE202,Vikram Goyal,"Data Mining, Machine Learning, Working knowledge of Programming in C,C++ or Java and experience with Unix",4,Monsoon
-Data Science,DSc,CSE558,CSE101,Supratim Shit,"ML or SML, Linear Algebra",4,Monsoon
-Mining Large Networks,MLN,CSE559,"CSE222, CSE101, MTH201",Tanmoy Chakraborty,"Any Machine Learning course (ML/SML/AML/DL), Graph theory",4,
-GPU Computing,GPU,CSE560,CSE101,Ojaswa Sharma,Data Structures and Algorithms,4,
-Probabilistic Graphical Models,PGM,CSE561,MTH201,Anubha Gupta,,4,
-Advanced Computer Vision,ACV,CSE562,CSE344/CSE544/ECE344/ECE544,Koteswar Rao Jerripothula,,4,
-Multimedia Computing and Applications,MCA,CSE563,,Rajiv Ratn Shah,Computer Vision,4,
-Software Defined Networking,SDN,CSE565,CSE232,Information not available,,4,
-Mobile and Middleware Systems,MMS,CSE566/DES5MMS,CSE535,Pushpendra Singh,"Students must have excellent programming skills with Kotlin/Java, and GoLang/C#/Node/Rust. Student should be well-versed with GitHub and other good coding practices, including but not limited to unit testing, instrumented unit testing, code documentation, following coding conventions.",4,
-Programmable Networking,PN,CSE567,"CSE102, CSE231, CSE232",Rinku Shah,"CSE222, CSE319/CSE519",4,
-Social Network Analysis,SNA,CSE568,"CSE222, CSE101, MTH201",Tanmoy Chakraborty,"Any Machine Learning course (ML/SML/AML/DL), Graph theory",4,
-Cloud Computing,CldC,CSE569,CSE232,Prabhat Munshi,,4,
-Virtual Reality,VR,CSE570,,Ojaswa Sharma,Computer Graphics,4,
-Introduction to Media Computing,IMC,CSE571,,Information not available,,4,
-Speech and Audio Processing,SAP,CSE572/ECE561,"MTH100, ECE250",Vinayak Abrol,"MTH201, ECE351",4,
-Interactive Systems,ISy,CSE573,,Pushpendra Singh,"Mobile Computing (CSE535), Machine Learning, Artificial Intelligence, Strong Programming Skills esp. mobile, VR, wearables. Experience with developing web+mobile, VR, Wearable based systems",4,
-Smart Sensing for Internet of Things (IoT),SSIoT,CSE576,,Information not available,"Operating Systems, Embedded Systems, Algorithms",4,
-Advanced Internet of Things,AIOT,CSE577,,Juhi Ranjan,"Android Programming, Internet of Things",4,
-Ontology Modeling,OM,CSE580A,CSE102,Information not available,Advanced Programming,2,
-"Systems Analysis, Design and Requirements Engineering",SADRE,CSE581,,Rahul Mohananai,Basic understanding of software engineering and management,4,
-Software Production Evolution and Maintenance,SPEM,CSE582,,Rahul Mohananai,Basic understanding of software engineering concepts and techniques,4,
-Software Development using Open Source,SDOS,CSE583,,Pankaj Jalote,Good proficiency in programming,4,Winter
-Program Verification,PV,CSE584,CSE121 or MTH210,Rahul Purandare,"Knowledge of DSA and some general-purpose programming language such as Python, C, C++, or Java.",4,
-Algorithms under Uncertainty,AUU,CSE586,CSE222 or equivalent,Syamantak Das,,4,
-Networks for AI/ML Systems,NAI,CSE587,CSE232,Rinku Shah,"CSE112/ECE111, CSE231",4,Monsoon
-Networks for AI/ML Systems,NAI,CSE587A,CSE232,Rinku Shah,"CSE112/ECE111, CSE231",2,Winter
-Robot Intelligence,RI,CSE588,CSE643/CSE101,Jainendra Shukla,"ECE363/ECE563/CSE343/543, CSE633/ECE670",4,Monsoon
-Large Deep Learning Systems,,CSE589,MachineLearningand DeepLearning or NLP,Bapi Chatterjee,,4,Monsoon
-Human AI Interaction,HAI,CSE592/DES540,MachineLearning(ECE363/ECE563/CSE343/543) or DeepLearning(CSE641) or ArtificialIntelligence(CSE643),Pushpendra Singh,DES519,4,
-Quantum Cryptography,,CSE593,IntroductiontoQuantumComputing(CSE622),Ravi Anand,An Introduction to Quantum Information Theory (MTH551),4,
-Agentic Reasoning,ARE,CSE594A,MachineLearning,Bapi Chatterjee,Large Language Models or Large Deep Learning Systems,2,Winter
-Multicore Parallel Programming and Runtime Systems,MPPRS,CSE595,"OperatingSystem, ExperiencewithC/C++programming",Vivek Kumar,"Computer Foundations of Parallel Programming (CSE502), Parallel Runtimes for Modern Processors (CSE513)",4,Winter
-Robot Perception and Manipulation,,CSE596/DES538,CSE633/ECE670,Jainendra Shukla,CSE344/CSE544/ECE344/ECE544,4,
-Linear Optimization,LO,CSE597/MTH374/MTH574,LinearAlgebra,Subhashree Mohapatra,Analysis and Design of Algorithms,4,
-Geometry Processing,GP,CSE5GP,CSE101,Information not available,"Data Structures and Algorithms, C/C++ Programming",4,
-Object Oriented Programming and Design,OOPD,CSE600/ECE600/ECE600A,,Arani Bhattacharya,,4,
-Object Oriented Programming and Design,OOPD,CSE600A/ECE600A,,Naveen Prakash,"CSE101, CSE102",2,
-Compilers,CMP,CSE601,"CSE101, CSE201, CSE102",Piyus Kedia,Automata theory,4,Winter
-Knowledge Graphs in Practice,KG,CSE605A,CSE508 or CSE551,Information not available,"Python/Java, Machine learning, Semantic Web",2,
-Data Warehouse,DW,CSE606,CSE202,Naveen Prakash,,4,
-Data Lifecycle Management,DLM,CSE606A,CSE343/CSE543/ECE563,"Sameep Mehta, Hima Patel",,2,
-Statistical Computation,SComp,CSE609,MTH201,Vibhor Kumar,Basic understanding of R or MATLAB programming,4,
-Explainable AI,EAI,CSE615,"CSE101IntrotoProgramming, CSE102DataStructures&Alg or ithms, CSE343/CSE543MachineLearning",V. Raghava Mutharaju,CSE643 Artificial Intelligence,4,Winter
-Meta-Learning,MTL,CSE618,Atleastoneofthefollowingcourses:ECE363/ECE563/CSE543/CSE343/CSE342/CSE542/ECE356/ECE556/CSE642/ECE553/CSE641,Gautam Shroff,Experience in developing neural network models using pytorch.,4,"Monsoon, Winter"
-Parameterized Algorithms,PALG,CSE619,"CSE222(ADA) or CSE525(GraduateAlg or ithms), DiscreteMathematics(DM)",Diptapriyo Majumdar,"Knowledge of graph theory, discrete probability, theory of compuation including classical complexity classes (P, NP etc) are desirable.",4,Monsoon
-Computational Complexity Theory,,CSE621,"CSE121( or MTH210), CSE222(canbewaivedifastudenthasadeepunderstandingofdesignandanalysisofalg or ithms), CSE322(IwillcoverTuringmachinesinthefirstweek.Iwillconductash or tquizafterthat.Ifstudentsperf or mwell, TOCcanbewaivedoff)",Nikhil Gupta,MTH201,4,Winter
-Introduction to Quantum Computing,IQC,CSE622,"LinearAlgebra, ProbabilityandStatistics",Debajyoti Bera,Analysis and Design of Algorithms,4,Winter
-Introduction to Quantum Computing,IQC,CSE622A,"LinearAlgebra, ProbabilityandStatistics",Debajyoti Bera,,2,Winter
-Introduction to Computational Complexity,ICC,CSE624A,"CSE121, CSE322, CSE102, MTH201",Nikhil Gupta,,2,
-Advanced Operating Systems,AOS,CSE631,CSE231,Piyus Kedia,,4,Winter
-Semantic Web,Sweb,CSE632,"CSE101, CSE202",Raghava Mutharaju,CSE201,4,
-Robotics,IRob,CSE633/ECE670,,Sayan Basu Roy,,4,
-Social Robotics,SR,CSE633A,,Jainendra Shukla,,2,
-Algorithmic techniques for Robot Planning (new),ARP,CSE634,CSE102DataStructures&Alg or ithms,Tanmoy Kundu,,4,Monsoon
-Systems for AI,SAI,CSE634A,CSE-231,Piyus Kedia,,1,
-Communication Networks,COMN,CSE636/ECE636,MTH201,Sanjit Kaul,"ECE501, Probability and Random Processes, Programming in MATLAB and C++",4,
-Graduate Computer Networks,GCN,CSE637,,Mukulika Maity,,4,
-Graduate Systems (GS),,CSE638,,Rinku Shah,,4,Winter
-Collaborative Filtering,CF,CSE640,MTH100,Angshul Majumdar,,4,Winter
-Advanced Machine Learning,AML,CSE642,"MTH201, CSE343/CSE543",Gautam Shroff (G),"Pattern Recognition or Machine Learning, Deep-learning (desirable but not mandatory) / Python, exposure to Pandas and/or Pytorch is desirable",4,
-Artificial Intelligence,AI,CSE643,CSE102DataStructures&Alg or ithms,"Gautam Shroff , Tanmoy Kundu",CSE 121 Discrete Mathematics,4,Monsoon
-Privacy and Security in Online Social Media,PSOSM,CSE645,,Ponnurangam Kumaraguru,,4,
-Topics in Adaptive Cybersecurity,TAC,CSE651,CSE345/CSE545,Information not available,,4,
-Topics in Cryptanalysis,TC,CSE653,,Ravi Anand,"Applied Cryptography, Background of Linear and Abstract Algebra and, Probability and Statistics",4,Winter
-High-Dimensional Statistics and Optimization,,CSE654/ECE654,"LinearAlgebra(MTH100), ProbabilityandStatistics(MTH201), MachineLearning(ECE363/ECE563/CSE343/543 or ECE666/CSE517)",Pravesh Biyani,"Convex Optimization, Statistical Learning Theory",4,
-Network Science,NS,CSE655,,Ganesh Bagler,CSE102,4,Winter
-Information Integration and Applications,IIA,CSE656,CSE202(DBMS),Mukesh Mohania,Data Structures and Algorithms and Information Retrieval,4,Monsoon
-Trustworthy AI systems,TAIS,CSE660,CSE643 or CSE343/CSE543/ECE563 or CSE342/CSE542,C Anantram,,4,
-Affective Computing,AFC,CSE661/DES507,"CSE101, CSE102, CSE201",Jainendra Shukla,"CSE343/CSE543/ECE563: Machine Learning, CSE643: Artificial Intelligence",4,
-Special Topics in Computer Vision,SCV,CSE662A,ECE350,Information not available,Digital Signal Processing,2,
-Edge AI,EAI,CSE663,"CSE343/CSE543/ECE563, CSE342/CSE542",Information not available,Micro-controller,4,
-Meta-Learning,MEL,CSE663A,"CSE643, CSE343/CSE543/ECE563 or CSE641",Gautam Shrof,,2,
-Large Language Models,LLM,CSE665,"NLP(CSE556), DeepLearning(ECE553) or The or iesofDeepLearning(CSE516/ECE559) or AdvancesinDeepLearning(ECE677/CSE677)",Rajiv Ratn Shah,"ML (ECE363/ECE563/CSE343), IR (CSE508), SML (CSE342/CSE542/ECE356/ECE556)",4,Monsoon
-Distributed and Federated Machine Learning,DFML,CSE665A,"ECE363/ECE563/CSE343/CSE342/CSE542/ECE356/ECE556, MTH100, CSE101","Bapi Chatterjee, Ranjitha Prasad","MTH 201, MTH 203",2,Monsoon
-Advanced Computer Networks,,CSE666,OperatingSystems(CSE231),Mukulika Maity,,4,Winter
-Decision Making for Multi-robot Systems,DMMRS,CSE667,CSE102DataStructures&Alg or ithms,Tanmoy Kundu,,4,Winter
-Multimedia Security,MS,CSE694F/ECE651,ECE350,Information not available,"ECE250: Signals and Systems, CSE344: Computer Vision",4,
-Topics in Software Engineering: AI in SE,TSE,CSE701,,Pankaj Jalote,,4,
-Advanced Topics in Mobile Computing,ATMC,CSE734,CSE232,Information not available,"Operating Systems, Mobile Computing or Mobile Programming",4,
-Network Anonymity and Privacy,NAP,CSE749,,Sambuddho Chakravarty,"Computer Networks, Introductory Course in Systems and Network Security (e.g. Foundations of Computer Security) or any equivalent course",4,
-Design Drawing & Visualization,DDV,DES101,,"Indrani De Parker, Vibha Narula Gupta","A Keen Eye, A Curious and Open Mind, Atitude to practice regularly, Determination to learn",4,Winter
-Introduction to HCI,IHCI,DES102,,"Grace Eden, Rajiv Ratn Shah",,4,Monsoon
-Prototyping Interactive Systems,PIS,DES130,,Aman Parnami,"Basic fluency with computers, Basic programming knowledge",4,
-Design Processes and Perspectives,DPP,DES201,CompletionofDESIGNDRAWING&VISUALISATION(DDV)CourseParallelCourseVISUALDESIGN&COMMUNICATION,Anmol Srivastava,"Ability to Sketch Ability to Interact with People Ability to Communicate Abiity to Work Beyond Expected Requirements. Working Knowledge of Softwares like Adobe Photoshop, Illustrator Balsmiq, Sketch etc with easy access to a computer.",4,Monsoon
-Visual Design & Communication,VDC,DES202,DES101,"Indrani De Parker, Vibha Narula Gupta","Working Knowledge of Software like Adobe Photoshop, Illustrator and Indesign. Alternate Open Source - Inkscape, Svg- Edit, Gimp, Pant.net, Pixlr, Balsmiq, Sketch, Scribus etc. Writing Skills",4,Winter
-Human Computer Interaction,HCI,DES204,,Grace Eden,,4,
-Design of Interactive Systems,DIS,DES205/DES519,,Rajiv Ratn Shah,Human Computer Interaction and Introduction to Engineering Design,4,
-Prototyping Interactive Systems,PIS,DES206,,Richa Gupta,,4,Winter
-Introduction to Animation and Graphics,IAG,DES302,,Anoop Ratn,,4,
-Film Making and Radio Podcasting,FMRP,DES303,,Manohar Khushlani,,4,
-3D Animation filmmaking,3DAF,DES305,,Anoop Ratn,DES101,4,Monsoon
-Fundamentals of Audio for Engineers,FAE,DES501,BasicknowledgeofClass12Maths&Physics,Angshu Das,Basic knowledge of CAD,4,Monsoon
-Introduction to 2D Animation,I2D,DES502,,Anoop Ratn,Design Drawing and Visualization (DES100),4,
-Introduction to 3D Character Animation,I3DA,DES503,DES302 or DES516,Anoop Ratn,"Introduction to Motion Graphics (DES518), Design Drawing and Visualisation (DES100)",4,
-Narratives in Visual Communication,NVC,DES504,,Indrani De Parker,"A keen and observant eye, A flair for drawing as a tool to communicate, Atitude to practice regularly, Motivation to push limits, DESIGN DRAWING & VISUALISATION (DES202), VISUAL DESIGN & COMMUNICATION (DES201)",4,
-Advanced topics in Human Centered Computing (ATHCC),ATHCC,DES506,DES204,Pushpendra Singh,Design of Interactive Systems,4,
-Design Futures,DF,DES509,DES519,Grace Eden,"DES202, DES204",4,
-Game Design and Development,GDD,DES512,,Aman Samuel,,4,Winter
-"Wearable Applications, Research, Devices, Interactions",WARDI,DES513,,Aman Parnami,"Android programming, Arduino programming, Circuit design, Sewing and stitching",4,
-Digital Audio & Video Production Workflow,DAVP,DES514,,Aman Samuel,,4,Monsoon
-Information Systems in Public Health,ISPR,DES515,,Information not available,,4,
-Introduction to 3D Production Design for Animation and Games,I3DD,DES516,,Anoop Ratn,Design Drawing and Visualization,4,
-Introduction to 3D Animation,I3D,DES516s,,Anoop Ratn,,2,
-Introduction to Motion Graphics,IMG,DES518,,Anoop Ratn,Having basic skill of Graphic tool like Illustrator and Photoshop,4,
-Human Centred AI,HCAI,DES520,"DES204, CSE643 or CSE343/CSE543/ECE563 or CSE440",Grace Eden,,4,Winter
-Fundamentals of Video for Engineers,FVE,DES521,,Angshu Das,"Basic knowledge of Physics and Electronics, and the course Fundamentals of Audio for Engineers",4,Winter
-"Inclusive Design, Universal Design & Accessibility",IDUDA,DES522,DES201,Richa Gupta,DES101,4,Monsoon
-Cognition and Information Processing in Design,CIPD,DES523,,Dhurjati Majumdar,,4,Winter
-Ergonomics/Human factors for Design,EFD,DES524,,Sonal Keshwani,Basic knowledge of different methods of measurement,4,Winter
-Motion Design and Graphics,MDG,DES526/DES307,,Anoop Ratn,Having basic knowledge of Adobe Graphical tool,4,
-User Experience Design of XR,UDXR,DES527,DES102;CSE101,Anmol Srivastava,"DES206, DES201)",4,"Monsoon, Winter"
-Design for Artificial Intelligence driven Products,DAIDP,DES529,,Vinish Kathuria,DES102 / DES 201 / DES501 / CSE556 / CSE643 / ECE363,4,Winter
-The Business of Artificial Intelligence,BAI,DES530,,Vinish Kathuria,DES201 / DES102 / CSE556 / CSE643 / ECE363,4,Monsoon
-Tangible User Interfaces,TUI,DES531,"PIS(DES206), DPP(DES201)",Anmol Srivastava,"Skills: Programming, Electronics Prototyping, Laser Cutting, Hardware/ Software integration, Figma/Adobe XD/ Sketch. A laptop/ computer that can support high end applications.",4,Winter
-3D Creation for Extended Reality (XR),3CER,DES532A,,Kalpana Shankhwar,Knowledge of Unity and computer graphics is helpful but not mandatory. Students will require to bring their laptops for in-class practices.,2,
-Interaction Design Perspectives Methods,IDPM,DES533,,Sonal Keshwani (V),Introduction to HCI,4,
-Extended Reality in Industry,ERI,DES534,,Kalpana Shankhwar,Knowledge of Unity and computer graphics is helpful but not mandatory. It will be good to have programming skills.,4,Monsoon
-Ubiquitous Computing,UC,DES535,,Pragma Kar,,4,Winter
-Design Research,,DES536,,Anmol Srivastava,DES 201 (DPP); SSH201 (RMSSD),2,
-Design Research Methodology,DRM,DES539,DES201(DPP);SSH201(RMSSD),Anmol Srivastava,,4,Winter
-Mobile & Ubiquitous Computing,,DES591/CSE591,,Pragma Kar,"CSE201, DES102",4,
-Digital Circuits,DC,ECE111,,"Pravesh Biyani, Manuj Mukherjee",,4,Monsoon
-Basic Electronics,BE,ECE113,,"Vivek Bohara, Sanat Biswas",,4,Winter
-Physics of Semiconductor Devices,PSD,ECE210/ECE310,,Ram Krishna Ghosh,,4,
-Electronic System Design,ESD,ECE211,"BE(ECE113), BasicProgramming",Alok K Mittal,,4,Winter
-Integrated Electronics,IE,ECE214,"ECE111, ECE113, DES130",Mohammad S Hashmi,,4,Winter
-Circuit Theory and Devices,CTD,ECE215,,Shobha Sundar Ram,,4,Monsoon
-Fields and Waves,F&W,ECE230,MTH203,Sayak Bhattacharya,,4,Winter
-Principles of Communication Systems,PCS,ECE240,"ECE250, MTH201",Ranjitha Prasad,,4,Winter
-Signals and Systems,S&S,ECE250,MTH100,Anubha Gupta,MTH100,4,Monsoon
-Embedded Logic Design,ELD,ECE270,,Sumit Darak,,4,Monsoon
-Digital VLSI Design,DVD,ECE314/ECE514,,Anuj Grover,"Knowledge of digital logic, basic computer organization and some understanding of RC circuits",4,
-Analog CMOS Circuit Design,CMOS,ECE315/ECE515,,G S Visweswaran,Electronic Device and Circuit or Network Analysis,4,
-Solid State Devices,SSD,ECE318/ECE518,,Sneh Saurabh,,4,
-RF Circuit Design,RFCD,ECE321/ECE521,ECE230,Dr. M. S. Hashmi,,4,
-Intelligent Product Design Workshop,,ECE323/EVE323/ECE526,,Anuj Grover,"ECE211/EVE211 Embedded System Design. The students should have done microcontroller programming and developed and demonstrated a proof of concept of an intelligent IoT product based on either Arduino, Raspberry Pi, STM32, ESP32 etc. platforms before registering for this course.",4,
-Applied Fields and Waves,AFW,ECE331/ECE531,ECE230,Debidas Kundu,,4,
-Digital Communication Systems,DCS,ECE340/ECE540,ECE240,Ranjitha Prasad,,4,
-Mobile Communications,MCOM,ECE343,ECE240,Information not available,,4,Winter
-Digital Signal Processing,DSP,ECE351,ECE250,Manuj Mukherjee,,4,Monsoon
-Machine Learning,ML,ECE363/ECE563/CSE343/543,"MTH100, MTH201, CSE101, MTH203",Anubha Gupta,,4,
-Neural Engineering and Implantable Devices,NEID,ECE366/ECE566,ECE215,Pragya Kosta,ECE230,4,
-Mixed Signal Design,MSD,ECE412/ECE612,ECE315/ECE515,G S Visweswaran,ECE213,4,
-Antennas Theory and Design,ATD,ECE431/ECE631,ECE230,Shobha Sundaram,Undergraduate Engineering Electromagnetics and Microwave Theory,4,
-Radar Systems,RS,ECE432/ECE632,ECE250,Shobha Sundaram,,4,
-Statistical Signal Processing,SSP,ECE452/ECE552,"MTH100, MTH201, ECE250",Pravesh Biyani,ECE501,4,
-Probability and Random Process,PRP,ECE501,ECE240,Chanekar Prasad Vilas,,4,Monsoon
-Digital Hardware Design,DHD,ECE510,ECE270,Sumit Darak,,4,
-VLSI Design Flow,VDF,ECE513,ECE101,Sneh Saurabh,,4,Monsoon
-VLSI Design Flow,VDF,ECE513/ECE313,"DigitalCircuits, BasicsofCMOSInverter",Sneh Saurabh,,4,
-System on Chip Design and Test,SCDT,ECE516,"ECE314/ECE514, CSE234",Information not available,,4,
-Introduction to Nanoelectronics,INE,ECE517,,Information not available,,4,
-Intelligent Applications Implementation on Heterogeneous Platforms,IAI,ECE519,CSE112,Sumit Mediratta,,4,
-Low Voltage Analog Circuit Design,LVACD,ECE520,ECE315/ECE515,S S Jamuar,,4,
-Integrated Circuit Fabrication,ICF,ECE522,,S S Jamuar,Solid State Devices & Semiconductor Physics,4,Winter
-Digital Processor Design,DPD,ECE523A,ECE111,Amlan Chakrabarty,ECE 270,2,
-Quantum Materials and Devices,QMD,ECE524,BasicKnowledgeonsemiconduct or devicephysics,Ram Krishna Ghosh,Fundamentals of Solid State Devices,4,Monsoon
-Quantum Mechanics,QM,ECE525,MTH100,Sayak Bhattacharya,MTH201,4,Monsoon
-Quantum Mechanics,QM,ECE525,MTH100,Sayak Bhattacharya,MTH201,4,Monsoon
-Advanced Digital Design and Verification,ADDV,ECE527,VLSIDesignFlow(ECE313/ECE513),Sneh Saurabh,C++ or Concepts of Object-oriented Programming,4,Monsoon
-Quantum Optics,,ECE529,,Sayak Bhattacharya,"Quantum Mechanics (ECE525), F&W (ECE230)",4,Winter
-Quantum Communication and Networks,QCN,ECE530,ProbabilityandStochasticProcess,Abhijit Mitra,,4,Monsoon
-Optical Fiber Networks for Industry 4.0,OFNI,ECE532,,Abhijit Mitra(V),"Optical Communication Systems (ECE534), Digital Communication Systems (ECE340/ECE543)",4,
-Satellite Navigation and Sensor Fusion,SNSF,ECE533,ECE351,Sanat Biswas,ECE501,4,
-Optical Communications Systems,OCS,ECE534,ECE240,Anand Srivastava,,4,
-Optical Networking,ON,ECE536s,,Information not available,"CSE636/ECE636, ECE534, CSE102",2,
-Wireless Communication Evolution from 3G to 5G,WCE,ECE537,ECE240,Vivek Bohara,"ECE340, ECE543",4,Winter
-Wireless System Implementation,WSI,ECE539,ECE240,Vivek Bohara,"ECE340, ECE543",4,Monsoon
-Principals of Digital Communication System,PDCS,ECE543,ECE240,Anand Srivastava,ECE501,4,Monsoon
-Photonics: Fundamentals & Applications,Pho,ECE545,ECE230,Sayak Bhattacharya,,4,
-Optical and Wireless Convergence for Beyond 5G Networks and IoT,OWC,ECE546,,Anand Srivastava,ECE340,4,
-Advanced Digital Communication,ADC,ECE548,PCSECE240,Shamik Sarkar,,4,
-Deep Learning,DL,ECE553 / CSE641,MachineLearning,Vinayak Abrol,Machine Learning,4,
-Compressive Sensing,CS,ECE554,MTH100,Information not available,,4,
-Speech Recognition and Understanding,SRU,ECE557,ECE250,Saket Anand,"ECE351,CSE343/CSE543/ECE563 or CSE342",4,
-Transform Learning and Applications,TLA,ECE558,MTH100,Anubha Gupta,,4,
-Modeling and Analysis of Random 5G Networks,5GN,ECE55G,MTH201,Gourab Ghatak,MATLAB,4,
-Data Processing and Management,DPM,ECE560,,Pravesh Biyani,,4,
-Reinforcement Learning,RL,ECE564/CSE564,MTH201,Sanjit Kaul,,4,
-Machine Learning in Wireless Communication and Networks,MLWCN D,ECE564A,ECE240,Shamik Sarkar,Machine Learning (ECE 363/563; CSE 343),2,
-Tomographic Imaging,TI,ECE565,MTH100,Prabhat Munshi,,4,
-Nano and Metaphotonics,NMP,ECE567,FieldsandWaves(ECE230),Sukanta Nandi,,4,Winter
-Linear Systems Theory,LST,ECE570,,Sanat K Biswas,,4,Monsoon
-Optimal Control Systems,OCNS,ECE571,,Information not available,,4,
-Estimation Theory for dynamic systems,ET,ECE572,ECE501,Sanat Biswas,ECE570,4,Winter
-Advanced Embedded Logic Design,AELD,ECE573,CSE234,Sumit Darak,,4,Winter
-Machine Learning Techniques for Real-time Control,MLRC,ECE577,,Sayan Basu Roy,"MTH100, CSE343/CSE543/ECE563, ECE570",4,
-Nonlinear and Adaptive Control of Robotic Systems,NLR,ECE579,,Sayan Basu Roy,ECE570,4,
-Autonomous Driving,AD,ECE581,,Information not available,,2,
-Task Priority Control of Robots,,ECE582,,Sayan Basu Roy,ECE570,4,Winter
-Object Oriented Programming and Design,OOPD,ECE600A,,Arani Bhattacharya,,2,Monsoon
-Memory Design and Testing,MDT,ECE611,"ECE111, ECE113",Anuj Grover,"Digital VLSI Design (ECE314/514), Integrated Electronics (ECE214)",4,Winter
-Advanced Solid-state Devices (ASD),ASSD,ECE613,PhysicsofSemiconduct or Devices(UG)andequivalentf or PG,Sneh Saurabh,,4,Winter
-Emerging Memory Devices for Neuromorphic Computing,EMDNC,ECE614,Basicknowledgeofsemicondcut or physicsanddevices,Anuj Kumar,,4,Winter
-Information Theory,InT,ECE634,ECE501/MTH201,Manuj Mukherjee,,4,
-Applied Optimization Methods for Machine Learning,AOMML,ECE666 / CSE517,,Bapi Chatterjee,"Machine learning, Linear Algebra, Numerical Methods",4,
-Introduction to AI in Medical Imaging,IAMI,ECE667A,"MTH201, MTH100, Vect or Calculus",Dattesh D Shanbhag + Rajesh Langoju,,2,
-Stochastic Estimation and Control,SEC,ECE672,ECE501,Information not available,,2,
-Advances in Deep Learning,ADL,ECE677/CSE677,DeepLearningORAML,A.V.Subramanyam,,4,
-Principles OF Economics,,ECO201,,Kiriti Kanjilal,,4,Winter
-Econometrics I,ECO,ECO221,MTH201,Gaurav Arora,,4,Winter
-Money and Banking,MB,ECO223,,Kiriti Kanjilal,,4,Winter
-Introduction to Economic Analysis,IEA,ECO301,,Information not available,"Matrix Algebra, Calculus",4,"Monsoon, Winter"
-Microeconomics,ME,ECO301,,Souvik Datta,,4,"Monsoon, Winter"
-Game Theory,GMT,ECO311/ECO511,,Rakesh Chathurvedi,,4,
-Industrial Organization,IO,ECO312/ECO512,ECO101 or ECO311,Kiriti Kanjilal,,4,
-Market Design,MD,ECO313,ECO311,Information not available,,4,
-Behavioural Economics,BEco,ECO314,MTH201,Kiriti Kanjilal,ECO101,4,Monsoon
-Econometrics II,Econ-2,ECO322/ECO522,ECO221,Gaurav Arora,,4,
-Causal Inference,CI,ECO323/ECO523,EconometricsI or StatisticalInference,JV Meenakshi,"Familiarity with either Stata or R, Microeconomics",4,
-Spatial Statistics and Spatial Econometrics,SSSE,ECO324/ECO524,ECO221,Gaurav Arora,MTH372,4,
-Econometrics with Machine Learning,,ECO325/525,ECO221(EconometricsI) or MachineLearning,Gaurav Arora,Statistical Machine Learning,4,
-Foundations of Finance,FF,ECO331,,Pankaj Vajpayee,,4,Monsoon
-Valuation and Portfolio Management,VPM,ECO332,,Pankaj Vajpayee,,4,Winter
-Macroeconomics,MA,ECO333,,Kiriti Kanjilal,,4,Winter
-Derivatives and Risk Management,,ECO333,ECO331 or ECO332,Information not available,Microeconomics OR Macroeconomics,4,Winter
-Markov Decision Processes,MDP,ECO341/ECO541,"MTH100, MTH201, MTH203",Rakesh Chaturvedi,,4,
-Contract Theory,CT,ECO502,,Rakesh Chaturvedi,"ECO301, MTH577",4,
-Decision Theory,DT,ECO503,,Rakesh Chathurvedi,,4,
-Research Methods,RM,ENG599s,,Manuj Mukherjee,,2,Winter
-Foundations of Entrepreneurship,FOE,ENT201/ENT405,,Anupam Saronwala,,4,
-Social Entrepreneurship,SoE,ENT202/ ENT404,,Jyoti Sharma,,4,
-Design Thinking and Innovation,DTI,ENT302,,Rajbir Singh (V),Product Development Experience,4,Summer
-Experiential Learning,EL,ENT303A,,Jyoti Sharma,,2,
-Digital Technologies and Social Entrepreneurship,DTSE,ENT304,,Jyoti Sharma,,4,Winter
-"Social Innovation, Corporate Social Responsibility and Sustainable Development",SICSRSD,ENT305,,Aheli Chowdhury,"Students who are interested in being instrumental in finding innovative solutions to problems that they see around them will benefit from this course. The course will help them to deconstruct issues, identify problem areas and find solutions to create social and economic value.",4,Winter
-Introduction to Fintech,,ENT306,,Vinay Singh,"ECO 331, ECO 332,",4,Summer
-Marketing of Services,,ENT307,,Nalin Jain,ENT301 (Foundations of Marketing),4,
-Setting up GCCs in India,,ENT308,,Shree Pandit,,4,Winter
-Entrepreneurial Communication,EComm,ENT411,,Information not available,,4,Winter
-Entrepreneurial Khichadi,EK,ENT412,,Anupam Saronwala,,4,
-Entrepreneurial Finance,EF,ENT413,,Pankaj Vajpayee,,4,Winter
-Relevance of Intellectual Property for Startups,RIPS,ENT414,,Amit Shukla,Completed or enrolled for internship in a company,4,
-New Venture Planning,NVP,ENT415,,Priyank Narayan,,4,"Monsoon, Summer"
-"Creativity, Innovation, and Inventive Problem Solving",CIIPS,ENT416/ENT516,,Anuj Grover,,4,
-Healthcare Innovation and Entrepreneurship Essentials,HIEE,ENT421/BIO571,,Tavpritesh Sethi,,2,
-Foundations of Marketing,FOM,ENTxxx,,Pinaki Dasgupta,Basic understanding of Economics,4,
-Environmental Sciences,EVS,ESC205,,Information not available,,2,
-"Ecology, Evolution, and Environment",EEE,ESC207A,,Swapna Purandare,,2,Winter
-Effective Supply Chain for E Commerce,ESCM,MGT310,,Sanjiva Dubey,,4,
-Emerging Issues in IT Management,EIITM,MGT311,,Information not available,,4,
-Measure Theoretic Probability,,MTH 580A,"MTH102:ProbabilityandStatistics, or equivalent;MTH240:RealAnalysisI or equivalent",Rahul Roy,MTH 340: Real Analysis II or equivalent,2,
-Linear Algebra,M-I,MTH100,,"Acushla Sarswat, Samaresh Chatterji",,4,Monsoon
-Probability and Statistics,P&S,MTH201,,"Angshul Majumdar, Sanjit Kaul",,4,Winter
-Multivariate Calculus,M-III,MTH203,,"Sarthok Sircar, Shilpak Banerjee",,4,Monsoon
-Mathematics IV,M-IV,MTH204,MTH203,Ashish Kumar Pandey,,4,Winter
-Discrete Structures,DS,MTH210,,Sankha Basu,,4,Monsoon
-Number Theory,NT,MTH211,,Sneha Chaubey,,4,Monsoon
-Abstract Algebra I,AA-I,MTH212,,Anuradha Sharma,MTH100,4,Winter
-Real Analysis I,RA-I,MTH240,,Debika Banerjee,,4,Monsoon
-Numerical Methods,NM,MTH270,"MTH100, MTH204",Information not available,,4,
-Introduction to Mathematical Logic,IML,MTH300,,Sankha Basu,CSE121/MTH210,4,Winter
-Algebra,ALG,MTH302,,Information not available,,4,
-Graph Theory,GT,MTH310 / MTH520,,Samaresh Chatterji,"MTH100, CSE121, MTH210",4,
-Combinatorics and its Applications,CIA,MTH311,MTH100,Samrith Ram,MTH302,4,Winter
-Real Analysis-II,RA-II,MTH340,MTH240,Shilpak Banerjee,,4,Monsoon
-Complex Analysis,CmpA,MTH341 / MTH541,MTH240,Ashish Kumar Pandey,,4,
-Introduction to Dynamical Systems,IDS,MTH343/MTH543,"MTH100, MTH203, MTH240",Shilpak Banerjee,"MTH204, MTH340, MTH510",4,
-Nonlinear Dynamics and Chaos (NDC),NDMA,MTH359/559,MTH100,Sarthok Sircar,MTH203,4,
-Stochastic Processes and Applications,SPA,MTH371,MTH201,Monika Arora,ECE501,4,Monsoon
-Statistical Inference,SI,MTH372,MTH201,Monika Arora,"Statistical Signal Processing (ECE452/ECE552), Econometrics I (ECO221)",4,Winter
-Scientific Computing,SC,MTH373,MTH100,Kaushik Kalyanaraman,"MTH204, MTH203, MTH240",4,Monsoon
-Fluid Mechainics,FM,MTH375/MTH575,MTH204,Information not available,,4,
-Mechanics of Bodies,MB,MTH376,MTH100,Sarthok Sircar,,4,
-Logic and Artificial Intelligence,L&AI,MTH501,"DiscreteMathematics(CSE121), DiscreteStructures(MTH210) or equivalent",Sankha Basu,A course in logic such as IML (MTH300/500) could be helpful,4,Monsoon
-Non-Classical Logics,NCL,MTH504A,,Sankha Basu,"MTH210 / CSE121, MTH300",2,
-Topics in Mathematical Logic,TML,MTH506,MTH300 or equivalent/MTH212 or equivalent,Sankha Basu,"Some exposure to universal algebra might be beneficial, but not necessary.",4,
-Advanced Linear Algebra,ALA,MTH510,MTH100,Debika Banerjee,,4,Winter
-Algebraic Number Theory,ANT,MTH512,,Information not available,,4,
-Abstract Algebra II,AA-II,MTH513,"MTH100, MTH212",Anuradha Sharma,,4,
-Coding Theory,COT,MTH514,"MTH211, MTH212",Anuradha Sharma,,4,Winter
-Linear Algebraic Group,,MTH515,"LinearAlgebra(MTH100), AbstractAlgebraI(MTH212).",Nabnita Ray,"Topology, Matrix Groups, Commutative Algebra.",4,Winter
-Analytic Number Theory,ANNT,MTH516,MTH341,Debika Banerjee,MTH211,4,
-Combinatorial Optimization,CMO,MTH517,MTH374/MTH574,Rajiv Raman,MAD,4,
-Topics in Number Theory,TNT,MTH518,MTH211,Anuradha Sharma,,4,Monsoon
-Distribution of Sequences in Number Theory,,MTH519A,"MTH240:RealAnalysisI or equivalent, MTH340:RealAnalysisII or equivalent, MTH102:ProbabilityandStatistics, MTH211:NumberThe or y",Sneha Chaubey,,2,
-Probabilistic Number Theory,,MTH521A,"ProbabilityandStatistics(2ndyear), Analysis",Sneha Chaubey,"Elemantary Number Theory, Analytic Number Theory, complex analysis",2,Winter
-Probabilistic Methods in Combinatorics,PMC,MTH523/CSE623,"DiscreteStructures/DiscreteMathematics, ADA/GraduateAlg or ithms",Rajiv Raman,"Probability and Random Processes, Randomized Algorithms, Graph Theory",4,
-Measure and Probability Theory,MPT,MTH535,MTH240 or MTH203,Shilpak Banerjee,"Real Analysis - II or equivalent, Complex Analysis or equivalent",4,Monsoon
-Random walk and Brownian motion,,MTH536,"MTH371:StochasticProcessesandApplications or equivalent, MTH535:Measurethe or yandProbability",Rahul Roy,,4,Monsoon
-Introduction to Functional Analysis,IFA,MTH542,MTH100,Ashish Kumar Pandey,MTH203,4,Monsoon
-Calculus in R^N,CRN,MTH544,"MTH100, MTH203 or MTH240",Kaushik Kalyanaraman,"Prior familiarity with metric spaces, point-set topology, basic differential geometry, and linear optimization may help understand topics better but will not be presumed.",4,
-Finite and Spectral Element Methods,FSEM,MTH545,"MTH100, MTH203 or MTH240, MTH204",Subhashree,"Functional analysis, Programming experience with any language",4,
-Analytic Foundations for Elliptic Curves and Modular Forms,,MTH546,"Realanalysis, LinearAlgebra",Prahllad Deb,"Point set topology, , Complex analysis",4,Winter
-Several Complex Variables,SCV,MTH547,"Realanalysis, Complexanalysis, Linearalgebra, Abstractalgebra",Prahllad Deb,,4,Winter
-Advanced Topics in Partial Differential Equations,ATPD,MTH548,,Ashish Kumar Pandey,MTH542: Introduction to Functional Analysis MTH541: Complex Analysis,4,Winter
-Introduction to PDE,IPDE,MTH550,MTH204,Brijesh Eshpuniyani,,4,Winter
-Reproducing Kernel Hilbert Spaces with Applications (New),RKHSA,MTH550,"MTH100, MTH240( or equivalent)",Prahllad Deb,,4,Winter
-An Introduction to Quantum Information Theory,QIT,MTH551,"MTH100(LinearAlgebra), MTH240(RealAnalysis-I) or MTH203(MultivariateCalculus)",Satish Pandey,"ECE 634/CSE 646 (Classical Information Theory), ECE 525 (Quantum Mechanics)",4,Winter
-Topics in Functional Analysis: Operator Theory on Hilbert spaces,,MTH552A,MTH542(Introductiontofunctionalanalysis),Satish Pandey,,2,
-Introduction to Algebraic Geometry with Applications,IAGA,MTH561,,Nabanita Ray,"MTH 212 (Algebra I) or equivalent, or should have familiarity with Ring theory (definition and examples of ring, ring homomorphism, ideals), Field theory (definition and examples of fields) and basic Topology (definition of open and closed sets).",4,
-Point Set Toplogy,PST,MTH562,Continuousfunctions,Prahllad Deb,MTH240,4,
-Point Set Toplogy,PST-2,MTH562A,,Samaresh Chatterji,MTH240,2,
-Differential Geometry,DG,MTH563,"MTH100, MTH240 or MTH203",Kaushik Kalyanaraman,MTH562,4,
-Introduction to Riemannian Geometry with Some Applications,IRG,MTH564A,"MTH100, MTH203",Acushla Sarswat,"MTH240 (Real Analysis 1), MTH 562 (Point Set Topology), MTH544 (Calculus on R^n)",2,
-Algebraic Topology I,,MTH566,"RealAnalysisI(MTH240), AbstractAlgebraI(MTH212)",Sachchidanand Prasad,Point set topology (MTH 562),4,Winter
-Numerical Solutions Differential Equations,NSDE,MTH570,"MTH100, MTH203, MTH240",Information not available,"MTH270, MTH204",4,
-Integral Transforms and their Applications,ITA,MTH571,MTH204,Sarthok Sircar,MTH341,4,
-Categorical Data Analysis,CDA,MTH576,MTH201,Monika Arora,"Statistical Inference, Econometrics I/Statistical Signal processing/Machine Learning",4,Monsoon
-Convex Optimization,COO,MTH577,MTH100,Rakesh Chaturvedi,,4,Winter
-Topics on Multivariate Analysis,TMA,MTH578A,"MTH201, MTH100",Monika Arora,MTH372,2,Monsoon
-Percolation Theory,,MTH579,"MTH102ProbabilityandStatistics, or equivalent/MTH371StochasticProcessesandApplications, or equivalent.",Rahul Roy,,4,Winter
-Numerical Partial Differential Equations,NPDE,MTH598,"MTH100, MTH203, MTH240",Kaushik Kalyanaraman,,4,Winter
-Variational Calculus and their Applications,VCA,MTH599,MTH203,Sarthok Sircar,,4,Winter
-Introduction to Psychology,Psy,PSY201,SSH101,Sonia Baloni Ray,,4,
-Positive Psychology,Ppsy,PSY202,,Information not available,,4,
-Cognitive Psychology,CP,PSY301,,Venkata Ratnadeep Suri,,4,Winter
-Social Psychology,SP,PSY302,,Venkata Ratandeep Suri,,4,Winter
-Attention and Perception,ATP,PSY305/PSY505,,Sonia Baloni Ray,"Introduction to Programming, Introduction to Psychology",4,
-Learning and Memory,LM,PSY306/506,,Mrinmoy Charabarty,,4,
-Neuroscience of Decision Making,NDM,PSY307/507,,Mrinmoy Charabarty,PSY301,4,
-Cognition of Motor Movement,CMM,PSY308/PSY508,,Sonia Baloni Ray,Introduction to programming,4,
-Introduction to Sociology and Anthropology,ISA,SOC101,SSH101,Amrit Srinivasan,,4,Winter
-Contemporary India: Sociological Perspective,CISP,SOC202,,Paro Mishra,,4,
-Sociology of New Media,SNM,SOC204,,Aasim Khan,,4,
-Anthropology and Social Media,ASM,SOC205,,Swati Mantri,,4,
-Business Anthropology,BA,SOC206,,Shriram Venktraman,,4,
-Information Technology And Society,ITS,SOC207,,Amrit Srinivasan,SOC201,4,
-Organizations An Anthropological Perspective,OAP,SOC208,,Information not available,,4,
-Consumer Culture and Society,CCS,SOC209,,Amrit Srinivasan,,4,
-Sociological Theory,ST1,SOC210,,Gayatri Nair,SOC101,4,Winter
-"Science, Technology and Society",STS,SOC211,,Deepak Prince,,4,Winter
-Key Concepts in Economic Sociology,KCES,SOC212,,Gayatri Nair,,4,
-Introduction to Digital Ethnography,IDE,SOC213,,Soibam Haripriya,,4,Winter
-Sociology of Inequality,,SOC214,,Gayatri Nair,Social Inequality,4,
-"Political Anthropology: State, Subject, Power",PASSP,SOC216,,Deepak Prince,1 SSH/SOC class,4,Monsoon
-Urban Sociology,US,SOC302/SOC507,,Smriti Singh,,4,
-Anthropology of Violence â€“ I,,SOC306/SOC506,,Deepak Prince,SOC216,4,
-Digital Social Research,DSR,SOC307,,Swati Mantri,,4,
-Gender and Media,GM,SOC308/SOC514,,Smriti Singh,,4,
-"Image, Screen, Interface",ISI,SOC309/SOC509,1SSHClassat2xx,Deepak Prince,1 SOC class,4,
-Digital Ethnography Research Methods,DERM,SOC310/SOC510,,Soibam Haripriya,RMSSD,4,
-Advance Ethnographic Research Methods,AERM,SOC311/SOC501,SSH201,Soibam Haripriya,PhD-Prior sociology course,4,
-Sociology of India: Themes and Perspectives,SoI,SOC313/SOC503,,Smriti Singh,,4,
-Technology and the Future of Work,TFM,SOC314/SOC512,,Gayatri Nair,"SOC211, SOC101, SOC210",4,
-Intersectionality Studies,INST,SOC315/SOC511,,Smriti Singh,SOC202,4,
-Advanced Sociological Theory,AST,SOC502,,Gayatri Nair,Sociological Theory (SOC 210) for B Tech students,4,Winter
-On the making of anthropological objects,AO,SOC504/SOC701,OneSOCcourse(F or UGandM.Techstudents),Deepak Prince,SOC Courses at level 3 or higher (For UG and M.Tech students),4,
-Enhancement Technologies and the Body: Beyond the Human Form,ETB,SOC513,SOC101,Paro Mishra,SOC211 / SOC210 / SOC312 / SOC502,4,Monsoon
-Enhancement Technologies and the Body: Beyond the Human Form,,SOC513,SOC101,Paro Mishra,SOC 211/ SOC210/SOC312/SOC502),4,Monsoon
-State and Subject: Advanced topics in political anthropology,APA,SOC702/SOC505,1SOCclass,Deepak Prince,,4,
-Urban Space and Gender,USG,SOC719A,SOC308(GenderandMedia),Smriti Singh,SOC514 (Gender and Media),2,
-Critical Thinking and Readings in Social Science,CTRSS,SSH101,,Aasim Khan,,4,Winter
-Introduction to Philosophy,IPHI,SSH121,,Shweta Singh,,4,
-Critical Thinking,CT,SSH124,,Raj Ayyar,,4,
-Research Methods in Social Science and Design,RMSSD,SSH201,SSH101,Venkata Ratandeep Suri,,4,Monsoon
-Theatre Appreciation,TA,SSH211,,Manohar Khushalani,,4,
-Introduction To The Study Of Literature,Lit,SSH214,,Information not available,,4,
-Nation and her Narratives,NN,SSH215,,Payel C Mukherjee,,4,Winter
-Introduction to Indian Mythology,IIM,SSH216,,Saumya Kulshreshtha,,2,
-Indian Poetry Through the Ages,IPA,SSH217,,Saumya Kulshreshtha,,2,
-Social and Political Philosophy,SPP,SSH221,,Manohar Kumar,,4,Monsoon
-Theory and Practice of Engineering Ethics,TPEE,SSH222,,Shweta Singh,,4,
-Perspectives of Knowledge,PoK,SSH223,,Shweta Singh,,4,
-"Computer, Information Ethics and Society",CIES,SSH224,,Shweta Singh,,4,
-Comprehensive Gender Sensitization,CGS,SSH225A,,Smriti Singh,,2,
-Politics in Digital Era,PDE,SSH240,,Aasim Khan,Social and Political Philosophy,4,"Monsoon, Winter"
-Democracy in India: Principles and Practices,DIPP,SSH261,,Praveen Priyadarshi,,4,
-Theories of Ethics,TE,SSH300,,Nishad Patnaik,Introduction to Philosophy,4,Monsoon
-Advanced Writing,AW,SSH311,,Payel C Mukherjee,,4,
-Applied Ethics,AE,SSH321/SSH521,,Manohar Kumar,,4,
-New Media and Politics,NMP,SSH323,,Aasim Khan,Social and Political Philosophy,4,
-Philosophy of Mind,PoM,SSH324,SSH121,Nishad Patnaik,,4,
-Ethics in AI,EI,SSH325/SSH525,,Manohar Kumar,"SSH321, SSH300, CSE342, CSE343",4,
-Japanese Language,JALang,SSH326,,Guest Faculty,,4,Winter
-Concepts and Methods in Social Movement Research,CMSMR,SSH327A/SSH527A,Introductionlevelcourseinanyofthemaj or socialsciencesincludingcriticalthihking,Aasim Khan,Introduction to Sociology/New Media and Politics,2,
-"Governing AI: History, Theory, Policy (New)",GAI,SSH341/SSH541,,Praveen Priyadarshi,,4,
-Political Concepts in Contemporary India,,SSH342/SSH542,,Neera Chandhoke,"SSH221: Social and Political Philosophy, SOC101: Introduction to Sociology and Anthropology",4,
-Comparative Politics in Digital Era,CPDE,SSH361,,Aasim Khan,,4,
-Urban Space and Political Power,USPP,SSH362/SSH562,,Praveen Priyadarshi,SOC101,4,
-Philosophy of Technology,PT,SSH3PT,,Nishad Patnaik,,4,
-Reading Hegel's Phenomenology of Spiri,RHPS,SSH526/SSH726,,Nishad Patnaik,Familiarity with Kantian philosophy,4,
-Key Concepts in Political Theory,,SSH5743,,Neera Chandhoke,,4,
-"Knowledge Production, Concepts and Context",KPCC,SSH700,,"Aasim Khan, Praveen Priyadarshi, Nishad Patnaik, Manohar Kumar",,4,Monsoon
-Data and Society,D&S,SSH711,,Ratan Suri,,4,Monsoon
-Advanced Readings in Moral and Political Philosophy,,SSH721,,"Praveen Priyadarshi, Manohar Kumar",Theories of Ethics,4,Winter
-Kant's Critique of Pure Reason,,SSH728,"KnowledgeProduction, ConceptsandContext(KPCC)",Nishad Patnaik,Some familiarity with the basic philosophical approach/system of the philosopher in question,4,
+Course Name,Course Acronym,Course Code,Prerequisites,Professors,Preferable Prerequisites,Credits,Term,Latest Term,Antirequisites,Cluster,Source
+Introduction to Machine Learning,,AI201,Math - I Math - II,"Shad Akhtar, Jainendra","Intro to Programming, Python Programming",4,Monsoon,Monsoon,,CSE,techtree
+Introduction to Deep Learning,,AI203,Introduction to Machine Learning or Machine Learning,,"Math-I & II; Signals & System, Python Programming",4,Monsoon,Monsoon,Machine Learning for Biomedical Applications,CSE,techtree
+Optimization for Machine Learning,,AI204,Math - I Math - II Introduction to Machine Learning,Ranjitha Prasad,Introduction to Programming,4,Winter,Winter,Advanced Optimization Methods for Machine Learning ( AOMML ),ECE,techtree
+Machine Learning,ML,AI501/ECE363/ECE563/CSE343/CSE543,Math - I Math - II Intro to Programming,"Saket Anand, Vinayank Abrol","Math- III, Signals & Systems, Python Programming",4,"Monsoon, Winter",Monsoon/Winter,Introduction to Machine Learning,CSE/ECE,techtree
+Deep Learning,DL,AI502/CSE641/ECE553,Machine Learning or Introduction to Machine Learning,Vinayak Abrol,"Math-I, Math-2 & Math-3; Signals & System, Python Programming",4,Winter,Winter,"Introduction to Deep Learning, Machine Learning for Biomedical Applications",CSE,techtree
+Foundations of Biology,FOB,BIO101,,Ganesh Bagler,,4,Winter,Winter,,BIO,techtree
+Foundations of Biology-I,,BIO102,,Jaspreet Kaur Dhanjal,,4,Winter,Winter,,CB,techtree
+Foundations of Biology II,,BIO201,,Gaurav Ahuja,,4,Monsoon,Monsoon,,CB,techtree
+Cell Biology and Bio-Chemistry,CBB,BIO211,,Jaspreet Kaur Dhanjal,,4,Monsoon,Monsoon,,BIO,techtree
+Introduction to Quantitative Biology,IQB,BIO213,MTH100,G P S Raghava,"Familiarity with MATLAB, Basic Calculus",4,"Monsoon, Winter",Winter,,BIO,techtree
+Genetics and Molecular Biology,GMB,BIO214,,Gaurav Ahuja,,4,Monsoon,Monsoon,,BIO,techtree
+Practical Bioinformatics,PB,BIO221,,Tavpritesh Sethi,"Data Structures and Algorithms, Basic understanding of Python and/or R programming",4,Winter,Winter,BIO222,BIO,techtree
+Foundations of Biomedical Informatics,,BIO222,,Tavpritesh Sethi,Basic understanding of programming and statistics ( Desirable ) Basic understanding of health and disease,4,Winter,Winter,BIO221,CB,techtree
+Algorithms in Bioinformatics,ABIN,BIO321,One programming course,Debarka Sengupta,Molecular biology course,4,Monsoon,Monsoon,,BIO,techtree
+Biophysics,BioP,BIO361,,Arjun Ray,"Basic knowledge of biology, chemistry, physics and python",4,Monsoon,Monsoon,,BIO,techtree
+Stochastic Simulations in Systems Biology and Biophysics,SSSBB,BIO506,BIO531,Information not available,,4,Monsoon,Monsoon,,BIO,techtree
+Cell Biology and Bio-Chemistry,CBB,BIO511,,Shriram K,,4,Monsoon,Monsoon,BIO211,BIO,techtree
+Foundations of Modern Biology,FOMB,BIO512,,Vibhor Kumar,,4,Monsoon,Monsoon,"BIO601, BIO214",BIO,techtree
+Introduction to Bioenergetics,,BIO513,,Anindita Das,,4,,,,CB,techtree
+Cellular biophysics,,BIO516,,Anindita Das,Foundations of Biology ( BIO101 ) or equivalent for PG,4,Winter,Winter,,CB,techtree
+Algorithms in Computational Biology,ACB,BIO522,,Debarka Sengupta,Familiarity with structural programming and molecular biology,4,"Monsoon, Winter",Monsoon,BIO321,BIO,techtree
+Chemoinformatics,CHI,BIO523,,Information not available,"Knowledge of chemistry, algorithms, programming and machine learning",4,"Monsoon, Winter",Winter,,BIO,techtree
+Biomedical Image processing,BIP,BIO524,,Vibhor Kumar,CSE340/ECE340,4,Monsoon,Monsoon,,BIO,techtree
+Introduction to Bioinspired Algorithms and Optimal Control,,BIO525,,Garima Rani,Basic knowledge of differential equations,2,Winter,Winter,,CB,techtree
+Introduction to Mathematical Biology,IMB,BIO531,MTH100,Sriram K,"Molecular biology and biochemistry, cell biology",4,Winter,Winter,BIO303/BIO503,BIO,techtree
+Network Biology,NB,BIO532,,Ganesh Bagler,"Knowledge of data structures, algorithms and programming, Basic understanding of biology",4,Monsoon,Monsoon,,BIO,techtree
+Systems and Synthetic Biology,S&SB,BIO533,"BIO531, BIO501",Sriram K,Probability and Statistics,4,Winter,Winter,,BIO,techtree
+Introduction to Computational Neuroscience,ICN,BIO534,,Sriram K,"Calculus, linear algebra and ODE/PDE and coding in MATLAB",4,Winter,Winter,BIO505,BIO,techtree
+Data Sciences for Genomics,DSG,BIO541,,Vibhor Kumar,,4,Winter,Winter,,BIO,techtree
+Machine Learning for Biomedical Applications,MLBA,BIO542,,GPS Raghava,,4,Monsoon,Monsoon,,BIO,techtree
+Big Data Mining in Healthcare,BDMH,BIO543,,GPS Raghava,Basic knowledge of statistics and programming,4,Winter,Winter,,BIO,techtree
+Computational Gastronomy,CGAS,BIO544,,Ganesh Bagler,"A good command on programming ( Python ) and data analysis. Exposure to statistical analysis, data visualization, machine learning and natural language processing.",4,Monsoon,Monsoon,,BIO,techtree
+Biostatistics,BioStats,BIO545,,Gaurav Ahuja,Basic Biology Knowledge,4,Winter,Winter,,BIO,techtree
+Computing for Medicine,CM,BIO546/CSE585,,"Ponnurangam Kumaraguru, Tavpritesh Sethi",,4,Monsoon,Monsoon,,BIO,techtree
+Human Microbiome Data Science,HMDS,BIO548,,Tarini Ghosh,BIO5-COMEG,4,Winter,Winter,,BIO,techtree
+Computational Metagenomics,CoMeG,BIO549,,Tarini Shankar Ghosh,Knowledge of linux and unix; Basic understanding of biology,4,Monsoon,Monsoon,,BIO,techtree
+Programming for Computational Biology,PCB,BIO551A,,Jaspreet Kaur Dhanjal,,2,Monsoon,Monsoon,,CB,techtree
+Computer Aided Drug Design,CADD,BIO561,,Arjun Ray,"Basic knowledge of biology, chemistry, physics and python",4,Winter,Winter,,BIO,techtree
+Computational Methods in Oncology Research,CMOR,BIO5XX,,Debarka Sen Gupta,,4,Winter,Winter,,CSE,techtree
+Communication Skills,COM,COM101,,Payel C Mukherjee,,4,Monsoon,Monsoon,,OTHERS,techtree
+Technical Communication,TCOM,COM301A,,Payel C Mukherjee,,2,Monsoon,Monsoon,,OTHERS,techtree
+Introduction to Programming,IP,CSE101,,Md. Shad Akhtar,,4,Monsoon,Monsoon,,CSE,techtree
+Data Structures & Algorithms,DSA,CSE102,CSE101,"Subhabrata Samajder, Arun Balaji",,4,Winter,Winter,,CSE,techtree
+Computer Organization,CO,CSE112,ECE111,"Naveen Prakash, Prabhakar Maity",,4,Winter,Winter,,CSE,techtree
+Discrete Mathematics,DM,CSE121,,Nikhil Gupta,,4,Monsoon,Monsoon,MTH210,CSE,techtree
+Introduction to Intelligent Systems,IIS,CSE140,Introduction to Programming [CSE101],Vinish Kathuria,,4,Winter,Winter,,CSE,techtree
+Competitive Programming - 1,,CSE200A,"CSE101 ( Introduction to Programming ) , CSE102 ( Data Structures and Algorithms )",Debajyoti Bera,,2,Monsoon,Monsoon,,CSE,techtree
+Advanced Programming,AP,CSE201,"CSE101, CSE102","Vivek Kumar, Raghava Mutharaju",,4,Monsoon,Monsoon,,CSE,techtree
+Fundamentals of Database Management System,DBMS,CSE202,CSE102,Vikram Goyal,,4,Winter,Winter,,CSE,techtree
+Algorithm Design and Analysis,ADA,CSE222,CSE102,Syamantak Das,Some knowledge of mathematical proofs,4,Winter,Winter,,CSE,techtree
+Algorithm Design and Analysis,ALD,CSE223,CSE102,Jatin Batra,Some knowledge of mathematical proofs,4,Winter,Winter,,CSE,techtree
+Operating Systems,OS,CSE231,CSE102,"Sambuddho Chakravarty, Arani Bhattacharya",C Programming ( students must know how to write reasonable length C programs before this course ),4,Monsoon,Monsoon,,CSE,techtree
+Computer Networks,CN,CSE232,CSE231,Pushpendra Singh,,4,Monsoon,Monsoon,,CSE,techtree
+Network Administration,NAD,CSE233,,Information not available,CSE230,2,Winter,Winter,,CSE,techtree
+Modern Algorithm Design,MAD,CSE319/CSE519,CSE222,Diptapriyo Majumdar,Discrete Mathematics. Some knowledge of discrete probability and graph theory is desirable.,4,Monsoon,Monsoon,,CSE,techtree
+Advanced Algorithms,AA,CSE320/CSE520,CSE102,Information not available,,4,Monsoon,Monsoon,,CSE,techtree
+Theory of Computation,ToC,CSE322,CSE121 or MTH210,Debajyoti Bera,,4,Winter,Winter,,CSE,techtree
+Computer Graphics,CG,CSE333/CSE533,CSE101,Ojaswa Sharma,CSE102,4,Monsoon,Monsoon,,CSE,techtree
+Digital Image Processing,DIP,CSE340/540/ECE350,"MTH100 Maths I, MTH201 Probability & Statistics","A V Subramanyam, Angshul Majumdar",ECE250 Signals & Systems,4,Monsoon,Monsoon,,ECE,techtree
+Statistical Machine Learning,SML,CSE342/CSE542/ECE356/ECE556,"CSE101, MTH201",A V Subramanyam,,4,Winter,Winter,Pattern Recognition,CSE,techtree
+Computer Vision,CV,CSE344/CSE544/ECE344/ECE544,"Linear Algebra, Introduction to Programming",Saket Anand,"Image Analysis ( CSE ) , Digital Signal Image Processing ( ECE ) , Machine Learning / Statistical Machine Learning, Deep Learning",4,Winter,Winter,,CSE,techtree
+Foundations of Computer Security,FCS,CSE345/CSE545,,Ponnurangam Kumaraguru,Computer Networks,4,Monsoon,Monsoon,,CSE,techtree
+Usable Security and Privacy,UsS,CSE347/CSE547/DES525/DES306,,Arun Balaji Buduru,CSE345/545,4,Winter,Winter,,CSE,techtree
+Network Security,NSC,CSE350/CSE550,,B N Jain,"Operating Systems and Computer Networks, C/C++, Computer Networks",4,Monsoon,Monsoon,,CSE,techtree
+Networks and System Security II,NSS-II,CSE354/CSE554,"CSE231, CSE232",Sambuddho Chakravarty,"C/C++ Programming, Python, Foundations of Computer Security ( FCS )",4,Winter,Winter,,CSE,techtree
+Complexity Theory,CMPT,CSE421/CSE621,"CSE102, MTH201, CSE322, CSE121",Information not available,,4,Monsoon,Monsoon,,CSE,techtree
+Advanced Biometrics,BIOM,CSE441/CSE541,CSE343/CSE543/ECE563,Mayank Vatsa,Probability and Statistics,4,Winter,Winter,,CSE,techtree
+Designing Human Centered Systems,DHCS,CSE501,,Ponnurangam Kumaraguru,,4,Monsoon,Monsoon,DES204,CSE,techtree
+Foundations of Parallel Programming,FPP,CSE502,"CSE101, CSE102, CSE201",Vivek Kumar,Experience with C/C++ programming,4,Winter,Winter,,CSE,techtree
+Program Analysis,PA,CSE503,"CSE102, CSE201",Rahul Purandare,Theory of Computation,4,Monsoon,Monsoon,,CSE,techtree
+Decision Procedures,DP,CSE504,"C/C++ or Java programming ( equivalents of DSA and AP ) , A basic course in discrete mathematics and logic.",Piyus Kedia,,4,Monsoon,Monsoon,,CSE,techtree
+Data Mining,DMG,CSE506,"CSE202, CSE101, MTH100, MTH201",Vikram Goyal,Programming in Java,4,Monsoon,Monsoon,,CSE,techtree
+Database System Implementation,DBSI,CSE507,"CSE202, CSE102",Mukesh Mohania,,4,Monsoon,Monsoon,,CSE,techtree
+Information Retrieval,IR,CSE508,"CSE102, CSE201, CSE202",Rajiv Ratan Shah,ECE5ML,4,Winter,Winter,,CSE,techtree
+Computer Architecture,CA,CSE511/ECE511,,Sujay Deb,,4,Monsoon,Monsoon,,CSE,techtree
+Parallel Runtimes for Modern Processors,PRMP,CSE513,"CSE231, CSE201",Vivek Kumar,CSE112,4,"Monsoon, Winter",Monsoon,,CSE,techtree
+Bayesian Machine Learning,BML,CSE515/ECE551,MTH201,Ranjitha P,"Machine learning, Convex Optimization, Probability and Random Processes ( PRP ) , Statistical Signal Processing ( SSP ) /Statistical Machine Learning ( SML )",4,Monsoon,Monsoon,,CSE,techtree
+Theories of Deep Learning,TDL,CSE516/ECE559,"MTH100, MTH203, CSE343/CSE543/ECE563 or CSE342/CSE542",Vinayak Abrol,"Signals and System, Python/Matlab programming",4,Winter,Winter,,CSE,techtree
+Concurrent and Learned Data Structures,CLDS,CSE518,"CSE101, CSE102, CSE201, CSE231",Bapi Chatterjee,,4,Winter,Winter,,CSE,techtree
+Randomized Algorithms,RA,CSE523,"CSE222, CSE121, MTH201",Rajiv Raman,,4,"Monsoon, Winter",Monsoon,,CSE,techtree
+Theory of Modern cryptography,TMC,CSE524,CSE121 or MTH210,Information not available,"Discrete mathematics, Applied cryptography or Foundations of computer security",4,"Monsoon, Winter",Monsoon,,CSE,techtree
+Introduction to Graduate Algorithms,GA,CSE525,CSE222,Debajyoti Bera,,4,Monsoon,Monsoon,,CSE,techtree
+Lattices in Computer Science,LCS,CSE526,MTH100 / MTH201 / ECE501 / CSE222,Subhabrata Samajder,CSE546 / CSE622,4,Winter,Winter,,CSE,techtree
+Introduction to Blockchain and Cryptocurrency,IBC,CSE528,CSE546,Donghoon Chang,,4,Winter,Winter,,CSE,techtree
+Approximation Algorithms,AAG,CSE529,CSE222,Syamantak Das,,4,Winter,Winter,,CSE,techtree
+Distributed Systems: Concepts & Design,DSCD,CSE530,"CSE231; Students must have good programming skills with at least one of the following languages: Java, Scala, Go, Python.",Dhruv Kumar,CSE232,4,Winter,Winter,,CSE,techtree
+Multi-Agent Systems,MAS,CSE531,,Information not available,,4,"Monsoon, Winter",Monsoon/Winter,,CSE,techtree
+Mobile Computing,MC,CSE535,CSE101,Mukulika Maity,"CSE231, CSE232, CSE201",4,"Monsoon, Winter",Monsoon,,CSE,techtree
+Wireless Networks,WN,CSE538/ECE538,CSE232,Arani Bhattacharya,"Operating Systems, Advanced Programming",4,Winter,Winter,,CSE,techtree
+Applied Cryptography,AC,CSE546,CSE121,Subhabrata Samajder,,4,"Monsoon, Winter",Monsoon/Winter,,CSE,techtree
+Security Engineering,SE,CSE552,CSE231,Arun Balaji Buduru,Foundations of Computer Security,4,"Monsoon, Winter",Monsoon/Winter,,CSE,techtree
+Netwoks and Systems Security I,NSS I,CSE553,C/C++,Sambuddho Chakravarty,"Foundations of Computer Security ( FCS ) , Operating Systems, Computer Networks",4,Monsoon,Monsoon,,ECE,techtree
+Introduction to Spatial Computing,ISC,CSE555,"CSE102, CSE202",Vikram Goel,Basic understanding of mathematics and programming skills,4,Monsoon,Monsoon,,CSE,techtree
+Natural Language Processing,NLP,CSE556,"CSE101, MTH201, CSE222",Md. Shad Akhtar,Any Machine Learning course ( ML/SML/AML/DL ),4,Winter,Winter,,CSE,techtree
+Big Data Analytics,BDA,CSE557,CSE202,Vikram Goyal,"Data Mining, Machine Learning, Working knowledge of Programming in C, C++ or Java and experience with Unix",4,"Monsoon, Winter",Winter,,CSE,techtree
+Data Science,DSc,CSE558,CSE101,Supratim Shit,"ML or SML, Linear Algebra",4,Monsoon,Monsoon,,CSE,techtree
+Mining Large Networks,MLN,CSE559,"CSE222, CSE101, MTH201",Tanmoy Chakraborty,"Any Machine Learning course ( ML/SML/AML/DL ) , Graph theory",4,Winter,Winter,,CSE,techtree
+GPU Computing,GPU,CSE560,CSE101,Ojaswa Sharma,Data Structures and Algorithms,4,Winter,Winter,,CSE,techtree
+Probabilistic Graphical Models,PGM,CSE561,MTH201,Anubha Gupta,,4,Winter,Winter,,CSE,techtree
+Advanced Computer Vision,ACV,CSE562,CSE344/CSE544/ECE344/ECE544,Koteswar Rao Jerripothula,,4,Monsoon,Monsoon,,CSE,techtree
+Multimedia Computing and Applications,MCA,CSE563,,Rajiv Ratn Shah,Computer Vision,4,Winter,Winter,,CSE,techtree
+Software Defined Networking,SDN,CSE565,CSE232,Information not available,,4,Monsoon,Monsoon,,CSE,techtree
+Mobile and Middleware Systems,MMS,CSE566/DES5MMS,CSE535,Pushpendra Singh,"Students must have excellent programming skills with Kotlin/Java, and Go Lang/C#/Node/Rust. Student should be well-versed with Git Hub and other good coding practices, including but not limited to unit testing, instrumented unit testing, code documentation, following coding conventions.",4,Monsoon,Monsoon,,CSE,techtree
+Programmable Networking,PN,CSE567,"CSE102, CSE231, CSE232",Rinku Shah,"CSE222, CSE319/CSE519",4,Winter,Winter,,CSE,techtree
+Social Network Analysis,SNA,CSE568,"CSE222, CSE101, MTH201",Tanmoy Chakraborty,"Any Machine Learning course ( ML/SML/AML/DL ) , Graph theory",4,Winter,Winter,CSE559,CSE,techtree
+Cloud Computing,CldC,CSE569,CSE232,Prabhat Munshi,,4,Monsoon,Monsoon,,CSE,techtree
+Virtual Reality,VR,CSE570,,Ojaswa Sharma,Computer Graphics,4,Winter,Winter,,CSE,techtree
+Introduction to Media Computing,IMC,CSE571,,Information not available,,4,"Monsoon, Winter",Monsoon/Winter,,CSE,techtree
+Speech and Audio Processing,SAP,CSE572/ECE561,"MTH100, ECE250",Vinayak Abrol,"MTH201, ECE351",4,Monsoon,Monsoon,,CSE,techtree
+Interactive Systems,ISy,CSE573,,Pushpendra Singh,"Mobile Computing ( CSE535 ) , Machine Learning, Artificial Intelligence, Strong Programming Skills esp. mobile, VR, wearables. Experience with developing web+mobile, VR, Wearable based systems",4,Winter,Winter,DES201 ( Design Processes & Perspetive ) & Prototyping Interactive Systems,CSE,techtree
+Smart Sensing for Internet of Things (IoT),SSIoT,CSE576,,Information not available,"Operating Systems, Embedded Systems, Algorithms",4,Monsoon,Monsoon,,CSE,techtree
+Advanced Internet of Things,AIOT,CSE577,,Juhi Ranjan,"Android Programming, Internet of Things",4,Winter,Winter,,CSE,techtree
+Ontology Modeling,OM,CSE580A,CSE102,Information not available,Advanced Programming,2,"Monsoon, Winter",Monsoon/Winter,,CSE,techtree
+"Systems Analysis, Design and Requirements Engineering",SADRE,CSE581,,Rahul Mohananai,Basic understanding of software engineering and management,4,Winter,Winter,,CSE,techtree
+Software Production Evolution and Maintenance,SPEM,CSE582,,Rahul Mohananai,Basic understanding of software engineering concepts and techniques,4,Monsoon,Monsoon,,CSE,techtree
+Software Development using Open Source,SDOS,CSE583,,Pankaj Jalote,Good proficiency in programming,4,"Monsoon, Winter",Monsoon,,CSE,techtree
+Program Verification,PV,CSE584,CSE121 or MTH210,Rahul Purandare,"Knowledge of DSA and some general-purpose programming language such as Python, C, C++, or Java.",4,Monsoon,Monsoon,,CSE,techtree
+Algorithms under Uncertainty,AUU,CSE586,CSE 222 or equivalent,Syamantak Das,,4,Monsoon,Monsoon,,CSE,techtree
+Networks for AI/ML Systems,NAI,CSE587,CSE232,Rinku Shah,"CSE112/ECE111, CSE231",4,Monsoon,Monsoon,,CSE,techtree
+Networks for AI/ML Systems,NAI,CSE587A,CSE232,Rinku Shah,"CSE112/ECE111, CSE231",2,Winter,Winter,CSE587,CSE,techtree
+Robot Intelligence,RI,CSE588,CSE643/CSE101,Jainendra Shukla,"ECE363/ECE563/CSE343/543, CSE633/ECE670",4,Monsoon,Monsoon,,CSE,techtree
+Large Deep Learning Systems,,CSE589,Machine Learning and Deep Learning or NLP,Bapi Chatterjee,,4,Monsoon,Monsoon,,CSE,techtree
+Human AI Interaction,HAI,CSE592/DES540,Machine Learning ( ECE363/ECE563/CSE343/543 ) or Deep Learning ( CSE641 ) or Artificial Intelligence ( CSE 643 ),Pushpendra Singh,DES519,4,Winter,Winter,,CSE,techtree
+Quantum Cryptography,,CSE593,Introduction to Quantum Computing ( CSE622 ),Ravi Anand,An Introduction to Quantum Information Theory ( MTH551 ),4,Winter,Winter,,CSE,techtree
+Agentic Reasoning,ARE,CSE594A,Machine Learning,Bapi Chatterjee,Large Language Models or Large Deep Learning Systems,2,Winter,Winter,,CSE,techtree
+Multicore Parallel Programming and Runtime Systems,MPPRS,CSE595,"Operating System, Experience with C/C++ programming",Vivek Kumar,"Computer Foundations of Parallel Programming ( CSE502 ) , Parallel Runtimes for Modern Processors ( CSE513 )",4,Winter,Winter,,CSE,techtree
+Robot Perception and Manipulation,,CSE596/DES538,CSE633/ECE670,Jainendra Shukla,CSE344/CSE544/ECE344/ECE544,4,Winter,Winter,,Maths,techtree
+Linear Optimization,LO,CSE597/MTH374/MTH574,Linear Algebra,Subhashree Mohapatra,Analysis and Design of Algorithms,4,Winter,Winter,,MTH,techtree
+Geometry Processing,GP,CSE5GP,CSE101,Information not available,"Data Structures and Algorithms, C/C++ Programming",4,"Monsoon, Winter",Monsoon/Winter,,CSE,techtree
+Object Oriented Programming and Design,OOPD,CSE600/ECE600/ECE600A,,Arani Bhattacharya,,4,Monsoon,Monsoon,CSE101 / CSE201,CSE,techtree
+Object Oriented Programming and Design,OOPD,CSE600A/ECE600A,,Naveen Prakash,"CSE101, CSE102",2,Monsoon,Monsoon,,CSE,techtree
+Compilers,CMP,CSE601,"CSE101, CSE201, CSE102",Piyus Kedia,Automata theory,4,Winter,Winter,,CSE,techtree
+Knowledge Graphs in Practice,KG,CSE605A,CSE508 or CSE551,Information not available,"Python/Java, Machine learning, Semantic Web",2,Monsoon,Monsoon,,CSE,techtree
+Data Warehouse,DW,CSE606,CSE202,Naveen Prakash,,4,Winter,Winter,,CSE,techtree
+Data Lifecycle Management,DLM,CSE606A,CSE343/CSE543/ECE563,"Sameep Mehta, Hima Patel",,2,Monsoon,Monsoon,,CSE,techtree
+Statistical Computation,SComp,CSE609,MTH201,Vibhor Kumar,Basic understanding of R or MATLAB programming,4,Winter,Winter,,CSE,techtree
+Explainable AI,EAI,CSE615,"CSE101 Intro to Programming, CSE102 Data Structures & Algorithms, CSE343/CSE543 Machine Learning",V. Raghava Mutharaju,CSE643 Artificial Intelligence,4,Winter,Winter,,CSE,techtree
+Meta-Learning,MTL,CSE618,At least one of the following courses: ECE363/ECE563/CSE543/CSE343/CSE342/CSE542/ECE356/ECE556/CSE642/ECE553 /CSE641,Gautam Shroff,Experience in developing neural network models using pytorch.,4,"Monsoon, Winter",Monsoon,,CSE,techtree
+Parameterized Algorithms,PALG,CSE619,"CSE222 ( ADA ) or CSE525 ( Graduate Algorithms ) , Discrete Mathematics ( DM )",Diptapriyo Majumdar,"Knowledge of graph theory, discrete probability, theory of compuation including classical complexity classes ( P, NP etc ) are desirable.",4,Monsoon,Monsoon,,CSE,techtree
+Computational Complexity Theory,CCT,CSE621,"CSE121 ( or MTH210 ) , CSE222 ( can be waived if a student has a deep understanding of design and analysis of algorithms ) , CSE322 ( I will cover Turing machines in the first week. I will conduct a short quiz after that. If students perform well, TOC can be waived off )",Nikhil Gupta,MTH201,4,Winter,Winter,,Maths,techtree
+Introduction to Quantum Computing,IQC,CSE622,"Linear Algebra, Probability and Statistics",Debajyoti Bera,Analysis and Design of Algorithms,4,Winter,Winter,,CSE,techtree
+Introduction to Quantum Computing,IQC,CSE622A,"Linear Algebra, Probability and Statistics",Debajyoti Bera,,2,Winter,Winter,,CSE,techtree
+Introduction to Computational Complexity,ICC,CSE624A,"CSE121, CSE322, CSE102, MTH201",Nikhil Gupta,,2,Monsoon,Monsoon,,CSE,techtree
+Advanced Operating Systems,AOS,CSE631,CSE231,Piyus Kedia,,4,Winter,Winter,,CSE,techtree
+Semantic Web,Sweb,CSE632,"CSE101, CSE202",Raghava Mutharaju,CSE201,4,Winter,Winter,,CSE,techtree
+Robotics,IRob,CSE633/ECE670,,Sayan Basu Roy,,4,Winter,Winter,,CSE,techtree
+Social Robotics,SR,CSE633A,,Jainendra Shukla,,2,Winter,Winter,,CSE,techtree
+Algorithmic techniques for Robot Planning (new),ARP,CSE634,CSE102 Data Structures & Algorithms,Tanmoy Kundu,,4,Monsoon,Monsoon,,CSE,techtree
+Systems for AI,SAI,CSE634A,CSE-231,Piyus Kedia,,1,Winter,Winter,,CSE,techtree
+Communication Networks,COMN,CSE636/ECE636,MTH201,Sanjit Kaul,"ECE501, Probability and Random Processes, Programming in MATLAB and C++",4,Winter,Winter,,CSE,techtree
+Graduate Computer Networks,GCN,CSE637,,Mukulika Maity,,4,Winter,Winter,,CSE,techtree
+Graduate Systems (GS),,CSE638,,Rinku Shah,,4,Winter,Winter,"CSE231, CSE232",CSE,techtree
+Collaborative Filtering,CF,CSE640,MTH100,Angshul Majumdar,,4,"Monsoon, Winter",Monsoon,,CSE,techtree
+Advanced Machine Learning,AML,CSE642,"MTH201, CSE343/CSE543",Gautam Shroff (G),"Pattern Recognition or Machine Learning, Deep-learning ( desirable but not mandatory ) / Python, exposure to Pandas and/or Pytorch is desirable",4,Winter,Winter,,CSE,techtree
+Artificial Intelligence,AI,CSE643,CSE102 Data Structures & Algorithms,"Gautam Shroff , Tanmoy Kundu",CSE 121 Discrete Mathematics,4,Monsoon,Monsoon,,CSE,techtree
+Privacy and Security in Online Social Media,PSOSM,CSE645,,Ponnurangam Kumaraguru,,4,Winter,Winter,,CSE,techtree
+Topics in Adaptive Cybersecurity,TAC,CSE651,CSE345/CSE545,Information not available,,4,Monsoon,Monsoon,,CSE,techtree
+Topics in Cryptanalysis,TC,CSE653,,Ravi Anand,"Applied Cryptography, Background of Linear and Abstract Algebra and, Probability and Statistics",4,Winter,Winter,,CSE,techtree
+High-Dimensional Statistics and Optimization,,CSE654/ECE654,"Linear Algebra ( MTH 100 ) , Probability and Statistics ( MTH 201 ) , Machine Learning ( ECE363/ECE563/CSE343/543 or ECE666 / CSE517 )",Pravesh Biyani,"Convex Optimization, Statistical Learning Theory",4,Winter,Winter,,CSE,techtree
+Network Science,NS,CSE655,,Ganesh Bagler,CSE102,4,Winter,Winter,,CSE,techtree
+Information Integration and Applications,IIA,CSE656,CSE202 ( DBMS ),Mukesh Mohania,Data Structures and Algorithms and Information Retrieval,4,Monsoon,Monsoon,,CSE,techtree
+Trustworthy AI systems,TAIS,CSE660,CSE643 or CSE343/CSE543/ECE563 or CSE342/CSE542,C Anantram,,4,Winter,Winter,CSE660A,CSE,techtree
+Affective Computing,AFC,CSE661/DES507,"CSE101, CSE102, CSE201",Jainendra Shukla,"CSE343/CSE543/ECE563: Machine Learning, CSE643: Artificial Intelligence",4,Monsoon,Monsoon,,CSE,techtree
+Special Topics in Computer Vision,SCV,CSE662A,ECE350,Information not available,Digital Signal Processing,2,Winter,Winter,,CSE,techtree
+Edge AI,EAI,CSE663,"CSE343/CSE543/ECE563, CSE342/CSE542",Information not available,Micro-controller,4,Winter,Winter,,CSE,techtree
+Meta-Learning,MEL,CSE663A,"CSE643, CSE343/CSE543/ECE563 or CSE641",Gautam Shrof,,2,Winter,Winter,,CSE,techtree
+Large Language Models,LLM,CSE665,"NLP ( CSE556 ) , Deep Learning ( ECE553 ) or Theories of Deep Learning ( CSE516/ECE559 ) or Advances in Deep Learning ( ECE677/CSE677 )",Rajiv Ratn Shah,"ML ( ECE363/ECE563/CSE343 ) , IR ( CSE508 ) , SML ( CSE342/CSE542/ECE356/ECE556 )",4,"Monsoon, Winter",Winter,,CSE,techtree
+Distributed and Federated Machine Learning,DFML,CSE665A,"ECE363/ECE563/CSE343/CSE342/CSE542/ECE356/ECE556, MTH100, CSE101","Bapi Chatterjee, Ranjitha Prasad","MTH 201, MTH 203",2,Monsoon,Monsoon,,CSE,techtree
+Advanced Computer Networks,,CSE666,Operating Systems ( CSE231 ),Mukulika Maity,,4,Winter,Winter,CSE637,CSE,techtree
+Decision Making for Multi-robot Systems,DMMRS,CSE667,CSE102 Data Structures & Algorithms,Tanmoy Kundu,,4,Winter,Winter,,CSE,techtree
+Multimedia Security,MS,CSE694F/ECE651,ECE350,Information not available,"ECE250: Signals and Systems, CSE344: Computer Vision",4,Winter,Winter,,CSE,techtree
+Topics in Software Engineering: AI in SE,TSE,CSE701,,Pankaj Jalote,,4,Monsoon,Monsoon,,CSE,techtree
+Advanced Topics in Mobile Computing,ATMC,CSE734,CSE232,Information not available,"Operating Systems, Mobile Computing or Mobile Programming",4,Winter,Winter,,CSE,techtree
+Network Anonymity and Privacy,NAP,CSE749,,Sambuddho Chakravarty,"Computer Networks, Introductory Course in Systems and Network Security ( e.g. Foundations of Computer Security ) or any equivalent course",4,Monsoon,Monsoon,,CSE,techtree
+Design Drawing & Visualization,DDV,DES101,,"Indrani De Parker, Vibha Narula Gupta","A Keen Eye, A Curious and Open Mind, Atitude to practice regularly, Determination to learn",4,Winter,Winter,,DES,techtree
+Introduction to HCI,IHCI,DES102,,"Grace Eden, Rajiv Ratn Shah",,4,"Monsoon, Winter",Winter,,DES,techtree
+Prototyping Interactive Systems,PIS,DES130,,Aman Parnami,"Basic fluency with computers, Basic programming knowledge",4,Monsoon,Monsoon,,DES,techtree
+Design Processes and Perspectives,DPP,DES201,Completion of DESIGN DRAWING & VISUALISATION ( DDV ) Course Parallel Course VISUAL DESIGN & COMMUNICATION,Anmol Srivastava,"Ability to Sketch Ability to Interact with People Ability to Communicate Abiity to Work Beyond Expected Requirements. Working Knowledge of Softwares like Adobe Photoshop, Illustrator Balsmiq, Sketch etc with easy access to a computer.",4,Monsoon,Monsoon,,DES,techtree
+Visual Design & Communication,VDC,DES202,DES101,"Indrani De Parker, Vibha Narula Gupta","Working Knowledge of Software like Adobe Photoshop, Illustrator and Indesign. Alternate Open Source - Inkscape, Svg- Edit, Gimp, Pant.net, Pixlr, Balsmiq, Sketch, Scribus etc. Writing Skills",4,"Monsoon, Winter",Monsoon,,DES,techtree
+Human Computer Interaction,HCI,DES204,,Grace Eden,,4,Winter,Winter,CSE501,DES,techtree
+Design of Interactive Systems,DIS,DES205/DES519,,Rajiv Ratn Shah,Human Computer Interaction and Introduction to Engineering Design,4,Monsoon,Monsoon,,DES,techtree
+Prototyping Interactive Systems,PIS,DES206,,Richa Gupta,,4,Winter,Winter,,CSD,techtree
+Introduction to Animation and Graphics,IAG,DES302,,Anoop Ratn,,4,Monsoon,Monsoon,Animation & Graphics,DES,techtree
+Film Making and Radio Podcasting,FMRP,DES303,,Manohar Khushlani,,4,Monsoon,Monsoon,,DES,techtree
+3D Animation filmmaking,3DAF,DES305,,Anoop Ratn,DES101,4,Monsoon,Monsoon,,DES,techtree
+Fundamentals of Audio for Engineers,FAE,DES501,Basic knowledge of Class 12 Maths & Physics,Angshu Das,Basic knowledge of CAD,4,Monsoon,Monsoon,,DES,techtree
+Introduction to 2D Animation,I2D,DES502,,Anoop Ratn,Design Drawing and Visualization ( DES100 ),4,Winter,Winter,,DES,techtree
+Introduction to 3D Character Animation,I3DA,DES503,DES302 or DES516,Anoop Ratn,"Introduction to Motion Graphics ( DES518 ) , Design Drawing and Visualisation ( DES100 )",4,Winter,Winter,,DES,techtree
+Narratives in Visual Communication,NVC,DES504,,Indrani De Parker,"A keen and observant eye, A flair for drawing as a tool to communicate, Atitude to practice regularly, Motivation to push limits, DESIGN DRAWING & VISUALISATION ( DES202 ) , VISUAL DESIGN & COMMUNICATION ( DES201 )",4,Winter,Winter,,DES,techtree
+Advanced topics in Human Centered Computing (ATHCC),ATHCC,DES506,DES204,Pushpendra Singh,Design of Interactive Systems,4,Winter,Winter,,DES,techtree
+Design Futures,DF,DES509,DES519,Grace Eden,"DES202, DES204",4,Monsoon,Monsoon,,DES,techtree
+Game Design and Development,GDD,DES512,,Aman Samuel,,4,Winter,Winter,,DES,techtree
+"Wearable Applications, Research, Devices, Interactions",WARDI,DES513,,Aman Parnami,"Android programming, Arduino programming, Circuit design, Sewing and stitching",4,Monsoon,Monsoon,,DES,techtree
+Digital Audio & Video Production Workflow,DAVP,DES514,,Aman Samuel,,4,Monsoon,Monsoon,Digital Audio,DES,techtree
+Information Systems in Public Health,ISPR,DES515,,Information not available,,4,Monsoon,Monsoon,,DES,techtree
+Introduction to 3D Production Design for Animation and Games,I3DD,DES516,,Anoop Ratn,Design Drawing and Visualization,4,Monsoon,Monsoon,,DES,techtree
+Introduction to 3D Animation,I3D,DES516s,,Anoop Ratn,,2,Winter,Winter,DES302,DES,techtree
+Introduction to Motion Graphics,IMG,DES518,,Anoop Ratn,Having basic skill of Graphic tool like Illustrator and Photoshop,4,Monsoon,Monsoon,,DES,techtree
+Human Centred AI,HCAI,DES520,"DES204, CSE643 or CSE343/CSE543/ECE563 or CSE440",Grace Eden,,4,"Monsoon, Winter",Monsoon,,DES,techtree
+Fundamentals of Video for Engineers,FVE,DES521,,Angshu Das,"Basic knowledge of Physics and Electronics, and the course Fundamentals of Audio for Engineers",4,Winter,Winter,,DES,techtree
+"Inclusive Design, Universal Design & Accessibility",IDUDA,DES522,DES201,Richa Gupta,DES101,4,Monsoon,Monsoon,,DES,techtree
+Cognition and Information Processing in Design,CIPD,DES523,,Dhurjati Majumdar,,4,Winter,Winter,,DES,techtree
+Ergonomics/Human factors for Design,EFD,DES524,,Sonal Keshwani,Basic knowledge of different methods of measurement,4,"Monsoon, Winter",Monsoon,,DES,techtree
+Motion Design and Graphics,MDG,DES526/DES307,,Anoop Ratn,Having basic knowledge of Adobe Graphical tool,4,Monsoon,Monsoon,DES518,DES,techtree
+User Experience Design of XR,UDXR,DES527,DES102; CSE101,Anmol Srivastava,"DES206, DES201 )",4,"Monsoon, Winter",Monsoon,,DES,techtree
+Design for Artificial Intelligence driven Products,DAIDP,DES529,,Vinish Kathuria,DES102 / DES 201 / DES501 / CSE556 / CSE643 / ECE363,4,Winter,Winter,,DES,techtree
+The Business of Artificial Intelligence,BAI,DES530,,Vinish Kathuria,DES201 / DES102 / CSE556 / CSE643 / ECE363,4,Monsoon,Monsoon,,DES,techtree
+Tangible User Interfaces,TUI,DES531,"PIS ( DES206 ) , DPP ( DES201 )",Anmol Srivastava,"Skills: Programming, Electronics Prototyping, Laser Cutting, Hardware/ Software integration, Figma/Adobe XD/ Sketch. A laptop/ computer that can support high end applications.",4,Winter,Winter,,HCD,techtree
+3D Creation for Extended Reality (XR),3CER,DES532A,,Kalpana Shankhwar,Knowledge of Unity and computer graphics is helpful but not mandatory. Students will require to bring their laptops for in-class practices.,2,Winter,Winter,,HCD,techtree
+Interaction Design Perspectives Methods,IDPM,DES533,,Sonal Keshwani (V),Introduction to HCI,4,Winter,Winter,,HCD,techtree
+Extended Reality in Industry,ERI,DES534,,Kalpana Shankhwar,Knowledge of Unity and computer graphics is helpful but not mandatory. It will be good to have programming skills.,4,Monsoon,Monsoon,3CER,DES,techtree
+Ubiquitous Computing,UC,DES535,,Pragma Kar,,4,Winter,Winter,,HCD,techtree
+Design Research,,DES536,,Anmol Srivastava,DES 201 ( DPP ) ; SSH201 ( RMSSD ),2,Winter,Winter,,HCD,techtree
+User Experience Design and UI Design,,DES537A,,Anmol Srivastava,,2,Summer,Summer,,HCD,techtree
+Design Research Methodology,DRM,DES539,DES 201 ( DPP ) ; SSH201 ( RMSSD ),Anmol Srivastava,,4,Winter,Winter,,HCD,techtree
+Mobile & Ubiquitous Computing,,DES591/CSE591,,Pragma Kar,"CSE201, DES102",4,Winter,Winter,Mobile Computing ( CSE535 ) and Ubiquitous Computing ( DES535 ),HCD,techtree
+Digital Circuits,DC,ECE111,,"Pravesh Biyani, Manuj Mukherjee",,4,Monsoon,Monsoon,,ECE,techtree
+Basic Electronics,BE,ECE113,,"Vivek Bohara, Sanat Biswas",,4,Winter,Winter,,ECE,techtree
+Physics of Semiconductor Devices,PSD,ECE210/ECE310,,Ram Krishna Ghosh,,4,Winter,Winter,,ECE,techtree
+Electronic System Design,ESD,ECE211,"BE ( ECE113 ) , Basic Programming",Alok K Mittal,,4,Winter,Winter,,ECE,techtree
+Integrated Electronics,IE,ECE214,"ECE111, ECE113, DES130",Mohammad S Hashmi,,4,Winter,Winter,,ECE,techtree
+Circuit Theory and Devices,CTD,ECE215,,Shobha Sundar Ram,,4,Monsoon,Monsoon,,ECE,techtree
+Fields and Waves,F&W,ECE230,MTH203,Sayak Bhattacharya,,4,Winter,Winter,,ECE,techtree
+Principles of Communication Systems,PCS,ECE240,"ECE250, MTH201",Ranjitha Prasad,,4,Winter,Winter,,ECE,techtree
+Signals and Systems,S&S,ECE250,MTH100,Anubha Gupta,MTH100,4,Monsoon,Monsoon,,ECE,techtree
+Embedded Logic Design,ELD,ECE270,,Sumit Darak,,4,Monsoon,Monsoon,,ECE,techtree
+Digital VLSI Design,DVD,ECE314/ECE514,,Anuj Grover,"Knowledge of digital logic, basic computer organization and some understanding of RC circuits",4,Monsoon,Monsoon,,ECE,techtree
+Analog CMOS Circuit Design,CMOS,ECE315/ECE515,,G S Visweswaran,Electronic Device and Circuit or Network Analysis,4,Monsoon,Monsoon,,ECE,techtree
+Solid State Devices,SSD,ECE318/ECE518,,Sneh Saurabh,,4,Monsoon,Monsoon,,ECE,techtree
+RF Circuit Design,RFCD,ECE321/ECE521,ECE230,Dr. M. S. Hashmi,,4,Winter,Winter,,ECE,techtree
+Intelligent Product Design Workshop,,ECE323/EVE323/ECE526,,Anuj Grover,"ECE211/EVE211 Embedded System Design. The students should have done microcontroller programming and developed and demonstrated a proof of concept of an intelligent Io T product based on either Arduino, Raspberry Pi, STM32, ESP32 etc. platforms before registering for this course.",4,Summer,Summer,,ECE,techtree
+Applied Fields and Waves,AFW,ECE331/ECE531,ECE230,Debidas Kundu,,4,Winter,Winter,,ECE,techtree
+Digital Communication Systems,DCS,ECE340/ECE540,ECE240,Ranjitha Prasad,,4,Monsoon,Monsoon,,ECE,techtree
+Mobile Communications,MCOM,ECE343,ECE240,Information not available,,4,Winter,Winter,,ECE,techtree
+Digital Signal Processing,DSP,ECE351,ECE250,Manuj Mukherjee,,4,Monsoon,Monsoon,,ECE,techtree
+Neural Engineering and Implantable Devices,NEID,ECE366/ECE566,ECE215,Pragya Kosta,ECE230,4,Winter,Winter,,ECE,techtree
+Mixed Signal Design,MSD,ECE412/ECE612,ECE315/ECE515,G S Visweswaran,ECE213,4,Winter,Winter,,ECE,techtree
+Antennas Theory and Design,ATD,ECE431/ECE631,ECE230,Shobha Sundaram,Undergraduate Engineering Electromagnetics and Microwave Theory,4,Monsoon,Monsoon,,ECE,techtree
+Radar Systems,RS,ECE432/ECE632,ECE250,Shobha Sundaram,,4,Winter,Winter,,ECE,techtree
+Statistical Signal Processing,SSP,ECE452/ECE552,"MTH100, MTH201, ECE250",Pravesh Biyani,ECE501,4,Winter,Winter,,ECE,techtree
+Probability and Random Process,PRP,ECE501,ECE240,Chanekar Prasad Vilas,,4,Monsoon,Monsoon,,ECE,techtree
+Digital Hardware Design,DHD,ECE510,ECE270,Sumit Darak,,4,Monsoon,Monsoon,,ECE,techtree
+VLSI Design Flow,VDF,ECE513,ECE101,Sneh Saurabh,,4,Monsoon,Monsoon,,ECE,techtree
+VLSI Design Flow,VDF,ECE513/ECE313,"Digital Circuits, Basics of CMOS Inverter",Sneh Saurabh,,4,Monsoon,Monsoon,,ECE,techtree
+System on Chip Design and Test,SCDT,ECE516,"ECE314/ECE514, CSE234",Information not available,,4,Monsoon,Monsoon,,ECE,techtree
+Introduction to Nanoelectronics,,ECE517,Physics of Semiconductor Devices ( UG ) and equivalent for PG,Ram Krishna Ghosh,,4,Monsoon,Monsoon,,ECE,techtree
+Intelligent Applications Implementation on Heterogeneous Platforms,IAI,ECE519,CSE112,Sumit Mediratta,,4,Monsoon,Monsoon,,ECE,techtree
+Low Voltage Analog Circuit Design,LVACD,ECE520,ECE315/ECE515,S S Jamuar,,4,Monsoon,Monsoon,,ECE,techtree
+Integrated Circuit Fabrication,ICF,ECE522,,S S Jamuar,Solid State Devices & Semiconductor Physics,4,"Monsoon, Winter",Monsoon,,ECE,techtree
+Digital Processor Design,DPD,ECE523A,ECE111,Amlan Chakrabarty,ECE 270,2,Monsoon,Monsoon,,ECE,techtree
+Quantum Materials and Devices,QMD,ECE524,Basic Knowledge on semiconductor device physics,Ram Krishna Ghosh,Fundamentals of Solid State Devices,4,Monsoon,Monsoon,,ECE,techtree
+Quantum Mechanics,QM,ECE525,MTH100,Sayak Bhattacharya,MTH201,4,Monsoon,Monsoon,,ECE,techtree
+Advanced Digital Design and Verification,ADDV,ECE527,VLSI Design Flow ( ECE313/ECE513 ),Sneh Saurabh,C++ or Concepts of Object-oriented Programming,4,Monsoon,Monsoon,,ECE,techtree
+Quantum Optics,,ECE529,,Sayak Bhattacharya,"Quantum Mechanics ( ECE525 ) , F&W ( ECE230 )",4,Winter,Winter,,ECE,techtree
+Quantum Communication and Networks,QCN,ECE530,Probability and Stochastic Process,Abhijit Mitra,,4,Monsoon,Monsoon,,ECE,techtree
+Optical Fiber Networks for Industry 4.0,OFNI,ECE532,,Abhijit Mitra(V),"Optical Communication Systems ( ECE534 ) , Digital Communication Systems ( ECE340/ECE543 )",4,Monsoon,Monsoon,Next Generation Optical Networks ( ECE532 ),ECE,techtree
+Satellite Navigation and Sensor Fusion,SNSF,ECE533,ECE351,Sanat Biswas,ECE501,4,Monsoon,Monsoon,,ECE,techtree
+Optical Communications Systems,OCS,ECE534,ECE240,Anand Srivastava,,4,Winter,Winter,,ECE,techtree
+Optical Networking,ON,ECE536s,,Information not available,"CSE636/ECE636, ECE534, CSE102",2,Summer,Summer,,ECE,techtree
+Wireless Communication Evolution from 3G to 5G,WCE,ECE537,ECE240,Vivek Bohara,"ECE340, ECE543",4,Winter,Winter,,ECE,techtree
+Wireless System Implementation,WSI,ECE539,ECE240,Vivek Bohara,"ECE340, ECE543",4,"Monsoon, Winter",Winter,,ECE,techtree
+Principals of Digital Communication System,PDCS,ECE543,ECE240,Anand Srivastava,ECE501,4,Monsoon,Monsoon,,ECE,techtree
+Photonics: Fundamentals & Applications,Pho,ECE545,ECE230,Sayak Bhattacharya,,4,Monsoon,Monsoon,,ECE,techtree
+Optical and Wireless Convergence for Beyond 5G Networks and IoT,OWC,ECE546,,Anand Srivastava,ECE340,4,Monsoon,Monsoon,,ECE,techtree
+Advanced Digital Communication,ADC,ECE548,PCS ECE 240,Shamik Sarkar,,4,Monsoon,Monsoon,,ECE,techtree
+Compressive Sensing,CS,ECE554,MTH100,Information not available,,4,Monsoon,Monsoon,,ECE,techtree
+Speech Recognition and Understanding,SRU,ECE557,ECE250,Saket Anand,"ECE351, CSE343/CSE543/ECE563 or CSE342",4,Winter,Winter,,ECE,techtree
+Transform Learning and Applications,TLA,ECE558,MTH100,Anubha Gupta,,4,Winter,Winter,ECE362/ECE562,ECE,techtree
+Modeling and Analysis of Random 5G Networks,5GN,ECE55G,MTH201,Gourab Ghatak,MATLAB,4,Winter,Winter,,ECE,techtree
+Data Processing and Management,DPM,ECE560,,Pravesh Biyani,,4,Monsoon,Monsoon,Advanced Programming ( CSE201 ),ECE,techtree
+Reinforcement Learning,RL,ECE564/CSE564,MTH201,Sanjit Kaul,,4,Monsoon,Monsoon,,CSE,techtree
+Machine Learning in Wireless Communication and Networks,MLWCN D,ECE564A,ECE240,Shamik Sarkar,Machine Learning ( ECE 363/563; CSE 343 ),2,Monsoon,Monsoon,,ECE,techtree
+Tomographic Imaging,TI,ECE565,MTH100,Prabhat Munshi,,4,Monsoon,Monsoon,,ECE,techtree
+Nano and Metaphotonics,NMP,ECE567,Fields and Waves ( ECE230 ),Sukanta Nandi,,4,Winter,Winter,,ECE,techtree
+Linear Systems Theory,LST,ECE570,,Sanat K Biswas,,4,Monsoon,Monsoon,Control Theory ( ECE570 ),ECE,techtree
+Optimal Control Systems,OCNS,ECE571,,Information not available,,4,Winter,Winter,,ECE,techtree
+Estimation Theory for dynamic systems,ET,ECE572,ECE501,Sanat Biswas,ECE570,4,Winter,Winter,,ECE,techtree
+Advanced Embedded Logic Design,AELD,ECE573,CSE234,Sumit Darak,,4,Winter,Winter,,ECE,techtree
+Machine Learning Techniques for Real-time Control,MLRC,ECE577,,Sayan Basu Roy,"MTH100, CSE343/CSE543/ECE563, ECE570",4,Winter,Winter,,ECE,techtree
+Nonlinear and Adaptive Control of Robotic Systems,NLR,ECE579,,Sayan Basu Roy,ECE570,4,Monsoon,Monsoon,,ECE,techtree
+Autonomous Driving,AD,ECE581,,Information not available,,2,Winter,Winter,,ECE,techtree
+Task Priority Control of Robots,,ECE582,,Sayan Basu Roy,ECE570,4,Winter,Winter,,ECE,techtree
+Object Oriented Programming and Design,OOPD,ECE600A,,Arani Bhattacharya,,2,Monsoon,Monsoon,CSE101 / CSE201,CSE,techtree
+Memory Design and Testing,MDT,ECE611,"ECE111, ECE113",Anuj Grover,"Digital VLSI Design ( ECE314/514 ) , Integrated Electronics ( ECE214 )",4,Winter,Winter,,ECE,techtree
+Advanced Solid-state Devices (ASD),ASSD,ECE613,Physics of Semiconductor Devices ( UG ) and equivalent for PG,Sneh Saurabh,,4,Winter,Winter,,ECE,techtree
+Emerging Memory Devices for Neuromorphic Computing,EMDNC,ECE614,Basic knowledge of semicondcutor physics and devices,Anuj Kumar,,4,Winter,Winter,,ECE,techtree
+Functional Safety for Safety Critical Systems,,ECE615A,ECE111 Digital Circuits; ECE270 Embedded Logic Design,Aarul Jain,"ECE314/ECE514 Digital VLSI Design; ECE516 System on Chip Design and Test, MTH201 Probability and Statistics ( helpful for failure-rate topics )",2,Monsoon,Monsoon,,ECE,techtree
+Information Theory,InT,ECE634,ECE501 / MTH201,Manuj Mukherjee,,4,Winter,Winter,,ECE,techtree
+Applied Optimization Methods for Machine Learning,AOMML,ECE666/CSE517,,Bapi Chatterjee,"Machine learning, Linear Algebra, Numerical Methods",4,Winter,Winter,,ECE,techtree
+Introduction to AI in Medical Imaging,IAMI,ECE667A,"MTH201, MTH100, Vector Calculus",Dattesh D Shanbhag + Rajesh Langoju,,2,Monsoon,Monsoon,,CSE,techtree
+Stochastic Estimation and Control,SEC,ECE672,ECE501,Information not available,,2,Winter,Winter,,ECE,techtree
+Advances in Deep Learning,ADL,ECE677/CSE677,Deep Learning,A.V.Subramanyam,,4,Monsoon,Monsoon,,ECE,techtree
+Principles OF Economics,,ECO201,,Kiriti Kanjilal,,4,Winter,Winter,,SSH,techtree
+Econometrics I,ECO,ECO221,MTH201,Gaurav Arora,,4,"Monsoon, Winter",Monsoon,ECO302,SSH,techtree
+Money and Banking,MB,ECO223,,Kiriti Kanjilal,,4,Winter,Winter,,SSH,techtree
+Microeconomics,ME,ECO301,,Souvik Datta,,4,"Monsoon, Winter",Winter,ECO101,SSH,techtree
+Game Theory,GMT,ECO311/ECO511,,Kiriti Kanjilal,,4,Monsoon,Monsoon,,SSH,techtree
+Industrial Organization,IO,ECO312/ECO512,ECO101 or ECO311,Kiriti Kanjilal,,4,Winter,Winter,,SSH,techtree
+Market Design,MD,ECO313,ECO311,Information not available,,4,Winter,Winter,,SSH,techtree
+Behavioural Economics,BEco,ECO314,MTH201,Kiriti Kanjilal,ECO101,4,Monsoon,Monsoon,,SSH,techtree
+Econometrics II,Econ-2,ECO322/ECO522,ECO221,Gaurav Arora,,4,Monsoon,Monsoon,,SSH,techtree
+Causal Inference,CI,ECO323/ECO523,Econometrics I or Statistical Inference,JV Meenakshi,"Familiarity with either Stata or R, Microeconomics",4,Monsoon,Monsoon,,SSH,techtree
+Spatial Statistics and Spatial Econometrics,SSSE,ECO324/ECO524,ECO221,Gaurav Arora,MTH372,4,Winter,Winter,,SSH,techtree
+Econometrics with Machine Learning,,ECO325/525,"Econometrics 1 ( ECO 321 ) ""OR"" Machine Learning ( ECE363, CSE343 ) ""OR"" Stochastic Processes and Applications ( MTH371 ) ""OR"" Statistical Inference ( MTH372 )",Gaurav Arora,"Statistical Learning, Programming with Python and R",4,Monsoon,Monsoon,,SSH,techtree
+Foundations of Finance,FF,ECO331,,Pankaj Vajpayee,,4,Monsoon,Monsoon,,SSH,techtree
+Valuation and Portfolio Management,VPM,ECO332,,Pankaj Vajpayee,,4,Winter,Winter,,SSH,techtree
+Macroeconomics,MA,ECO333,,Kiriti Kanjilal,,4,"Monsoon, Winter",Monsoon,,SSH,techtree
+Markov Decision Processes,MDP,ECO341/ECO541,"MTH100, MTH 201, MTH203",Rakesh Chaturvedi,,4,Monsoon,Monsoon,,SSH,techtree
+Contract Theory,CT,ECO502,,Rakesh Chaturvedi,"ECO301, MTH577",4,Monsoon,Monsoon,,SSH,techtree
+Decision Theory,DT,ECO503,,Rakesh Chathurvedi,,4,Monsoon,Monsoon,,SSH,techtree
+Research Methods,RM,ENG599s,,Manuj Mukherjee,,2,Winter,Winter,,OTHERS,techtree
+Foundations of Entrepreneurship,,ENT201/ENT405,,Anupam Saronwala,,4,Monsoon,Monsoon,,SSH,techtree
+Social Entrepreneurship,SoE,ENT202/ENT404,,Jyoti Sharma,,4,Monsoon,Monsoon,ENT202,SSH,techtree
+Design Thinking and Innovation,DTI,ENT302,,Rajbir Singh (V),Product Development Experience,4,"Winter, Summer",Winter,,SSH,techtree
+Experiential Learning,EL,ENT303A,,Jyoti Sharma,,2,Monsoon,Monsoon,,ENT,techtree
+Digital Technologies and Social Entrepreneurship,DTSE,ENT304,,Jyoti Sharma,,4,Winter,Winter,,SSH,techtree
+"Social Innovation, Corporate Social Responsibility and Sustainable Development",SICSRSD,ENT305,,Aheli Chowdhury,"Students who are interested in being instrumental in finding innovative solutions to problems that they see around them will benefit from this course. The course will help them to deconstruct issues, identify problem areas and find solutions to create social and economic value.",4,Winter,Winter,,SSH,techtree
+Introduction to Fintech,,ENT306,,Vinay Singh,"ECO 331, ECO 332,",4,Summer,Summer,,SSH,techtree
+Marketing of Services,,ENT307,,Nalin Jain,ENT301 ( Foundations of Marketing ),4,Monsoon,Monsoon,,SSH,techtree
+Setting up GCCs in India,,ENT308,,Shree Pandit,,4,Winter,Winter,,SSH,techtree
+Financial Institutions & Markets,F&M,ENT309,,Vinay Singh,,4,Summer,Summer,,SSH,techtree
+Foundations of Entrepreneurship,FOE,ENT405,,Anupam Saronwala,,4,Monsoon,Monsoon,,SSH,techtree
+Entrepreneurial Communication,EComm,ENT411,,Information not available,,4,"Monsoon, Winter",Monsoon,,OTHERS,techtree
+Entrepreneurial Khichadi,EK,ENT412,,Anupam Saronwala,,4,Monsoon,Monsoon,,OTHERS,techtree
+Entrepreneurial Finance,EF,ENT413,,Anupam Saronwala,,4,Winter,Winter,,OTHERS,techtree
+Relevance of Intellectual Property for Startups,RIPS,ENT414,,Amit Shukla,Completed or enrolled for internship in a company,4,Winter,Winter,,OTHERS,techtree
+New Venture Planning,NVP,ENT415,,Priyank Narayan,,4,"Monsoon, Winter, Summer",Winter,,OTHERS,techtree
+"Creativity, Innovation, and Inventive Problem Solving",CIIPS,ENT416/ENT516,,Anuj Grover,,4,Winter,Winter,,OTHERS,techtree
+AI in Finance,,ENT417,"Basic Python, Probability & Statistics",Vinish,"Any one of the courses Money and Banking, Foundations of Finance, Valuation and Portfolio Management, Intro to Fin Tech",4,Monsoon,Monsoon,,SSH,techtree
+Healthcare Innovation and Entrepreneurship Essentials,HIEE,ENT421/BIO571,,Tavpritesh Sethi,,2,Monsoon,Monsoon,,BIO,techtree
+Foundations of Marketing,FOM,ENTxxx,,Pinaki Dasgupta,Basic understanding of Economics,4,Winter,Winter,,SSH,techtree
+Environmental Sciences,EVS,ESC205,,Information not available,,2,Monsoon,Monsoon,ESC207A,OTHERS,techtree
+"Ecology, Evolution, and Environment",EEE,ESC207A,,Swapna Purandare,,2,"Monsoon, Winter",Monsoon,ESC205,OTHERS,techtree
+Effective Supply Chain for E Commerce,ESCM,MGT310,,Sanjiva Dubey,,4,Monsoon,Monsoon,,SSH,techtree
+Emerging Issues in IT Management,EIITM,MGT311,,Information not available,,4,Winter,Winter,,SSH,techtree
+Linear Algebra,M-I,MTH100,,"Acushla Sarswat, Samaresh Chatterji",,4,Monsoon,Monsoon,,MTH,techtree
+Probability and Statistics,P&S,MTH201,,"Angshul Majumdar, Sanjit Kaul",,4,Winter,Winter,,MTH,techtree
+Multivariate Calculus,M-III,MTH203,,"Sarthok Sircar, Shilpak Banerjee",,4,Monsoon,Monsoon,MTH240,MTH,techtree
+Mathematics IV,M-IV,MTH204,MTH203,Ashish Kumar Pandey,,4,Winter,Winter,,MTH,techtree
+Discrete Structures,DS,MTH210,,Diptapriyo Majumdar,,4,Monsoon,Monsoon,CSE121,MTH,techtree
+Number Theory,NT,MTH211,,Sneha Chaubey,,4,Monsoon,Monsoon,,MTH,techtree
+Abstract Algebra I,AA-I,MTH212,,Anuradha Sharma,MTH100,4,Winter,Winter,MTH302,MTH,techtree
+Real Analysis I,RA-I,MTH240,,Nabanita Ray,"Math-I, DS",4,Monsoon,Monsoon,MTH203,MTH,techtree
+Numerical Methods,NM,MTH270,"MTH100, MTH204",Information not available,,4,"Monsoon, Winter",Monsoon/Winter,,MTH,techtree
+Introduction to Mathematical Logic,IML,MTH300,,Sankha Basu,CSE121/MTH210,4,Winter,Winter,,MTH,techtree
+Algebra,ALG,MTH302,,Information not available,,4,Monsoon,Monsoon,MTH212,MTH,techtree
+Graph Theory,GT,MTH310/MTH520,,Samaresh Chatterji,"MTH100, CSE121, MTH210",4,Winter,Winter,,MTH,techtree
+Combinatorics and its Applications,CIA,MTH311,MTH100,Samrith Ram,MTH302,4,Winter,Winter,,MTH,techtree
+Real Analysis-II,RA-II,MTH340,MTH240,Shilpak Banerjee,,4,Monsoon,Monsoon,,MTH,techtree
+Complex Analysis,CmpA,MTH341/MTH541,MTH240,Ashish Kumar Pandey,,4,Monsoon,Monsoon,,MTH,techtree
+Introduction to Dynamical Systems,IDS,MTH343/MTH543,"MTH100, MTH203, MTH240",Shilpak Banerjee,"MTH204, MTH340, MTH510",4,Winter,Winter,,MTH,techtree
+Nonlinear Dynamics and Chaos (NDC),NDMA,MTH359/559,MTH100,Sarthok Sircar,MTH203,4,Monsoon,Monsoon,,MTH,techtree
+Stochastic Processes and Applications,SPA,MTH371,MTH201,Monika Arora,ECE501,4,Monsoon,Monsoon,,MTH,techtree
+Statistical Inference,SI,MTH372,MTH201,Monika Arora,"Statistical Signal Processing ( ECE452/ECE552 ) , Econometrics I ( ECO221 )",4,Winter,Winter,CSE609,MTH,techtree
+Scientific Computing,SC,MTH373,MTH100,Kaushik Kalyanaraman,"MTH204, MTH203, MTH240",4,Monsoon,Monsoon,MTH270,MTH,techtree
+Fluid Mechainics,FM,MTH375/MTH575,MTH204,Information not available,,4,Monsoon,Monsoon,,MTH,techtree
+Mechanics of Bodies,MB,MTH376,MTH100,Sarthok Sircar,,4,Monsoon,Monsoon,,MTH,techtree
+Convex Optimization,COO,MTH377/MTH577,MTH100,Rakesh Chaturvedi,,4,Winter,Winter,,MTH,techtree
+Logic and Artificial Intelligence,L&AI,MTH501,"Discrete Mathematics ( CSE121 ) , Discrete Structures ( MTH210 ) or equivalent",Sankha Basu,A course in logic such as IML ( MTH300/500 ) could be helpful,4,Monsoon,Monsoon,,MATH,techtree
+Non-Classical Logics,,MTH504,"MTH504__ MTH504__ 100% 11 A8 Knowledge of basic set theory, including definitions and basic properties of union, intersection, complementation, power sets, relations, and functions. IML ( MTH300/500 ) or equivalent. Knowledge of basic set theory, including definitions and basic properties of union, intersection, complementation, power sets, relations, and functions. IML ( MTH300/500 ) or equivalent. Turn on screen reader support To enable screen reader support, press Ctrl+Alt+Z To learn about keyboard shortcuts, press Ctrl+slash Banner hidden",Sankha S Basu,,4,Monsoon,Monsoon,,MATHS,techtree
+Non-Classical Logics,NCL,MTH504A,,Sankha Basu,"MTH210 / CSE121, MTH300",2,Monsoon,Monsoon,,MTH,techtree
+Topics in Mathematical Logic,TML,MTH506,"MTH300 ""or equivalent"" / MTH212 ""or equivalent",Sankha Basu,"Some exposure to universal algebra might be beneficial, but not necessary.",4,Monsoon,Monsoon,,MTH,techtree
+Advanced Linear Algebra,ALA,MTH510,MTH100,Debika Banerjee,,4,Winter,Winter,,MTH,techtree
+Algebraic Number Theory,ANT,MTH512,,Information not available,,4,Monsoon,Monsoon,,MTH,techtree
+Abstract Algebra II,AA-II,MTH513,"MTH100, MTH212",Anuradha Sharma,,4,Winter,Winter,,MTH,techtree
+Coding Theory,COT,MTH514,"MTH211, MTH212",Anuradha Sharma,,4,Winter,Winter,,MTH,techtree
+Linear Algebraic Group,,MTH515,"Linear Algebra ( MTH 100 ) , Abstract Algebra I ( MTH212 ) .",Nabnita Ray,"Topology, Matrix Groups, Commutative Algebra.",4,Winter,Winter,,Maths,techtree
+Analytic Number Theory,ANNT,MTH516,MTH341,Debika Banerjee,MTH211,4,Winter,Winter,,MTH,techtree
+Combinatorial Optimization,CMO,MTH517,MTH374/MTH574,Rajiv Raman,MAD,4,Winter,Winter,,MTH,techtree
+Topics in Number Theory,TNT,MTH518,MTH211,Anuradha Sharma,,4,Monsoon,Monsoon,,MTH,techtree
+Distribution of Sequences in Number Theory,,MTH519A,"MTH240: Real Analysis I or equivalent, MTH340: Real Analysis II or equivalent, MTH102: Probability and Statistics, MTH211: Number Theory",Sneha Chaubey,,2,Monsoon,Monsoon,,Maths,techtree
+Probabilistic Number Theory,,MTH521A,"Probability and Statistics ( 2nd year ) , Analysis",Sneha Chaubey,"Elemantary Number Theory, Analytic Number Theory, complex analysis",2,Winter,Winter,,Maths,techtree
+Probabilistic Methods in Combinatorics,PMC,MTH523/CSE623,"Discrete Structures / Discrete Mathematics, ADA / Graduate Algorithms",Rajiv Raman,"Probability and Random Processes, Randomized Algorithms, Graph Theory",4,Monsoon,Monsoon,,CSE,techtree
+Measure and Probability Theory,MPT,MTH535,MTH240 or MTH203,Shilpak Banerjee,"Real Analysis - II or equivalent, Complex Analysis or equivalent",4,"Monsoon, Winter",Winter,,MTH,techtree
+Random walk and Brownian motion,,MTH536,"MTH371: Stochastic Processes and Applications or equivalent, MTH535: Measure theory and Probability",Rahul Roy,,4,Monsoon,,,Maths,techtree
+Introduction to Functional Analysis,IFA,MTH542,MTH100,Ashish Kumar Pandey,MTH203,4,"Monsoon, Winter",Winter,,MTH,techtree
+Calculus in R^N,CRN,MTH544,"MTH100, MTH203 or MTH240",Kaushik Kalyanaraman,"Prior familiarity with metric spaces, point-set topology, basic differential geometry, and linear optimization may help understand topics better but will not be presumed.",4,Winter,Winter,,MTH,techtree
+Finite and Spectral Element Methods,FSEM,MTH545,"MTH100, MTH203 or MTH240, MTH204",Subhashree,"Functional analysis, Programming experience with any language",4,Monsoon,Monsoon,,MTH,techtree
+Analytic Foundations for Elliptic Curves and Modular Forms,,MTH546,"Real analysis, Linear Algebra",Prahllad Deb,"Point set topology, , Complex analysis",4,Winter,Winter,,Maths,techtree
+Several Complex Variables,SCV,MTH547,"Real analysis, Complex analysis, Linear algebra, Abstract algebra",Prahllad Deb,,4,Winter,Winter,,Maths,techtree
+Introduction to free non commutative function theory,,MTH547A,"Advanced linear algebra, Complex analysis",Prahllad Deb,"Point set topology, Functional analysis",2,Monsoon,Monsoon,,MATHS,techtree
+Advanced Topics in Partial Differential Equations,ATPD,MTH548,,Ashish Kumar Pandey,MTH542: Introduction to Functional Analysis MTH541: Complex Analysis,4,Winter,Winter,,Maths,techtree
+Reproducing Kernel Hilbert Spaces with Applications (New),RKHSA,MTH550,"MTH100, MTH240 ( or equivalent )",Prahllad Deb,,4,Winter,Winter,,MTH,techtree
+An Introduction to Quantum Information Theory,QIT,MTH551,"MTH 100 ( Linear Algebra ) , MTH 240 ( Real Analysis-I ) or MTH 203 ( Multivariate Calculus )",Satish Pandey,"ECE 634/CSE 646 ( Classical Information Theory ) , ECE 525 ( Quantum Mechanics )",4,Winter,Winter,,MTH,techtree
+Topics in Functional Analysis: Operator Theory on Hilbert spaces,,MTH552A,MTH 542 ( Introduction to functional analysis ),Satish Pandey,,2,Winter,Winter,,Maths,techtree
+Topics in Functional Analysis: Operator Algebras,,MTH552B,"MTH 542 ( IFA ) , MTH 552A ( TFA: Operator theory on Hilbert spaces )",Satish Kumar Pandey,,2,Summer,Summer,,Maths,techtree
+Modular Forms: Theory and Applications,,MTH553,"A first course in complex analysis, including familiarity with Cauchy's theorem, the residue theorem, power series and the identity theorem. Basic abstract algebra and proof-writing experience.",Sneha Chaubey,Elementary number theory and Fourier series are helpful but not essential; the necessary number-theoretic background will be introduced as needed.,4,Monsoon,Monsoon,,MATHS,techtree
+Stability Theory of ODEs and PDEs,,MTH555,"Real Analysis ( MTH 340 ) , Linear Algebra ( MTH100 ) , Mathematics IV ( MTH204 )",Ashish Kumar Pandey,"Basic Python programming, Introductory PD Es, Complex Analysis.",4,Monsoon,Monsoon,,MATHS,techtree
+Introduction to Algebraic Geometry with Applications,IAGA,MTH561,,Nabanita Ray,"MTH 212 ( Algebra I ) or equivalent, or should have familiarity with Ring theory ( definition and examples of ring, ring homomorphism, ideals ) , Field theory ( definition and examples of fields ) and basic Topology ( definition of open and closed sets ) .",4,Monsoon,Monsoon,,MTH,techtree
+Point Set Toplogy,PST,MTH562,Continuous functions,Prahllad Deb,MTH240,4,Monsoon,Monsoon,,MTH,techtree
+Point Set Toplogy,PST-2,MTH562A,,Samaresh Chatterji,MTH240,2,Monsoon,Monsoon,MTH562,MTH,techtree
+Differential Geometry,DG,MTH563,"MTH100, MTH240 or MTH203",Kaushik Kalyanaraman,MTH562,4,Winter,Winter,,MTH,techtree
+Introduction to Riemannian Geometry with Some Applications,IRG,MTH564A,"MTH100, MTH203",Acushla Sarswat,"MTH240 ( Real Analysis 1 ) , MTH 562 ( Point Set Topology ) , MTH544 ( Calculus on R^n )",2,Monsoon,Monsoon,,MTH,techtree
+Algebraic Topology I,,MTH566,"Real Analysis I ( MTH 240 ) , Abstract Algebra I ( MTH 212 )",Sachchidanand Prasad,Point set topology ( MTH 562 ),4,Winter,Winter,,Maths,techtree
+Numerical Solutions Differential Equations,NSDE,MTH570,"MTH100, MTH203, MTH240",Information not available,"MTH270, MTH204",4,Winter,Winter,,MTH,techtree
+Integral Transforms and their Applications,ITA,MTH571,MTH204,Sarthok Sircar,MTH341,4,Winter,Winter,,MTH,techtree
+Categorical Data Analysis,CDA,MTH576,MTH201,Monika Arora,"Statistical Inference, Econometrics I/Statistical Signal processing/Machine Learning",4,Monsoon,Monsoon,,MTH,techtree
+Applied Multivariate Analysis,AMA,MTH578,Probability and Statistics,Monika Arora,Statistical Inference,4,Monsoon,Monsoon,,MATHS,techtree
+Topics on Multivariate Analysis,TMA,MTH578A,"MTH201, MTH100",Monika Arora,MTH372,2,"Monsoon, Winter",Winter,,MTH,techtree
+Percolation Theory,,MTH579,"MTH 102 Probability and Statistics, or equivalent / MTH 371 Stochastic Processes and Applications, or equivalent.",Rahul Roy,,4,Winter,Winter,,Maths,techtree
+Optimisation on Riemannian Manifolds,,MTH580,Linear Algebra ( MTH100 ) and Multivariable Calculus ( MTH 203 ) or equivalent courses.,Kaushik Kalyanaraman,"Advanced Linear Algebra ( MTH 510 ) , any one of Linear Optimization ( MTH 374/574 ) or Convex Optimization ( MTH 577 ) , Scientific Computing ( MTH 373/573 ) , Differential Geometry ( MTH 563 ) , Applied Optimization Methods for Machine Learning ( CSE 517 ) , or similar courses.",4,Winter,Winter,,MATHS,techtree
+Measure Theoretic Probability,,MTH580A,"MTH 102: Probability and Statistics, or equivalent; MTH 240: Real Analysis I or equivalent",Rahul Roy,MTH 340: Real Analysis II or equivalent,2,Winter,Winter,,Maths,techtree
+Numerical Partial Differential Equations,NPDE,MTH598,"MTH100, MTH203, MTH240",Kaushik Kalyanaraman,,4,Winter,Winter,MTH570,MTH,techtree
+Variational Calculus and their Applications,VCA,MTH599,MTH203,Sarthok Sircar,,4,Winter,Winter,,MTH,techtree
+Introduction to Psychology,Psy,PSY201,SSH101,Sonia Baloni Ray,,4,Monsoon,Monsoon,,SSH,techtree
+Positive Psychology,Ppsy,PSY202,,Information not available,,4,Winter,Winter,,SSH,techtree
+Cognitive Psychology,CP,PSY301,,Venkata Ratnadeep Suri,,4,Winter,Winter,,SSH,techtree
+Social Psychology,SP,PSY302,,Venkata Ratandeep Suri,,4,Winter,Winter,,SSH,techtree
+Attention and Perception,ATP,PSY305/PSY505,,Sonia Baloni Ray,"Introduction to Programming, Introduction to Psychology",4,Winter,Winter,,SSH,techtree
+Learning and Memory,LM,PSY306/506,,Mrinmoy Charabarty,,4,Winter,Winter,,SSH,techtree
+Neuroscience of Decision Making,NDM,PSY307/507,,Mrinmoy Charabarty,PSY301,4,Monsoon,Monsoon,,SSH,techtree
+Cognition of Motor Movement,CMM,PSY308/PSY508,,Sonia Baloni Ray,Introduction to programming,4,Monsoon,Monsoon,,SSH,techtree
+Introduction to Sociology and Anthropology,ISA,SOC101,SSH101,Amrit Srinivasan,,4,Winter,Winter,"HSS205, HSS215",SSH,techtree
+Contemporary India: Sociological Perspective,CISP,SOC202,,Paro Mishra,,4,Monsoon,Monsoon,,SSH,techtree
+Sociology of New Media,SNM,SOC204,,Aasim Khan,,4,Monsoon,Monsoon,,SSH,techtree
+Anthropology and Social Media,ASM,SOC205,,Swati Mantri,,4,Winter,Winter,,SSH,techtree
+Business Anthropology,BA,SOC206,,Shriram Venktraman,,4,Monsoon,Monsoon,,SSH,techtree
+Information Technology And Society,ITS,SOC207,,Amrit Srinivasan,SOC201,4,Winter,Winter,"HSS212, HSS101",SSH,techtree
+Organizations An Anthropological Perspective,OAP,SOC208,,Information not available,,4,Winter,Winter,,SSH,techtree
+Consumer Culture and Society,CCS,SOC209,,Amrit Srinivasan,,4,Monsoon,Monsoon,,SSH,techtree
+Sociological Theory,ST1,SOC210,,Gayatri Nair,SOC101,4,Winter,Winter,,SSH,techtree
+"Science, Technology and Society",STS,SOC211,,Deepak Prince,,4,"Monsoon, Winter",Monsoon,,SSH,techtree
+Key Concepts in Economic Sociology,KCES,SOC212,,Gayatri Nair,,4,Monsoon,Monsoon,,SSH,techtree
+Introduction to Digital Ethnography,IDE,SOC213,,Soibam Haripriya,,4,Winter,Winter,,SSH,techtree
+Sociology of Inequality,,SOC214,,Gayatri Nair,Social Inequality,4,Monsoon,Monsoon,,SSH,techtree
+"Political Anthropology: State, Subject, Power",PASSP,SOC216,,Deepak Prince,1 SSH/SOC class,4,Monsoon,Monsoon,,SSH,techtree
+Urban Sociology,US,SOC302/SOC507,,Smriti Singh,,4,Monsoon,Monsoon,,SSH,techtree
+Anthropology of Violence – I,,SOC306/SOC506,,Deepak Prince,SOC216,4,Monsoon,Monsoon,,SSH,techtree
+Digital Social Research,DSR,SOC307,,Swati Mantri,,4,Monsoon,Monsoon,,SSH,techtree
+Gender and Media,GM,SOC308/SOC514,,Smriti Singh,,4,Monsoon,Monsoon,,SSH,techtree
+"Image, Screen, Interface",ISI,"SOC309/509,DES54",1 SSH Class at 2xx,Sankha S Basu,1 SOC class,4,Winter,Winter,,SSH,techtree
+Digital Ethnography Research Methods,DERM,SOC310/SOC510,,Soibam Haripriya,RMSSD,4,Winter,Winter,,SSH,techtree
+Advance Ethnographic Research Methods,AERM,SOC311/SOC501,SSH201,Soibam Haripriya,Ph D-Prior sociology course,4,Monsoon,Monsoon,,SSH,techtree
+Sociology of India: Themes and Perspectives,SoI,SOC313/SOC503,,Smriti Singh,,4,Winter,Winter,,SSH,techtree
+Technology and the Future of Work,TFM,SOC314/SOC512,,Gayatri Nair,"SOC211, SOC101, SOC210",4,Monsoon,Monsoon,,SSH,techtree
+Intersectionality Studies,INST,SOC315/SOC511,,Smriti Singh,SOC202,4,Monsoon,Monsoon,,SSH,techtree
+Advanced Sociological Theory,AST,SOC502,,Gayatri Nair,Sociological Theory ( SOC 210 ) for B Tech students,4,Winter,Winter,SOC312,SSH,techtree
+On the making of anthropological objects,AO,SOC504/SOC701,One SOC course ( For UG and M.Tech students ),Deepak Prince,SOC Courses at level 3 or higher ( For UG and M.Tech students ),4,Winter,Winter,,SSH,techtree
+Enhancement Technologies and the Body: Beyond the Human Form,ETB,SOC513,SOC101,Paro Mishra,SOC211 / SOC210 / SOC312 / SOC502,4,Monsoon,Monsoon,,SSH,techtree
+Contemporary Studies in Kinship,,SOC515,Introduction to Sociology and Anthropology ( SOC101 ) OR Sociological Theory ( SOC210 ),Paro Mishra,Advanced Sociological Theory ( SOC312/SOC502 ),4,Monsoon,Monsoon,,SSH,techtree
+State and Subject: Advanced topics in political anthropology,APA,SOC702/SOC505,1 SOC class,Deepak Prince,,4,Monsoon,Monsoon,,SSH,techtree
+Urban Space and Gender,USG,SOC719A,SOC308 ( Gender and Media ),Smriti Singh,SOC514 ( Gender and Media ),2,Winter,Winter,,SSH,techtree
+Critical Thinking and Readings in Social Science,CTRSS,SSH101,,Aasim Khan,,4,Winter,Winter,,SSH,techtree
+Introduction to Philosophy,IPHI,SSH121,,Shweta Singh,,4,Monsoon,Monsoon,,SSH,techtree
+Critical Thinking,CT,SSH124,,Raj Ayyar,,4,Winter,Winter,SSH101,SSH,techtree
+Research Methods in Social Science and Design,RMSSD,SSH201,SSH101,Venkata Ratandeep Suri,,4,Monsoon,Monsoon,,SSH,techtree
+Theatre Appreciation,TA,SSH211,,Manohar Khushalani,,4,Monsoon,Monsoon,HSS211,SSH,techtree
+Introduction To The Study Of Literature,Lit,SSH214,,Information not available,,4,Winter,Winter,,SSH,techtree
+Nation and her Narratives,NN,SSH215,,Payel C Mukherjee,,4,Winter,Winter,,SSH,techtree
+Introduction to Indian Mythology,IIM,SSH216,,Saumya Kulshreshtha,,2,Monsoon,Monsoon,HSS219,SSH,techtree
+Indian Poetry Through the Ages,IPA,SSH217,,Saumya Kulshreshtha,,2,Winter,Winter,,SSH,techtree
+Social and Political Philosophy,SPP,SSH221,,Manohar Kumar,,4,Monsoon,Monsoon,,SSH,techtree
+Theory and Practice of Engineering Ethics,TPEE,SSH222,,Shweta Singh,,4,Winter,Winter,,SSH,techtree
+Perspectives of Knowledge,PoK,SSH223,,Shweta Singh,,4,Monsoon,Monsoon,,SSH,techtree
+"Computer, Information Ethics and Society",CIES,SSH224,,Shweta Singh,,4,Winter,Winter,,SSH,techtree
+Comprehensive Gender Sensitization,CGS,SSH225A,,Smriti Singh,,2,Monsoon,Monsoon,,SSH,techtree
+Politics in Digital Era,PDE,SSH240,,Aasim Khan,Social and Political Philosophy,4,"Monsoon, Winter",Monsoon,,SSH,techtree
+Democracy in India: Principles and Practices,DIPP,SSH261,,Praveen Priyadarshi,,4,Winter,Winter,,SSH,techtree
+Theories of Ethics,TE,SSH300,,Nishad Patnaik,Introduction to Philosophy,4,Monsoon,Monsoon,,SSH,techtree
+Advanced Writing,AW,SSH311,,Payel C Mukherjee,,4,Winter,Winter,,SSH,techtree
+Applied Ethics,AE,SSH321/SSH521,,Manohar Kumar,,4,Winter,Winter,,SSH,techtree
+New Media and Politics,NMP,SSH323,,Aasim Khan,Social and Political Philosophy,4,Monsoon,Monsoon,,SSH,techtree
+Philosophy of Mind,PoM,SSH324,SSH121,Nishad Patnaik,,4,Winter,Winter,,SSH,techtree
+Ethics in AI,EI,SSH325/SSH525,,Manohar Kumar,"SSH321, SSH300, CSE342, CSE343",4,Winter,Winter,,SSH,techtree
+Japanese Language,JALang,SSH326,,Guest Faculty,,4,Winter,Winter,,SSH,techtree
+Concepts and Methods in Social Movement Research,CMSMR,SSH327A/SSH527A,Introduction level course in any of the major social sciences including critical thihking,Aasim Khan,Introduction to Sociology/New Media and Politics,2,Monsoon,Monsoon,,SSH,techtree
+"Governing AI: History, Theory, Policy (New)",GAI,SSH341/SSH541,,Praveen Priyadarshi,,4,Monsoon,Monsoon,,SSH,techtree
+Political Concepts in Contemporary India,,SSH342/SSH542,,Neera Chandhoke,"SSH221: Social and Political Philosophy, SOC101: Introduction to Sociology and Anthropology",4,Winter,Winter,,SSH,techtree
+Comparative Politics in Digital Era,CPDE,SSH361,,Aasim Khan,,4,Winter,Winter,,SSH,techtree
+Urban Space and Political Power,USPP,SSH362/SSH562,,Praveen Priyadarshi,SOC101,4,"Monsoon, Winter",Monsoon/Winter,,SSH,techtree
+Philosophy of Technology,PT,SSH3PT,,Nishad Patnaik,,4,Winter,Winter,,SSH,techtree
+Reading Hegel's Phenomenology of Spiri,RHPS,SSH526/SSH726,,Nishad Patnaik,Familiarity with Kantian philosophy,4,Monsoon,Monsoon,,SSH,techtree
+Moral Philosophy and Literature,,SSH529/729,,Manohar Kumar,"Theories of Ethics ( SSH 300 ) , Applied Ethics ( SSH 321 )",4,Monsoon,Monsoon,,SSH,techtree
+Contemporary Continental Political Theory,,SSH544/744,,Nishad Patnaik,Some familiarity with the basic philosophical approachs/systems in political theory.,4,Monsoon,Monsoon,,SSH,techtree
+Key Concepts in Political Theory,,SSH5743,,Neera Chandhoke,,4,Monsoon,Monsoon,,SSH,techtree
+"Knowledge Production, Concepts and Context",KPCC,SSH700,,"Aasim Khan, Praveen Priyadarshi, Nishad Patnaik, Manohar Kumar",,4,Monsoon,Monsoon,,SSH,techtree
+Data and Society,D&S,SSH711,,Ratan Suri,,4,Monsoon,Monsoon,,SSH,techtree
+Advanced Readings in Moral and Political Philosophy,,SSH721,,"Praveen Priyadarshi, Manohar Kumar",Theories of Ethics,4,Winter,Winter,,SSH,techtree
+Kant's Critique of Pure Reason,,SSH728,"Knowledge Production, Concepts and Context ( KPCC )",Nishad Patnaik,Some familiarity with the basic philosophical approach/system of the philosopher in question,4,Monsoon,Monsoon,,SSH,techtree
