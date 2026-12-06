@@ -301,3 +301,6 @@ What the refresh does:
 - **Small-model answers need checking.** Answers from small local models are shorter and
   sometimes miss facts the tools computed. The evaluation measures this, and the panels in
   the UI always show the computed facts.
+
+## License. 
+The code is released under the MIT License (see LICENSE). The regulation documents, course directory and faculty information are IIIT-Delhi's published material, included for reference; this license does not cover them.
