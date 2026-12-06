@@ -1,5 +1,7 @@
 # One image for the backend, the UI and the one-shot init job.
-# Contains code + the public knowledge pack only; no student data (see .dockerignore).
+# Contains code + the knowledge pack; no student-level data (see .dockerignore). On a
+# maintainer's machine knowledge_pack/private/ (real aggregates) is copied too: keep that
+# image local. Builds from a public clone get only the synthetic knowledge_pack/sample/.
 FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \

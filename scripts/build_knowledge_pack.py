@@ -40,6 +40,7 @@ from app.services.data_normalizer import (
     normalize_student_roll_number,
     parse_grade_distribution,
 )
+from app.services.knowledge_pack import PRIVATE_FILES, PRIVATE_SUBDIR, SAMPLE_SUBDIR
 from app.services.privacy_checks import scan_directory
 from app.services.skill_normalizer import extract_skills
 
@@ -505,21 +506,42 @@ def main() -> int:
         shutil.rmtree(staging)
         return 1
 
+    # Institutional aggregates (grades, placements, resumes, Superset, projects) go to private/,
+    # which is gitignored; the committed pack holds only public-source files. A public clone
+    # reads the synthetic look-alikes in sample/ instead (scripts/make_sample_pack.py).
+    private_dir = staging / PRIVATE_SUBDIR
+    private_dir.mkdir()
+    public_entries, private_entries = [], []
     for entry in entries:
-        entry["sha256"] = _sha256(staging / entry["file"])
+        if entry["file"] in PRIVATE_FILES:
+            shutil.move(str(staging / entry["file"]), str(private_dir / entry["file"]))
+            entry["sha256"] = _sha256(private_dir / entry["file"])
+            private_entries.append(entry)
+        else:
+            entry["sha256"] = _sha256(staging / entry["file"])
+            public_entries.append(entry)
+    built_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     manifest = {
         "pack_version": PACK_VERSION,
-        "built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "built_at": built_at,
         "k_anonymity": args.k,
-        "privacy": "No student-level rows. Tier B groups smaller than k are suppressed.",
-        "files": entries,
+        "privacy": "No student-level rows. Tier B groups smaller than k are suppressed. Files derived from "
+                   "institutional records live in private/ (never committed); public clones use sample/.",
+        "private_files": sorted(PRIVATE_FILES),
+        "files": public_entries,
     }
     (staging / "manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+    (private_dir / "manifest.json").write_text(json.dumps(
+        {"built_at": built_at, "k_anonymity": args.k, "files": private_entries}, indent=2), encoding="utf-8")
 
+    sample = out / SAMPLE_SUBDIR
+    if sample.exists():
+        shutil.copytree(sample, staging / SAMPLE_SUBDIR)
     if out.exists():
         shutil.rmtree(out)
     staging.rename(out)
-    print(f"\nLeak check passed. Wrote {len(entries)} files to {out.relative_to(PROJECT_ROOT)}/")
+    print(f"\nLeak check passed. Wrote {len(public_entries)} public files to {out.relative_to(PROJECT_ROOT)}/"
+          f" and {len(private_entries)} private files to {out.relative_to(PROJECT_ROOT)}/{PRIVATE_SUBDIR}/")
     return 0
 
 

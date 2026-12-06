@@ -155,7 +155,7 @@ flowchart LR
   - It drives the interview ([app/services/interview.py](app/services/interview.py)) and
     double-checks each rule extracted from a regulation PDF.
 - **Trajectory.** [app/services/trajectory.py](app/services/trajectory.py) builds the tree from
-  `knowledge_pack/trajectory_stats.json`.
+  `trajectory_stats.json` (in `knowledge_pack/private/`; a public clone uses the synthetic sample).
   - That file holds placement rates by CGPA band (Jeffreys 80% intervals, bands of at least
     10 students, rates rounded to 10%) and the role mix among placed students.
   - Personal fit (courses, postings, labs) is shown beside the statistics, never mixed into
@@ -184,11 +184,16 @@ flowchart LR
 IIITD student records (grades, resumes, placements) were used to build the app, but they
 never ship. The repository and image contain three kinds of data:
 
-| Tier | Contents | Shipped |
+| Tier | Contents | In this repository |
 |---|---|---|
-| A | Public institutional data: course directory (refreshed from the IIITD techtree), regulations, project and company postings, faculty research areas from public profile pages | yes |
-| B | Aggregates over students: course popularity, co-enrollment, offers per company, skill prevalence, placement rate and role mix by CGPA band (k ≥ 5, banded counts, rounded rates) | yes |
+| A (public) | Course directory (refreshed from the IIITD techtree), regulations, faculty research areas from public profile pages | yes |
+| A (institutional) | Project postings, company postings, course grade distributions | **no**: synthetic samples |
+| B | Aggregates over students: course popularity, co-enrollment, offers per company, skill prevalence, placement rate and role mix by CGPA band (k ≥ 5, banded counts, rounded rates) | **no**: synthetic samples |
 | C | Anything about an individual student | **never** |
+
+**A clone runs on synthetic data.** The placement, grade, company and project statistics in
+`knowledge_pack/sample/` are invented (same columns, fictional values), and the sidebar says so.
+The real files are built by the maintainer into the gitignored `knowledge_pack/private/`.
 
 [scripts/build_knowledge_pack.py](scripts/build_knowledge_pack.py) builds tiers A and B and
 refuses to write output that fails a leak scan for roll numbers, hashes, e-mail addresses,
@@ -263,7 +268,9 @@ python -m pytest            # no LLM, Neo4j or network needed
 ```
 
 Rebuilding the knowledge pack needs the private data and `SECRET_SALT`, so only maintainers
-can do it: `python -m scripts.build_knowledge_pack --k 5`. Notes on the v1 architecture are
+can do it: `python -m scripts.build_knowledge_pack --k 5`. It writes the institutional files
+to `knowledge_pack/private/` (gitignored). `python -m scripts.make_sample_pack` regenerates the
+synthetic samples. Do not push an image built on a maintainer's machine: it contains `private/`. Notes on the v1 architecture are
 in [docs/MAINTAINER_NOTES_v1.md](docs/MAINTAINER_NOTES_v1.md).
 
 Anyone can refresh the public data each semester:

@@ -182,6 +182,9 @@ def sidebar() -> None:
             st.caption(f"Model `{model.get('model') or '?'}` via {model.get('provider') or '?'}")
             st.caption(f"Knowledge pack v{pack.get('version') or '?'} · k ≥ {pack.get('k_anonymity') or '?'}"
                        f" · graph {'on' if health.get('neo4j_available') else 'off'}")
+            if pack.get("data_source") in ("sample", "partial"):
+                st.caption("Demo data: placement, grade and project statistics are synthetic samples, "
+                           "not IIITD records.")
             decision = health.get("decision_backend") or "local_logprobs"
             if decision == "jev":
                 st.caption("Yes/no decisions: hosted Jev API (sends derived profile fields, no documents).")

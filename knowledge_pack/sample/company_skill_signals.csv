@@ -1,0 +1,28 @@
+company_name,skill,share_of_placed_students
+Quartz Vision Labs,SQL,0.4
+Quartz Vision Labs,Java,0.7
+Quartz Vision Labs,MLOps,0.7
+Fernhill Data Science,Go,0.5
+Fernhill Data Science,PyTorch,0.7
+Fernhill Data Science,Data Structures & Algorithms,0.4
+Cobalt Payments,SQL,0.7
+Cobalt Payments,Statistics,0.7
+Cobalt Payments,Embedded / Hardware,0.5
+Tidewater Storage,TypeScript,0.7
+Tidewater Storage,Databases,0.5
+Tidewater Storage,Cloud,0.4
+Willow Security,Data Analysis,0.4
+Willow Security,Reinforcement Learning,0.6
+Willow Security,SQL,0.4
+Example Consulting Group,Reinforcement Learning,0.6
+Example Consulting Group,JavaScript,0.5
+Example Consulting Group,Data Analysis,0.6
+Sample Semiconductors,Go,0.7
+Sample Semiconductors,DevOps,0.4
+Sample Semiconductors,Big Data,0.7
+Placeholder Fintech,DevOps,0.4
+Placeholder Fintech,Java,0.6
+Placeholder Fintech,Operating Systems,0.6
+Demo Gaming Studio,Rust,0.5
+Demo Gaming Studio,Machine Learning,0.6
+Demo Gaming Studio,C,0.6

@@ -43,6 +43,7 @@ def health():
             "built_at": manifest.get("built_at"),
             "k_anonymity": manifest.get("k_anonymity"),
             "files": len(manifest.get("files") or []),
+            "data_source": knowledge_pack.data_source(),
         },
     }
 

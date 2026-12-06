@@ -1,0 +1,26 @@
+course_code,course_name,mtech_students_band,typical_semester
+CSE634,Algorithmic techniques for Robot Planning (new),25+,Sem 1
+CSE570,Virtual Reality,10-24,Sem 1
+ECE501,Probability and Random Process,25+,Sem 2
+CSE573,Interactive Systems,10-24,Sem 1
+CSE538,Wireless Networks,25+,Sem 3
+CSE606,Data Warehouse,10-24,Sem 1
+CSE558,Data Science,10-24,Sem 1
+CSE609,Statistical Computation,5-9,Sem 2
+CSE633,Robotics,5-9,Sem 3
+CSE601,Compilers,5-9,Sem 2
+CSE571,Introduction to Media Computing,5-9,Sem 2
+CSE665,Large Language Models,25+,Sem 1
+CSE582,Software Production Evolution and Maintenance,5-9,Sem 1
+CSE605A,Knowledge Graphs in Practice,25+,Sem 3
+CSE660,Trustworthy AI systems,10-24,Sem 2
+CSE508,Information Retrieval,5-9,Sem 2
+CSE701,Topics in Software Engineering: AI in SE,25+,Sem 1
+CSE633A,Social Robotics,5-9,Sem 3
+CSE663A,Meta-Learning,25+,Sem 2
+CSE344,Computer Vision,5-9,Sem 2
+CSE587,Networks for AI/ML Systems,10-24,Sem 2
+CSE592,Human AI Interaction,10-24,Sem 2
+CSE638,Graduate Systems (GS),25+,Sem 2
+CSE503,Program Analysis,5-9,Sem 1
+CSE661,Affective Computing,10-24,Sem 2

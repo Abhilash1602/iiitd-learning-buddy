@@ -1,0 +1,27 @@
+Company Name,Role,Location,Date ,Package Offered (CTC / pm),Offer type ( Intern/ FT/ Intern+FT),10th Requirement,12th Requirement,Bachelors Requirement (CGPA),Mtech Requirement (CGPA),Pre-requisite (if any),Process Completed (Yes /No)
+Northwind Analytics,Machine Learning Engineer,Gurugram,2025-11-20,₹ 28 LPA (sample),Intern,70,70,7,7.5,,No
+Northwind Analytics,Data Scientist,Bengaluru,2025-11-03,₹ 14 LPA (sample),Intern,,60,,7.5,,No
+Bluefin Robotics,Applied Scientist - NLP,Noida,2025-09-26,₹ 24 LPA (sample),Intern+FT,70,70,,7.0,,Yes
+Bluefin Robotics,Applied Scientist - NLP,Noida,2025-10-05,₹ 40 LPA (sample),Intern+FT,70,70,7,7.0,,Yes
+Quartz Vision Labs,Computer Vision Engineer,Hyderabad,2025-07-13,₹ 40 LPA (sample),Intern+FT,70,60,,7.5,,No
+Quartz Vision Labs,Computer Vision Engineer,Pune,2025-09-28,₹ 24 LPA (sample),Intern+FT,60,70,7,,,Yes
+Lumen Language AI,Data Scientist,Bengaluru,2025-12-23,₹ 26 LPA (sample),Intern+FT,60,70,7,7.0,,No
+Lumen Language AI,Applied Scientist - NLP,Pune,2025-12-17,₹ 34 LPA (sample),Intern,60,60,,7.0,,No
+Orchid Health AI,Data Scientist,Remote,2025-11-15,₹ 36 LPA (sample),Intern+FT,60,60,,7.0,,No
+Fernhill Data Science,Computer Vision Engineer,Pune,2025-12-02,₹ 38 LPA (sample),Intern,60,60,,7.5,,No
+Fernhill Data Science,Computer Vision Engineer,Gurugram,2025-10-27,₹ 34 LPA (sample),Intern,,70,6,7.5,,No
+Granite Cloud Systems,Software Engineer - Infra,Pune,2025-11-27,₹ 14 LPA (sample),Intern+FT,,,,8.0,,Yes
+Cobalt Payments,SDE - Platform,Bengaluru,2025-09-22,₹ 30 LPA (sample),Intern+FT,60,70,7,6.5,,Yes
+Cobalt Payments,Software Engineer - Infra,Pune,2025-08-20,₹ 40 LPA (sample),Intern+FT,70,60,,7.5,,Yes
+Harbor Logistics Tech,Software Engineer - Backend,Bengaluru,2025-10-03,₹ 12 LPA (sample),Intern,70,60,,,,No
+Harbor Logistics Tech,Full Stack Developer,Remote,2025-09-15,₹ 22 LPA (sample),FT,60,60,7,8.0,,Yes
+Juniper Commerce,Software Engineer - Infra,Pune,2025-09-15,₹ 30 LPA (sample),FT,70,70,,8.0,,No
+Maple Networks,SDE - Platform,Bengaluru,2025-12-18,₹ 40 LPA (sample),FT,60,70,,7.5,,Yes
+Saffron Mobile,SDE - Platform,Gurugram,2025-12-28,₹ 16 LPA (sample),Intern,60,60,7,7.5,,Yes
+Tidewater Storage,SDE - Platform,Noida,2025-08-09,₹ 26 LPA (sample),Intern,60,60,6,6.5,,No
+Tidewater Storage,Software Engineer - Infra,Hyderabad,2025-07-17,₹ 36 LPA (sample),Intern+FT,60,,,6.5,,Yes
+Willow Security,Full Stack Developer,Pune,2025-12-19,₹ 36 LPA (sample),Intern+FT,,,7,7.0,,Yes
+Example Consulting Group,Analyst - Technology,Remote,2025-07-25,₹ 22 LPA (sample),Intern+FT,,70,7,,,No
+Sample Semiconductors,Analyst - Technology,Hyderabad,2025-09-14,₹ 12 LPA (sample),FT,,,,7.0,,Yes
+Placeholder Fintech,Computer Vision Engineer,Hyderabad,2025-12-04,₹ 32 LPA (sample),Intern,70,70,6,7.5,,No
+Demo Gaming Studio,Full Stack Developer,Hyderabad,2025-09-19,₹ 40 LPA (sample),FT,70,60,,8.0,,Yes
